@@ -19,36 +19,36 @@ import { useAuth } from "../context/AuthContext";
 import { cardRadius } from "../theme/theme";
 
 // Straight from utils/familyColor.ts's PALETTE (DESIGN.md's card-tint-*
-// tokens) — the marketing page borrows the app's own family-color
-// language for its scenario cards and hero preview, rather than
-// inventing a separate marketing palette.
-const peach = { bg: "#ffe8d4", border: "#dd5b00", text: "#793400" };
-const mint = { bg: "#d9f3e1", border: "#1aae39", text: "#1aae39" };
-const sky = { bg: "#dcecfa", border: "#0075de", text: "#005bab" };
-const lavender = { bg: "#e6e0f5", border: "#7b3ff2", text: "#391c57" };
+// "garden" tokens) — the marketing page borrows the app's own
+// family-color language for its scenario cards and hero preview, rather
+// than inventing a separate marketing palette.
+const clay = { bg: "#3a271d", border: "#d98a5f", text: "#f0d2bf" };
+const sage = { bg: "#26332a", border: "#6fae7c", text: "#cfe4d2" };
+const dustyBlue = { bg: "#22303a", border: "#6fa8c9", text: "#cfe3ee" };
+const plum = { bg: "#2f2433", border: "#a97fc0", text: "#e6d4ee" };
 
 const MOMENTS = [
   {
     icon: <AssignmentIcon fontSize="small" />,
-    color: peach,
+    color: clay,
     quote: "“Who's taking Dad to his 2 o'clock?”",
     body: "Tasks get assigned, not just asked about in a thread nobody scrolls back through. Everyone can see what's open, what's done, and whose turn it is.",
   },
   {
     icon: <AttachMoneyIcon fontSize="small" />,
-    color: mint,
+    color: sage,
     quote: "“I covered the copay — did you see my message?”",
     body: "Log an expense once and Caretree splits it, tracks who's settled up, and keeps the receipt attached. No more reconstructing who owes what from memory.",
   },
   {
     icon: <InsertDriveFileIcon fontSize="small" />,
-    color: sky,
+    color: dustyBlue,
     quote: "“Does anyone know where the insurance card is?”",
     body: "Upload it once. Every sibling can find it later — the POA, the insurance card, the discharge papers — without digging through old texts.",
   },
   {
     icon: <NotificationsActiveIcon fontSize="small" />,
-    color: lavender,
+    color: plum,
     quote: "“What happened while I was at work?”",
     body: "A simple feed of what's been done, and by whom, so catching up doesn't mean re-asking the whole family what you missed.",
   },
@@ -68,6 +68,20 @@ const STEPS = [
     body: "Tasks, expenses, and documents live in one shared place instead of three different group chats.",
   },
 ];
+
+// A single orchestrated reveal on the hero only — not scattered
+// fade-ins on every section — and only for viewers who haven't asked
+// for reduced motion.
+const heroReveal = {
+  "@media (prefers-reduced-motion: no-preference)": {
+    opacity: 0,
+    animation: "caretree-hero-in 560ms ease-out 80ms forwards",
+  },
+  "@keyframes caretree-hero-in": {
+    from: { opacity: 0, transform: "translateY(10px)" },
+    to: { opacity: 1, transform: "translateY(0)" },
+  },
+};
 
 export function MarketingPage() {
   const { user } = useAuth();
@@ -94,7 +108,7 @@ export function MarketingPage() {
       </AppBar>
 
       <Container sx={{ maxWidth: 1200, pt: { xs: 6, md: 10 }, pb: { xs: 8, md: 12 } }}>
-        <Grid container spacing={6} sx={{ alignItems: "center" }}>
+        <Grid container spacing={6} sx={{ alignItems: "center", ...heroReveal }}>
           <Grid size={{ xs: 12, md: 6 }}>
             <Typography
               variant="h1"
@@ -126,11 +140,11 @@ export function MarketingPage() {
                 overflow: "hidden",
                 border: "1px solid",
                 borderColor: "divider",
-                boxShadow: "rgba(15, 15, 15, 0.12) 0px 16px 40px -12px",
+                boxShadow: "rgba(0, 0, 0, 0.5) 0px 20px 44px -12px",
               }}
             >
-              <Box sx={{ bgcolor: peach.bg, px: 2.5, py: 1.5 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: peach.text }}>
+              <Box sx={{ bgcolor: sage.bg, px: 2.5, py: 1.5 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: sage.text }}>
                   The Garcias
                 </Typography>
               </Box>
@@ -161,7 +175,7 @@ export function MarketingPage() {
         </Grid>
       </Container>
 
-      <Box sx={{ bgcolor: "background.paper", py: { xs: 8, md: 10 } }}>
+      <Box sx={{ bgcolor: "background.paper", py: { xs: 8, md: 10 }, borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
         <Container sx={{ maxWidth: 1200 }}>
           <Typography variant="h2" sx={{ fontSize: { xs: 28, md: 36 }, mb: 1 }}>
             The questions every caregiving family asks
@@ -181,7 +195,7 @@ export function MarketingPage() {
                   }}
                 >
                   <Box sx={{ color: moment.color.text, mb: 1.5 }}>{moment.icon}</Box>
-                  <Typography variant="h6" component="p" sx={{ color: moment.color.text, mb: 1.5 }}>
+                  <Typography variant="h6" component="p" sx={{ color: moment.color.text, mb: 1.5, fontWeight: 500 }}>
                     {moment.quote}
                   </Typography>
                   <Typography variant="body2" sx={{ color: moment.color.text, opacity: 0.85 }}>

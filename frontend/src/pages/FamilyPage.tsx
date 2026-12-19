@@ -18,6 +18,7 @@ import {
   Select,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
@@ -280,9 +281,11 @@ function FamilyCard({ family, color }: { family: Family; color: FamilyColor }) {
               readOnly: true,
               endAdornment: (
                 <InputAdornment position="end">
-                  <IconButton onClick={handleCopyInviteCode} edge="end" aria-label="Copy invite code">
-                    <ContentCopyIcon fontSize="small" />
-                  </IconButton>
+                  <Tooltip title="Copy invite code">
+                    <IconButton onClick={handleCopyInviteCode} edge="end" aria-label="Copy invite code">
+                      <ContentCopyIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
                 </InputAdornment>
               ),
             },
@@ -341,9 +344,11 @@ function FamilyCard({ family, color }: { family: Family; color: FamilyColor }) {
                     <MenuItem value="member">Member</MenuItem>
                     <MenuItem value="viewer">Viewer</MenuItem>
                   </Select>
-                  <IconButton edge="end" aria-label="Remove member" onClick={() => confirmRemove(member)}>
-                    <DeleteOutlineIcon fontSize="small" />
-                  </IconButton>
+                  <Tooltip title="Remove member">
+                    <IconButton edge="end" aria-label="Remove member" onClick={() => confirmRemove(member)}>
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
                 </Stack>
               )
             }

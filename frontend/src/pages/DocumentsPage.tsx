@@ -15,6 +15,7 @@ import {
   MenuItem,
   Select,
   Stack,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -245,13 +246,17 @@ export function DocumentsPage() {
                       key={doc.id}
                       secondaryAction={
                         <Stack direction="row" spacing={0.5}>
-                          <IconButton edge="end" aria-label="Download" onClick={() => handleDownload(doc)}>
-                            <DownloadIcon fontSize="small" />
-                          </IconButton>
-                          {!isViewerOf(family.id) && (
-                            <IconButton edge="end" aria-label="Delete document" onClick={() => confirmDelete(doc)}>
-                              <DeleteOutlineIcon fontSize="small" />
+                          <Tooltip title="Download">
+                            <IconButton edge="end" aria-label="Download" onClick={() => handleDownload(doc)}>
+                              <DownloadIcon fontSize="small" />
                             </IconButton>
+                          </Tooltip>
+                          {!isViewerOf(family.id) && (
+                            <Tooltip title="Delete document">
+                              <IconButton edge="end" aria-label="Delete document" onClick={() => confirmDelete(doc)}>
+                                <DeleteOutlineIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
                           )}
                         </Stack>
                       }

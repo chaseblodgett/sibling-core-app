@@ -14,7 +14,7 @@ import {
   Toolbar,
   Typography,
 } from "@mui/material";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -33,6 +33,13 @@ export function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Keeps the browser tab readable with several Caretree tabs open,
+  // instead of every authenticated page saying just "Caretree".
+  useEffect(() => {
+    const current = navItems.find((item) => item.to === location.pathname);
+    document.title = current ? `${current.label} · Caretree` : "Caretree";
+  }, [location.pathname]);
 
   function handleLogout() {
     logout();

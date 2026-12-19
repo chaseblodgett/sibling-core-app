@@ -1,25 +1,28 @@
 import type { Family } from "../types";
 
 export interface FamilyColor {
-  /** Pale tint background — DESIGN.md's card-tint-* palette. */
+  /** Dark saturated tint background — DESIGN.md's card-tint-* palette. */
   bg: string;
-  /** Saturated accent — left border / swatch / icon. */
+  /** Bright accent — left border / swatch / icon. */
   border: string;
-  /** Deeper same-hue tone — readable as text on `bg`. */
+  /** Light same-hue tone — readable as text on `bg`. */
   text: string;
 }
 
-// Straight from DESIGN.md's card-tint-* + brand-* tokens — the same
-// pastel-tint/accent pairing the spec itself uses for badge-tag-*
-// components. Six is enough to stay visually distinct; beyond that it
-// cycles, same as any categorical color scale.
+// DESIGN.md's card-tint-* "garden" palette — six grounded, clearly
+// distinct hues (sage, clay, dusty blue, gold, plum, bark), each a dark
+// tint with a bright border and a light readable text tone so they hold
+// up against the dark canvas. None of them is the brand's own pine
+// green, so a family's tag never reads as a second "primary" color. Six
+// is enough to stay visually distinct; beyond that it cycles, same as
+// any categorical color scale.
 const PALETTE: FamilyColor[] = [
-  { bg: "#ffe8d4", border: "#dd5b00", text: "#793400" }, // peach / orange
-  { bg: "#fde0ec", border: "#ff64c8", text: "#a02e6d" }, // rose / pink
-  { bg: "#d9f3e1", border: "#1aae39", text: "#1aae39" }, // mint / green
-  { bg: "#e6e0f5", border: "#7b3ff2", text: "#391c57" }, // lavender / purple
-  { bg: "#dcecfa", border: "#0075de", text: "#005bab" }, // sky / blue
-  { bg: "#fef7d6", border: "#523410", text: "#523410" }, // yellow / brown
+  { bg: "#26332a", border: "#6fae7c", text: "#cfe4d2" }, // sage
+  { bg: "#3a271d", border: "#d98a5f", text: "#f0d2bf" }, // clay
+  { bg: "#22303a", border: "#6fa8c9", text: "#cfe3ee" }, // dusty blue
+  { bg: "#39301a", border: "#d9ab52", text: "#f0ddb0" }, // gold
+  { bg: "#2f2433", border: "#a97fc0", text: "#e6d4ee" }, // plum
+  { bg: "#322a1f", border: "#a3815a", text: "#e4d4bd" }, // bark
 ];
 
 /**

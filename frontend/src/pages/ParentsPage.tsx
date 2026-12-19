@@ -15,6 +15,7 @@ import {
   Select,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
@@ -227,18 +228,22 @@ export function ParentsPage() {
                             </Link>
                           </Box>
                           <Stack direction="row" spacing={0.5}>
-                            <IconButton
-                              edge="end"
-                              aria-label={expanded ? "Hide key info" : "Show key info"}
-                              onClick={() => setExpandedId(expanded ? null : parent.id)}
-                              color={expanded ? "primary" : "default"}
-                            >
-                              <MedicalInformationIcon fontSize="small" />
-                            </IconButton>
-                            {isOwnerOf(parent.family_id) && (
-                              <IconButton edge="end" aria-label="Remove parent" onClick={() => confirmDelete(parent)}>
-                                <DeleteOutlineIcon fontSize="small" />
+                            <Tooltip title={expanded ? "Hide key info" : "Show key info"}>
+                              <IconButton
+                                edge="end"
+                                aria-label={expanded ? "Hide key info" : "Show key info"}
+                                onClick={() => setExpandedId(expanded ? null : parent.id)}
+                                color={expanded ? "primary" : "default"}
+                              >
+                                <MedicalInformationIcon fontSize="small" />
                               </IconButton>
+                            </Tooltip>
+                            {isOwnerOf(parent.family_id) && (
+                              <Tooltip title="Remove parent">
+                                <IconButton edge="end" aria-label="Remove parent" onClick={() => confirmDelete(parent)}>
+                                  <DeleteOutlineIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
                             )}
                           </Stack>
                         </Stack>

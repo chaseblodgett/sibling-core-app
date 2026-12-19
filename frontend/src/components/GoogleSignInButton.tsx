@@ -43,7 +43,7 @@ export function GoogleSignInButton({ text, onIdToken }: GoogleSignInButtonProps)
       });
       if (containerRef.current) {
         window.google.accounts.id.renderButton(containerRef.current, {
-          theme: "outline",
+          theme: "filled_black",
           size: "large",
           text,
           width: 350,

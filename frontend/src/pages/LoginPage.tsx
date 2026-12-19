@@ -5,6 +5,7 @@ import type { Location } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { useAuth } from "../context/AuthContext";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { cardRadius, singleShadowTier } from "../theme/theme";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
@@ -15,6 +16,7 @@ interface FieldErrors {
 }
 
 export function LoginPage() {
+  useDocumentTitle("Log in");
   const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

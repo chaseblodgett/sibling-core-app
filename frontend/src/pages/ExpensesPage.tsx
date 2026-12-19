@@ -23,6 +23,7 @@ import {
   Select,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -514,42 +515,56 @@ function ExpenseRow({
             {!isViewer && <input ref={fileInputRef} type="file" hidden onChange={handleReceiptChosen} accept="image/*,.pdf" />}
             {documentId ? (
               <>
-                <IconButton
-                  edge="end"
-                  aria-label="Download receipt"
-                  onClick={() => receipt && documentsApi.download(receipt)}
-                  disabled={!receipt}
-                >
-                  <AttachFileIcon fontSize="small" color="primary" />
-                </IconButton>
+                <Tooltip title="Download receipt">
+                  <span>
+                    <IconButton
+                      edge="end"
+                      aria-label="Download receipt"
+                      onClick={() => receipt && documentsApi.download(receipt)}
+                      disabled={!receipt}
+                    >
+                      <AttachFileIcon fontSize="small" color="primary" />
+                    </IconButton>
+                  </span>
+                </Tooltip>
                 {!isViewer && (
-                  <IconButton edge="end" aria-label="Remove receipt" onClick={handleRemoveReceipt}>
-                    <DeleteOutlineIcon fontSize="small" />
-                  </IconButton>
+                  <Tooltip title="Remove receipt">
+                    <IconButton edge="end" aria-label="Remove receipt" onClick={handleRemoveReceipt}>
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
                 )}
               </>
             ) : (
               !isViewer && (
-                <IconButton
-                  edge="end"
-                  aria-label="Attach receipt"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={attaching}
-                >
-                  <AttachFileIcon fontSize="small" />
-                </IconButton>
+                <Tooltip title="Attach receipt">
+                  <span>
+                    <IconButton
+                      edge="end"
+                      aria-label="Attach receipt"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={attaching}
+                    >
+                      <AttachFileIcon fontSize="small" />
+                    </IconButton>
+                  </span>
+                </Tooltip>
               )
             )}
-            <IconButton edge="end" aria-label="Show splits" onClick={toggleExpand}>
-              <ExpandMoreIcon
-                fontSize="small"
-                sx={{ transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.15s" }}
-              />
-            </IconButton>
-            {!isViewer && (
-              <IconButton edge="end" aria-label="Delete expense" onClick={onDelete}>
-                <DeleteOutlineIcon fontSize="small" />
+            <Tooltip title={expanded ? "Hide splits" : "Show splits"}>
+              <IconButton edge="end" aria-label="Show splits" onClick={toggleExpand}>
+                <ExpandMoreIcon
+                  fontSize="small"
+                  sx={{ transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.15s" }}
+                />
               </IconButton>
+            </Tooltip>
+            {!isViewer && (
+              <Tooltip title="Delete expense">
+                <IconButton edge="end" aria-label="Delete expense" onClick={onDelete}>
+                  <DeleteOutlineIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
             )}
           </Stack>
         }

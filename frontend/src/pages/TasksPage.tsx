@@ -18,6 +18,7 @@ import {
   Select,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
@@ -399,9 +400,11 @@ export function TasksPage() {
                         key={task.id}
                         secondaryAction={
                           !isViewerOf(task.family_id) && (
-                            <IconButton edge="end" aria-label="Delete task" onClick={() => confirmDelete(task)}>
-                              <DeleteOutlineIcon fontSize="small" />
-                            </IconButton>
+                            <Tooltip title="Delete task">
+                              <IconButton edge="end" aria-label="Delete task" onClick={() => confirmDelete(task)}>
+                                <DeleteOutlineIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
                           )
                         }
                       >

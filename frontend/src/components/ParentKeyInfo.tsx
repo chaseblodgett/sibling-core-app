@@ -24,12 +24,12 @@ function fieldsFrom(parent: Parent): ParentKeyInfoFields {
   };
 }
 
-// Freeform text, not a structured medical record — the DESIGN.md
-// card-tint-yellow-bold token, reserved for high-emphasis content, gives
-// this its own visual identity so it reads as "important" rather than
-// blending into the rest of the parent's row.
-const KEY_INFO_BG = "#f9e79f";
-const KEY_INFO_BORDER = "#dd5b00";
+// Freeform text, not a structured medical record — the DESIGN.md gold
+// card-tint, reserved for high-emphasis content, gives this its own
+// visual identity so it reads as "important" rather than blending into
+// the rest of the parent's row.
+const KEY_INFO_BG = "#39301a";
+const KEY_INFO_BORDER = "#d98a5f";
 
 export function ParentKeyInfo({ parent, onSaved, readOnly = false }: ParentKeyInfoProps) {
   const notify = useNotify();
