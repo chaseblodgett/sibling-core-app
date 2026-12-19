@@ -17,6 +17,9 @@ type ExpenseService interface {
 	// ListExpenses returns a family's expenses, optionally filtered to a parent.
 	ListExpenses(ctx context.Context, familyID string, parentID *string) ([]*models.Expense, error)
 	DeleteExpense(ctx context.Context, id string) error
+	// UpdateExpense applies non-nil fields from input. Amount is never
+	// editable here — see UpdateExpenseRequest.
+	UpdateExpense(ctx context.Context, id string, input models.UpdateExpenseRequest) (*models.Expense, error)
 
 	// AttachReceipt links a document (which must belong to the expense's
 	// family) to the expense as its receipt.
@@ -122,6 +125,38 @@ func (s *expenseService) ListExpenses(ctx context.Context, familyID string, pare
 
 func (s *expenseService) DeleteExpense(ctx context.Context, id string) error {
 	return s.expenseRepo.Delete(ctx, id)
+}
+
+func (s *expenseService) UpdateExpense(ctx context.Context, id string, input models.UpdateExpenseRequest) (*models.Expense, error) {
+	expense, err := s.expenseRepo.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	if input.Description != nil {
+		description := strings.TrimSpace(*input.Description)
+		if description == "" {
+			return nil, fmt.Errorf("%w: description is required", ErrInvalidInput)
+		}
+		expense.Description = description
+	}
+	if input.Category != nil {
+		expense.Category = strings.TrimSpace(*input.Category)
+	}
+	if input.ParentID != nil {
+		if err := requireParentInFamily(ctx, s.parentRepo, *input.ParentID, expense.FamilyID); err != nil {
+			return nil, err
+		}
+		expense.ParentID = input.ParentID
+	}
+	if input.IncurredAt != nil {
+		expense.IncurredAt = *input.IncurredAt
+	}
+
+	if err := s.expenseRepo.Update(ctx, expense); err != nil {
+		return nil, err
+	}
+	return expense, nil
 }
 
 func (s *expenseService) AttachReceipt(ctx context.Context, expenseID, documentID string) (*models.Expense, error) {

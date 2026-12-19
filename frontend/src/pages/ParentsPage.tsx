@@ -1,4 +1,5 @@
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import MedicalInformationIcon from "@mui/icons-material/MedicalInformation";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import {
@@ -26,11 +27,13 @@ import { parentsApi } from "../api/parents";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { FamilySection } from "../components/FamilySection";
+import { FormDialog } from "../components/FormDialog";
 import { ParentKeyInfo } from "../components/ParentKeyInfo";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
+import { useEditDialog } from "../hooks/useEditDialog";
 import { familyColorMap } from "../utils/familyColor";
 import type { Family, Member, Parent } from "../types";
 
@@ -40,6 +43,10 @@ export function ParentsPage() {
   const notify = useNotify();
   const navigate = useNavigate();
   const { state: confirmState, confirm, close: closeConfirm, handleConfirm } = useConfirm();
+  const { editing: editingParent, openEdit: openEditParent, close: closeEditParent } = useEditDialog<Parent>();
+  const [editName, setEditName] = useState("");
+  const [editRelation, setEditRelation] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
 
   const [parents, setParents] = useState<Parent[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -112,6 +119,31 @@ export function ParentsPage() {
       setError(err instanceof ApiError ? err.message : "Couldn't add that parent.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!editingParent) return;
+    setEditName(editingParent.name);
+    setEditRelation(editingParent.relation);
+  }, [editingParent]);
+
+  async function handleSaveEditParent() {
+    if (!editingParent) return;
+    if (!editName.trim()) {
+      notify("Name is required.", "error");
+      return;
+    }
+    setEditSaving(true);
+    try {
+      const updated = await parentsApi.update(editingParent.id, { name: editName, relation: editRelation });
+      setParents((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      notify("Parent updated.");
+      closeEditParent();
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Couldn't update that parent.", "error");
+    } finally {
+      setEditSaving(false);
     }
   }
 
@@ -238,6 +270,13 @@ export function ParentsPage() {
                                 <MedicalInformationIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
+                            {!isViewerOf(parent.family_id) && (
+                              <Tooltip title="Edit parent">
+                                <IconButton edge="end" aria-label="Edit parent" onClick={() => openEditParent(parent)}>
+                                  <EditOutlinedIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            )}
                             {isOwnerOf(parent.family_id) && (
                               <Tooltip title="Remove parent">
                                 <IconButton edge="end" aria-label="Remove parent" onClick={() => confirmDelete(parent)}>
@@ -276,6 +315,25 @@ export function ParentsPage() {
           onConfirm={handleConfirm}
           onCancel={closeConfirm}
         />
+      )}
+
+      {editingParent && (
+        <FormDialog
+          open
+          title="Edit parent"
+          onClose={closeEditParent}
+          onSave={handleSaveEditParent}
+          saving={editSaving}
+        >
+          <TextField label="Name" value={editName} onChange={(e) => setEditName(e.target.value)} required fullWidth />
+          <TextField
+            label="Relation"
+            placeholder="Mom, Dad, Stepmom…"
+            value={editRelation}
+            onChange={(e) => setEditRelation(e.target.value)}
+            fullWidth
+          />
+        </FormDialog>
       )}
     </>
   );

@@ -37,6 +37,7 @@ func (h *DocumentHandler) RegisterRoutes(g *echo.Group) {
 	g.GET("/families/:familyId/documents", h.ListDocuments, auth)
 	g.GET("/documents/:id", h.GetDocument, auth)
 	g.GET("/documents/:id/download", h.DownloadDocument, auth)
+	g.PATCH("/documents/:id", h.UpdateDocument, auth)
 	g.DELETE("/documents/:id", h.DeleteDocument, auth)
 }
 
@@ -157,6 +158,38 @@ func (h *DocumentHandler) DownloadDocument(c *echo.Context) error {
 
 	c.Response().Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename=%q`, doc.FileName))
 	return c.Stream(http.StatusOK, doc.ContentType, content)
+}
+
+// UpdateDocument renames a document's display name.
+func (h *DocumentHandler) UpdateDocument(c *echo.Context) error {
+	ctx := c.Request().Context()
+	user := middleware.CurrentUser(c)
+
+	doc, err := h.documentService.GetDocument(ctx, c.Param("id"))
+	if err != nil {
+		status, msg := mapDocumentError(err)
+		return c.JSON(status, models.ErrorResponse{Message: msg})
+	}
+	requester, err := h.familyService.RequireMembership(ctx, user.ID, doc.FamilyID)
+	if err != nil {
+		status, msg := mapFamilyError(err)
+		return c.JSON(status, models.ErrorResponse{Message: msg})
+	}
+	if err := requireNotViewer(requester); err != nil {
+		return c.JSON(http.StatusForbidden, models.ErrorResponse{Message: err.Error()})
+	}
+
+	var req models.UpdateDocumentRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, models.ErrorResponse{Message: err.Error()})
+	}
+
+	updated, err := h.documentService.RenameDocument(ctx, doc.ID, req.FileName)
+	if err != nil {
+		status, msg := mapDocumentError(err)
+		return c.JSON(status, models.ErrorResponse{Message: msg})
+	}
+	return c.JSON(http.StatusOK, updated)
 }
 
 // DeleteDocument removes a document (metadata row and storage object).

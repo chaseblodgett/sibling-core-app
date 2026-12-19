@@ -29,6 +29,9 @@ type DocumentService interface {
 	// the caller must Close the content.
 	DownloadDocument(ctx context.Context, id string) (*models.Document, io.ReadCloser, error)
 	DeleteDocument(ctx context.Context, id string) error
+	// RenameDocument changes a document's display name. The underlying
+	// file content/storage path are untouched.
+	RenameDocument(ctx context.Context, id, fileName string) (*models.Document, error)
 }
 
 type documentService struct {
@@ -112,6 +115,23 @@ func (s *documentService) DownloadDocument(ctx context.Context, id string) (*mod
 		return nil, nil, err
 	}
 	return doc, content, nil
+}
+
+func (s *documentService) RenameDocument(ctx context.Context, id, fileName string) (*models.Document, error) {
+	name := strings.TrimSpace(fileName)
+	if name == "" {
+		return nil, fmt.Errorf("%w: file name is required", ErrInvalidInput)
+	}
+
+	doc, err := s.documentRepo.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.documentRepo.SetFileName(ctx, id, name); err != nil {
+		return nil, err
+	}
+	doc.FileName = name
+	return doc, nil
 }
 
 func (s *documentService) DeleteDocument(ctx context.Context, id string) error {

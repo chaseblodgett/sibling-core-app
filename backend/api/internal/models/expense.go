@@ -24,6 +24,18 @@ type AttachReceiptRequest struct {
 	DocumentID string `json:"document_id"`
 }
 
+// UpdateExpenseRequest is the JSON body for PATCH /expenses/:id.
+// AmountCents is deliberately not here — splits are created to sum to
+// the original amount, and changing the total without touching splits
+// would silently break that invariant. Fix a wrong amount by deleting
+// and recreating the expense (with correct splits) instead.
+type UpdateExpenseRequest struct {
+	Description *string    `json:"description,omitempty"`
+	Category    *string    `json:"category,omitempty"`
+	ParentID    *string    `json:"parent_id,omitempty"`
+	IncurredAt  *time.Time `json:"incurred_at,omitempty"`
+}
+
 // Balance is a computed (not persisted) summary of what one member owes or
 // is owed within a family, derived from expenses and their splits.
 type Balance struct {

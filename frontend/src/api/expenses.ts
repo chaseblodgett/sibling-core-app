@@ -16,6 +16,16 @@ export interface CreateExpensePayload {
   splits: ExpenseSplitPayload[];
 }
 
+// Amount is deliberately not editable — splits are created to sum to the
+// original total, and changing it without touching splits would break
+// that invariant. Delete and recreate if the total itself is wrong.
+export interface UpdateExpensePayload {
+  description?: string;
+  category?: string;
+  parent_id?: string;
+  incurred_at?: string;
+}
+
 export const expensesApi = {
   list: (familyId: string, parentId?: string) =>
     apiClient.get<Expense[]>(
@@ -24,6 +34,7 @@ export const expensesApi = {
   create: (familyId: string, payload: CreateExpensePayload) =>
     apiClient.post<Expense>(`/families/${familyId}/expenses`, payload),
   get: (id: string) => apiClient.get<Expense>(`/expenses/${id}`),
+  update: (id: string, payload: UpdateExpensePayload) => apiClient.patch<Expense>(`/expenses/${id}`, payload),
   delete: (id: string) => apiClient.delete<void>(`/expenses/${id}`),
   attachReceipt: (expenseId: string, documentId: string) =>
     apiClient.post<Expense>(`/expenses/${expenseId}/receipt`, { document_id: documentId }),

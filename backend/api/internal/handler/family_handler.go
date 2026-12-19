@@ -33,6 +33,7 @@ func (h *FamilyHandler) RegisterRoutes(g *echo.Group) {
 	fg.GET("/mine", h.ListMine)
 	fg.POST("/join", h.JoinFamily)
 	fg.GET("/:id", h.GetFamily)
+	fg.PATCH("/:id", h.UpdateFamily)
 	fg.POST("/:id/invites", h.InviteMember)
 	fg.GET("/:id/members", h.ListMembers)
 	fg.DELETE("/:id/members/:memberId", h.RemoveMember)
@@ -86,6 +87,35 @@ func (h *FamilyHandler) GetFamily(c *echo.Context) error {
 		return c.JSON(status, models.ErrorResponse{Message: msg})
 	}
 	return c.JSON(http.StatusOK, family)
+}
+
+// UpdateFamily renames a family. Owner-only — a settings-level change,
+// not a per-item edit any member can make.
+func (h *FamilyHandler) UpdateFamily(c *echo.Context) error {
+	ctx := c.Request().Context()
+	user := middleware.CurrentUser(c)
+	familyID := c.Param("id")
+
+	requester, err := h.familyService.RequireMembership(ctx, user.ID, familyID)
+	if err != nil {
+		status, msg := mapFamilyError(err)
+		return c.JSON(status, models.ErrorResponse{Message: msg})
+	}
+	if requester.Role != "owner" {
+		return c.JSON(http.StatusForbidden, models.ErrorResponse{Message: service.ErrNotAuthorized.Error()})
+	}
+
+	var req models.UpdateFamilyRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, models.ErrorResponse{Message: err.Error()})
+	}
+
+	updated, err := h.familyService.RenameFamily(ctx, familyID, req.Name)
+	if err != nil {
+		status, msg := mapFamilyError(err)
+		return c.JSON(status, models.ErrorResponse{Message: msg})
+	}
+	return c.JSON(http.StatusOK, updated)
 }
 
 // JoinFamily adds the requester to a family using an invite code.

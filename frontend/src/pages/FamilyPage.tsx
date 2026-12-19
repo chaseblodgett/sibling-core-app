@@ -1,5 +1,6 @@
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import {
   Alert,
   Box,
@@ -26,6 +27,7 @@ import { ApiError } from "../api/client";
 import { familyApi } from "../api/family";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FamilySection } from "../components/FamilySection";
+import { FormDialog } from "../components/FormDialog";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
@@ -163,8 +165,13 @@ export function FamilyPage() {
 
 function FamilyCard({ family, color }: { family: Family; color: FamilyColor }) {
   const { user } = useAuth();
+  const { reload } = useFamilies();
   const notify = useNotify();
   const { state: confirmState, confirm, close: closeConfirm, handleConfirm } = useConfirm();
+
+  const [renaming, setRenaming] = useState(false);
+  const [newName, setNewName] = useState(family.name);
+  const [renameSaving, setRenameSaving] = useState(false);
 
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
@@ -243,6 +250,29 @@ function FamilyCard({ family, color }: { family: Family; color: FamilyColor }) {
     }
   }
 
+  function openRename() {
+    setNewName(family.name);
+    setRenaming(true);
+  }
+
+  async function handleSaveRename() {
+    if (!newName.trim()) {
+      notify("Family name is required.", "error");
+      return;
+    }
+    setRenameSaving(true);
+    try {
+      await familyApi.rename(family.id, newName);
+      notify("Family renamed.");
+      setRenaming(false);
+      await reload();
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Couldn't rename that family.", "error");
+    } finally {
+      setRenameSaving(false);
+    }
+  }
+
   function handleCopyInviteCode() {
     navigator.clipboard.writeText(family.invite_code).then(() => {
       setCopied(true);
@@ -262,12 +292,27 @@ function FamilyCard({ family, color }: { family: Family; color: FamilyColor }) {
             {loading ? "Loading…" : `${members.length} ${members.length === 1 ? "member" : "members"}`}
           </Typography>
           {isOwner && <Chip label="Owner" size="small" sx={{ bgcolor: color.border, color: "#fff" }} />}
+          {isOwner && (
+            <Tooltip title="Rename family">
+              <IconButton size="small" aria-label="Rename family" onClick={openRename} sx={{ color: color.text }}>
+                <EditOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
         </Stack>
       }
     >
       <Box sx={{ p: 3 }}>
         {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            action={
+              <Button color="inherit" size="small" onClick={loadMembers}>
+                Retry
+              </Button>
+            }
+          >
             {error}
           </Alert>
         )}
@@ -370,6 +415,25 @@ function FamilyCard({ family, color }: { family: Family; color: FamilyColor }) {
           onConfirm={handleConfirm}
           onCancel={closeConfirm}
         />
+      )}
+
+      {renaming && (
+        <FormDialog
+          open
+          title="Rename family"
+          onClose={() => setRenaming(false)}
+          onSave={handleSaveRename}
+          saving={renameSaving}
+        >
+          <TextField
+            label="Family name"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            required
+            fullWidth
+            autoFocus
+          />
+        </FormDialog>
       )}
     </FamilySection>
   );

@@ -26,6 +26,13 @@ export const documentsApi = {
 
   get: (id: string) => fetch(`${BASE_URL}/documents/${id}`, { headers: authHeaders() }).then((res) => parseJsonOrThrow<Document>(res)),
 
+  rename: (id: string, fileName: string) =>
+    fetch(`${BASE_URL}/documents/${id}`, {
+      method: "PATCH",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ file_name: fileName }),
+    }).then((res) => parseJsonOrThrow<Document>(res)),
+
   delete: async (id: string) => {
     const res = await fetch(`${BASE_URL}/documents/${id}`, { method: "DELETE", headers: authHeaders() });
     if (!res.ok) {

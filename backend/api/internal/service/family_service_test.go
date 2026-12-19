@@ -442,3 +442,32 @@ func TestListFamiliesForUser(t *testing.T) {
 	assert.Equal(t, "family-1", families[0].ID)
 	assert.Equal(t, "family-2", families[1].ID)
 }
+
+func TestRenameFamilySuccess(t *testing.T) {
+	svc, familyRepo, _, _ := newTestFamilyService(t)
+
+	familyRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Family, error) {
+		return &models.Family{ID: id, Name: "The Garcias"}, nil
+	}
+	var updated *models.Family
+	familyRepo.UpdateFunc = func(ctx context.Context, f *models.Family) error {
+		updated = f
+		return nil
+	}
+
+	family, err := svc.RenameFamily(context.Background(), "family-1", "  The Garcia Family  ")
+
+	require.NoError(t, err)
+	require.NotNil(t, updated)
+	assert.Equal(t, "The Garcia Family", family.Name)
+	assert.Equal(t, "The Garcia Family", updated.Name)
+}
+
+func TestRenameFamilyRejectsEmptyName(t *testing.T) {
+	svc, _, _, _ := newTestFamilyService(t)
+
+	_, err := svc.RenameFamily(context.Background(), "family-1", "   ")
+
+	require.Error(t, err)
+	assert.ErrorIs(t, err, service.ErrInvalidInput)
+}

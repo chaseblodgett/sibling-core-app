@@ -25,6 +25,9 @@ type DocumentRepository interface {
 	// those tied to a specific parent (nil parentID returns all of them).
 	ListByFamily(ctx context.Context, familyID string, parentID *string) ([]*models.Document, error)
 	Delete(ctx context.Context, id string) error
+	// SetFileName renames a document's display name — the only mutable
+	// field; storage content/path are never changed after upload.
+	SetFileName(ctx context.Context, id, fileName string) error
 }
 
 // postgresDocumentRepository is the Postgres-backed implementation of DocumentRepository.
@@ -94,6 +97,25 @@ func (r *postgresDocumentRepository) ListByFamily(ctx context.Context, familyID 
 
 func (r *postgresDocumentRepository) Delete(ctx context.Context, id string) error {
 	query, args, err := dialect.Delete(documentsTable).Where(goqu.Ex{"id": id}).Prepared(true).ToSQL()
+	if err != nil {
+		return err
+	}
+	tag, err := r.db.Exec(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrDocumentNotFound
+	}
+	return nil
+}
+
+func (r *postgresDocumentRepository) SetFileName(ctx context.Context, id, fileName string) error {
+	query, args, err := dialect.Update(documentsTable).
+		Set(goqu.Record{"file_name": fileName}).
+		Where(goqu.Ex{"id": id}).
+		Prepared(true).
+		ToSQL()
 	if err != nil {
 		return err
 	}

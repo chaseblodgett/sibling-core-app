@@ -41,6 +41,10 @@ type FamilyService interface {
 	// demoting the family's only remaining owner — a family must always
 	// have at least one.
 	UpdateMemberRole(ctx context.Context, familyID, memberID, role string) (*models.Member, error)
+	// RenameFamily changes a family's display name. Callers must check
+	// the requester is an owner before calling — this is a settings-level
+	// change, not a per-item edit any member can make.
+	RenameFamily(ctx context.Context, familyID, name string) (*models.Family, error)
 
 	// ListFamiliesForUser returns every family a user belongs to, letting a
 	// logged-in user discover "my family" without already knowing its id.
@@ -237,6 +241,23 @@ func (s *familyService) RemoveMember(ctx context.Context, familyID, memberID str
 }
 
 var validMemberRoles = map[string]bool{"owner": true, "member": true, "viewer": true}
+
+func (s *familyService) RenameFamily(ctx context.Context, familyID, name string) (*models.Family, error) {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" {
+		return nil, fmt.Errorf("%w: name is required", ErrInvalidInput)
+	}
+
+	family, err := s.familyRepo.GetByID(ctx, familyID)
+	if err != nil {
+		return nil, err
+	}
+	family.Name = trimmed
+	if err := s.familyRepo.Update(ctx, family); err != nil {
+		return nil, err
+	}
+	return family, nil
+}
 
 func (s *familyService) UpdateMemberRole(ctx context.Context, familyID, memberID, role string) (*models.Member, error) {
 	if !validMemberRoles[role] {

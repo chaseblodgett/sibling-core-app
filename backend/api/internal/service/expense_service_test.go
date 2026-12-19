@@ -350,3 +350,65 @@ func TestDeleteExpenseNotFound(t *testing.T) {
 
 	assert.ErrorIs(t, err, repository.ErrExpenseNotFound)
 }
+
+func TestUpdateExpenseSuccess(t *testing.T) {
+	svc, expenseRepo, _, parentRepo := newTestExpenseService(t)
+
+	expenseRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Expense, error) {
+		return &models.Expense{ID: id, FamilyID: "family-1", Description: "Pharmacy", Category: "medical"}, nil
+	}
+	parentRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Parent, error) {
+		return &models.Parent{ID: id, FamilyID: "family-1"}, nil
+	}
+	var updated *models.Expense
+	expenseRepo.UpdateFunc = func(ctx context.Context, e *models.Expense) error {
+		updated = e
+		return nil
+	}
+
+	newDescription := "Pharmacy — refill"
+	newCategory := "medications"
+	newParentID := "parent-1"
+	expense, err := svc.UpdateExpense(context.Background(), "expense-1", models.UpdateExpenseRequest{
+		Description: &newDescription,
+		Category:    &newCategory,
+		ParentID:    &newParentID,
+	})
+
+	require.NoError(t, err)
+	require.NotNil(t, updated)
+	assert.Equal(t, "Pharmacy — refill", expense.Description)
+	assert.Equal(t, "medications", expense.Category)
+	assert.Equal(t, "parent-1", *expense.ParentID)
+}
+
+func TestUpdateExpenseRejectsEmptyDescription(t *testing.T) {
+	svc, expenseRepo, _, _ := newTestExpenseService(t)
+
+	expenseRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Expense, error) {
+		return &models.Expense{ID: id, FamilyID: "family-1", Description: "Pharmacy"}, nil
+	}
+
+	blank := "   "
+	_, err := svc.UpdateExpense(context.Background(), "expense-1", models.UpdateExpenseRequest{Description: &blank})
+
+	require.Error(t, err)
+	assert.ErrorIs(t, err, service.ErrInvalidInput)
+}
+
+func TestUpdateExpenseRejectsParentFromAnotherFamily(t *testing.T) {
+	svc, expenseRepo, _, parentRepo := newTestExpenseService(t)
+
+	expenseRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Expense, error) {
+		return &models.Expense{ID: id, FamilyID: "family-1", Description: "Pharmacy"}, nil
+	}
+	parentRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Parent, error) {
+		return &models.Parent{ID: id, FamilyID: "family-2"}, nil
+	}
+
+	otherFamilyParent := "parent-from-family-2"
+	_, err := svc.UpdateExpense(context.Background(), "expense-1", models.UpdateExpenseRequest{ParentID: &otherFamilyParent})
+
+	require.Error(t, err)
+	assert.ErrorIs(t, err, service.ErrInvalidInput)
+}

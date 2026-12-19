@@ -1,5 +1,6 @@
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import UploadIcon from "@mui/icons-material/Upload";
 import {
@@ -15,6 +16,7 @@ import {
   MenuItem,
   Select,
   Stack,
+  TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -26,10 +28,12 @@ import { parentsApi } from "../api/parents";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { FamilySection } from "../components/FamilySection";
+import { FormDialog } from "../components/FormDialog";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
+import { useEditDialog } from "../hooks/useEditDialog";
 import { familyColorMap } from "../utils/familyColor";
 import type { Document, Family, Member, Parent } from "../types";
 
@@ -44,6 +48,9 @@ export function DocumentsPage() {
   const { families, loading: familiesLoading } = useFamilies();
   const notify = useNotify();
   const { state: confirmState, confirm, close: closeConfirm, handleConfirm } = useConfirm();
+  const { editing: editingDoc, openEdit: openEditDoc, close: closeEditDoc } = useEditDialog<Document>();
+  const [editFileName, setEditFileName] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
 
   const [documents, setDocuments] = useState<Document[]>([]);
   const [parents, setParents] = useState<Parent[]>([]);
@@ -100,6 +107,29 @@ export function DocumentsPage() {
   }, [families, members]);
 
   const uploadFamilyParents = parents.filter((p) => p.family_id === uploadFamilyId);
+
+  useEffect(() => {
+    if (editingDoc) setEditFileName(editingDoc.file_name);
+  }, [editingDoc]);
+
+  async function handleSaveEditDoc() {
+    if (!editingDoc) return;
+    if (!editFileName.trim()) {
+      notify("File name is required.", "error");
+      return;
+    }
+    setEditSaving(true);
+    try {
+      const updated = await documentsApi.rename(editingDoc.id, editFileName);
+      setDocuments((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
+      notify("Document renamed.");
+      closeEditDoc();
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Couldn't rename that document.", "error");
+    } finally {
+      setEditSaving(false);
+    }
+  }
 
   async function handleFileChosen(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -252,6 +282,13 @@ export function DocumentsPage() {
                             </IconButton>
                           </Tooltip>
                           {!isViewerOf(family.id) && (
+                            <Tooltip title="Rename">
+                              <IconButton edge="end" aria-label="Rename document" onClick={() => openEditDoc(doc)}>
+                                <EditOutlinedIcon fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                          {!isViewerOf(family.id) && (
                             <Tooltip title="Delete document">
                               <IconButton edge="end" aria-label="Delete document" onClick={() => confirmDelete(doc)}>
                                 <DeleteOutlineIcon fontSize="small" />
@@ -290,6 +327,19 @@ export function DocumentsPage() {
           onConfirm={handleConfirm}
           onCancel={closeConfirm}
         />
+      )}
+
+      {editingDoc && (
+        <FormDialog open title="Rename document" onClose={closeEditDoc} onSave={handleSaveEditDoc} saving={editSaving}>
+          <TextField
+            label="File name"
+            value={editFileName}
+            onChange={(e) => setEditFileName(e.target.value)}
+            required
+            fullWidth
+            autoFocus
+          />
+        </FormDialog>
       )}
     </>
   );

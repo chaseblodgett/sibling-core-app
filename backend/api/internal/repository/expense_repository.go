@@ -31,6 +31,10 @@ type ExpenseRepository interface {
 	// those tied to a specific parent (nil parentID returns all of them).
 	ListByFamily(ctx context.Context, familyID string, parentID *string) ([]*models.Expense, error)
 	Delete(ctx context.Context, id string) error
+	// Update persists description/category/parent_id/incurred_at from the
+	// given expense — deliberately not amount_cents, which would break
+	// the splits-sum-to-amount invariant Create enforces.
+	Update(ctx context.Context, expense *models.Expense) error
 	// SetDocumentID attaches (or, with a nil documentID, detaches) a
 	// receipt document to an expense.
 	SetDocumentID(ctx context.Context, expenseID string, documentID *string) error
@@ -153,6 +157,29 @@ func (r *postgresExpenseRepository) Delete(ctx context.Context, id string) error
 		return ErrExpenseNotFound
 	}
 	return nil
+}
+
+func (r *postgresExpenseRepository) Update(ctx context.Context, expense *models.Expense) error {
+	query, args, err := dialect.Update(expensesTable).
+		Set(goqu.Record{
+			"description": expense.Description,
+			"category":    expense.Category,
+			"parent_id":   expense.ParentID,
+			"incurred_at": expense.IncurredAt,
+			"updated_at":  goqu.L("now()"),
+		}).
+		Where(goqu.Ex{"id": expense.ID}).
+		Returning("updated_at").
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return err
+	}
+	err = r.db.QueryRow(ctx, query, args...).Scan(&expense.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrExpenseNotFound
+	}
+	return err
 }
 
 func (r *postgresExpenseRepository) SetDocumentID(ctx context.Context, expenseID string, documentID *string) error {

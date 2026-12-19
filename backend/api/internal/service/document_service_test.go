@@ -229,3 +229,32 @@ func TestDeleteDocumentNotFound(t *testing.T) {
 
 	assert.ErrorIs(t, err, repository.ErrDocumentNotFound)
 }
+
+func TestRenameDocumentSuccess(t *testing.T) {
+	svc, documentRepo, _, _ := newTestDocumentService(t)
+
+	documentRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Document, error) {
+		return &models.Document{ID: id, FileName: "scan001.pdf"}, nil
+	}
+	var renamedID, renamedTo string
+	documentRepo.SetFileNameFunc = func(ctx context.Context, id, fileName string) error {
+		renamedID, renamedTo = id, fileName
+		return nil
+	}
+
+	doc, err := svc.RenameDocument(context.Background(), "doc-1", "  Insurance card.pdf  ")
+
+	require.NoError(t, err)
+	assert.Equal(t, "doc-1", renamedID)
+	assert.Equal(t, "Insurance card.pdf", renamedTo)
+	assert.Equal(t, "Insurance card.pdf", doc.FileName)
+}
+
+func TestRenameDocumentRejectsEmptyName(t *testing.T) {
+	svc, _, _, _ := newTestDocumentService(t)
+
+	_, err := svc.RenameDocument(context.Background(), "doc-1", "   ")
+
+	require.Error(t, err)
+	assert.ErrorIs(t, err, service.ErrInvalidInput)
+}

@@ -36,6 +36,7 @@ func (h *ExpenseHandler) RegisterRoutes(g *echo.Group) {
 	g.GET("/families/:familyId/balances", h.GetBalances, auth)
 	g.GET("/expenses/:id", h.GetExpense, auth)
 	g.GET("/expenses/:id/splits", h.ListSplits, auth)
+	g.PATCH("/expenses/:id", h.UpdateExpense, auth)
 	g.DELETE("/expenses/:id", h.DeleteExpense, auth)
 	g.POST("/expenses/:id/receipt", h.AttachReceipt, auth)
 	g.DELETE("/expenses/:id/receipt", h.RemoveReceipt, auth)
@@ -174,6 +175,39 @@ func (h *ExpenseHandler) ListSplits(c *echo.Context) error {
 		return c.JSON(status, models.ErrorResponse{Message: msg})
 	}
 	return c.JSON(http.StatusOK, splits)
+}
+
+// UpdateExpense edits an expense's description/category/parent/date —
+// never its amount (see UpdateExpenseRequest).
+func (h *ExpenseHandler) UpdateExpense(c *echo.Context) error {
+	ctx := c.Request().Context()
+	user := middleware.CurrentUser(c)
+
+	expense, err := h.expenseService.GetExpense(ctx, c.Param("id"))
+	if err != nil {
+		status, msg := mapExpenseError(err)
+		return c.JSON(status, models.ErrorResponse{Message: msg})
+	}
+	requester, err := h.familyService.RequireMembership(ctx, user.ID, expense.FamilyID)
+	if err != nil {
+		status, msg := mapFamilyError(err)
+		return c.JSON(status, models.ErrorResponse{Message: msg})
+	}
+	if err := requireNotViewer(requester); err != nil {
+		return c.JSON(http.StatusForbidden, models.ErrorResponse{Message: err.Error()})
+	}
+
+	var req models.UpdateExpenseRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, models.ErrorResponse{Message: err.Error()})
+	}
+
+	updated, err := h.expenseService.UpdateExpense(ctx, expense.ID, req)
+	if err != nil {
+		status, msg := mapExpenseError(err)
+		return c.JSON(status, models.ErrorResponse{Message: msg})
+	}
+	return c.JSON(http.StatusOK, updated)
 }
 
 // DeleteExpense removes an expense (and its splits, via cascade).

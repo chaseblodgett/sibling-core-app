@@ -37,3 +37,10 @@ type UploadDocumentInput struct {
 	// this upload produces.
 	ActorName string
 }
+
+// UpdateDocumentRequest is the JSON body for PATCH /documents/:id. Only
+// the display name is editable — the underlying file content/storage
+// object is not; re-upload to replace a file's actual content.
+type UpdateDocumentRequest struct {
+	FileName string `json:"file_name"`
+}

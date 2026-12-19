@@ -44,6 +44,12 @@ type UpdateMemberRoleRequest struct {
 	Role string `json:"role"`
 }
 
+// UpdateFamilyRequest is the JSON body for PATCH /families/:id. Owner-only
+// — renaming a family is a settings-level change, not a per-item edit.
+type UpdateFamilyRequest struct {
+	Name string `json:"name"`
+}
+
 // CreateFamilyInput carries the fields needed to create a new family.
 type CreateFamilyInput struct {
 	Name      string

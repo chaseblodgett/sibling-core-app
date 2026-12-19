@@ -5,6 +5,7 @@ export const familyApi = {
   create: (name: string) => apiClient.post<Family>("/families", { name }),
   mine: () => apiClient.get<Family[]>("/families/mine"),
   get: (id: string) => apiClient.get<Family>(`/families/${id}`),
+  rename: (id: string, name: string) => apiClient.patch<Family>(`/families/${id}`, { name }),
   join: (inviteCode: string) => apiClient.post<Family>("/families/join", { invite_code: inviteCode }),
   invite: (familyId: string, email: string) =>
     apiClient.post<FamilyInvite>(`/families/${familyId}/invites`, { email }),

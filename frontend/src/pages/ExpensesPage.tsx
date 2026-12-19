@@ -3,6 +3,7 @@ import AttachFileIcon from "@mui/icons-material/AttachFile";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import {
   Alert,
@@ -36,10 +37,12 @@ import { parentsApi } from "../api/parents";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { FamilySection } from "../components/FamilySection";
+import { FormDialog } from "../components/FormDialog";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
+import { useEditDialog } from "../hooks/useEditDialog";
 import { familyColorMap } from "../utils/familyColor";
 import type { Balance, Document, Expense, ExpenseSplit, Family, Member, Parent } from "../types";
 
@@ -47,11 +50,20 @@ function formatCents(cents: number, currency = "USD") {
   return (cents / 100).toLocaleString(undefined, { style: "currency", currency });
 }
 
+// For pre-filling a native <input type="date"> from a stored timestamp —
+// must go through a real Date object, not a raw string slice, so it
+// reads the UTC calendar day rather than whatever offset the value
+// happens to be serialized with (which can be off by a day).
+function toUTCDateInputValue(iso: string) {
+  return new Date(iso).toISOString().slice(0, 10);
+}
+
 export function ExpensesPage() {
   const { user } = useAuth();
   const { families, loading: familiesLoading } = useFamilies();
   const notify = useNotify();
   const { state: confirmState, confirm, close: closeConfirm, handleConfirm } = useConfirm();
+  const { editing: editingExpense, openEdit: openEditExpense, close: closeEditExpense } = useEditDialog<Expense>();
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [parents, setParents] = useState<Parent[]>([]);
@@ -68,6 +80,20 @@ export function ExpensesPage() {
   const [paidBy, setPaidBy] = useState("");
   const [splitMemberIds, setSplitMemberIds] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  const [editDescription, setEditDescription] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editParentId, setEditParentId] = useState("");
+  const [editIncurredAt, setEditIncurredAt] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+
+  useEffect(() => {
+    if (!editingExpense) return;
+    setEditDescription(editingExpense.description);
+    setEditCategory(editingExpense.category);
+    setEditParentId(editingExpense.parent_id ?? "");
+    setEditIncurredAt(toUTCDateInputValue(editingExpense.incurred_at));
+  }, [editingExpense]);
 
   const load = useCallback(async (targets: Family[]) => {
     if (targets.length === 0) {
@@ -198,6 +224,30 @@ export function ExpensesPage() {
       notify("Expense deleted.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't delete that expense.");
+    }
+  }
+
+  async function handleSaveEditExpense() {
+    if (!editingExpense) return;
+    if (!editDescription.trim()) {
+      notify("Description is required.", "error");
+      return;
+    }
+    setEditSaving(true);
+    try {
+      await expensesApi.update(editingExpense.id, {
+        description: editDescription,
+        category: editCategory,
+        parent_id: editParentId || undefined,
+        incurred_at: editIncurredAt ? `${editIncurredAt}T00:00:00Z` : undefined,
+      });
+      notify("Expense updated.");
+      closeEditExpense();
+      await load(families);
+    } catch (err) {
+      notify(err instanceof ApiError ? err.message : "Couldn't update that expense.", "error");
+    } finally {
+      setEditSaving(false);
     }
   }
 
@@ -390,6 +440,7 @@ export function ExpensesPage() {
                       parentLabel={parentName(expense.parent_id)}
                       paidByLabel={memberName(expense.paid_by)}
                       memberName={memberName}
+                      onEdit={() => openEditExpense(expense)}
                       onDelete={() => confirmDelete(expense)}
                     />
                   ))}
@@ -411,6 +462,45 @@ export function ExpensesPage() {
           onCancel={closeConfirm}
         />
       )}
+
+      {editingExpense && (
+        <FormDialog open title="Edit expense" onClose={closeEditExpense} onSave={handleSaveEditExpense} saving={editSaving}>
+          <TextField
+            label="Description"
+            value={editDescription}
+            onChange={(e) => setEditDescription(e.target.value)}
+            required
+            fullWidth
+          />
+          <TextField label="Category" value={editCategory} onChange={(e) => setEditCategory(e.target.value)} fullWidth />
+          <Select
+            value={editParentId}
+            onChange={(e) => setEditParentId(e.target.value)}
+            displayEmpty
+            fullWidth
+            size="small"
+          >
+            <MenuItem value="">No parent (general)</MenuItem>
+            {parents
+              .filter((p) => p.family_id === editingExpense.family_id)
+              .map((p) => (
+                <MenuItem key={p.id} value={p.id}>
+                  {p.name}
+                </MenuItem>
+              ))}
+          </Select>
+          <TextField
+            label="Date"
+            type="date"
+            value={editIncurredAt}
+            onChange={(e) => setEditIncurredAt(e.target.value)}
+            fullWidth
+            size="small"
+            helperText={`Amount (${formatCents(editingExpense.amount_cents, editingExpense.currency)}) can't be changed here — splits already add up to it. Delete and recreate the expense if the total itself is wrong.`}
+            slotProps={{ inputLabel: { shrink: true } }}
+          />
+        </FormDialog>
+      )}
     </>
   );
 }
@@ -422,6 +512,7 @@ function ExpenseRow({
   parentLabel,
   paidByLabel,
   memberName,
+  onEdit,
   onDelete,
 }: {
   expense: Expense;
@@ -430,6 +521,7 @@ function ExpenseRow({
   parentLabel?: string;
   paidByLabel?: string;
   memberName: (id?: string) => string | undefined;
+  onEdit: () => void;
   onDelete: () => void;
 }) {
   const notify = useNotify();
@@ -559,6 +651,13 @@ function ExpenseRow({
                 />
               </IconButton>
             </Tooltip>
+            {!isViewer && (
+              <Tooltip title="Edit expense">
+                <IconButton edge="end" aria-label="Edit expense" onClick={onEdit}>
+                  <EditOutlinedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
             {!isViewer && (
               <Tooltip title="Delete expense">
                 <IconButton edge="end" aria-label="Delete expense" onClick={onDelete}>
