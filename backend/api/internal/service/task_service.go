@@ -45,10 +45,17 @@ type TaskService interface {
 	// who's making the assignment, for the task-assigned email.
 	AssignTask(ctx context.Context, id, memberID, actorID, actorName string) (*models.Task, error)
 	DeleteTask(ctx context.Context, id string) error
+
+	// AddNote appends a note to a task's thread. authorID/authorName
+	// identify who wrote it, snapshotted onto the note at write time.
+	AddNote(ctx context.Context, taskID, authorID, authorName, body string) (*models.TaskNote, error)
+	// ListNotes returns a task's notes, oldest first.
+	ListNotes(ctx context.Context, taskID string) ([]*models.TaskNote, error)
 }
 
 type taskService struct {
 	taskRepo              repository.TaskRepository
+	taskNoteRepo          repository.TaskNoteRepository
 	memberRepo            repository.MemberRepository
 	parentRepo            repository.ParentRepository
 	activityRepo          repository.ActivityRepository
@@ -57,9 +64,10 @@ type taskService struct {
 }
 
 // NewTaskService constructs a TaskService.
-func NewTaskService(taskRepo repository.TaskRepository, memberRepo repository.MemberRepository, parentRepo repository.ParentRepository, activityRepo repository.ActivityRepository, notificationPrefsRepo repository.NotificationPreferencesRepository, mailService mailer.Mailer) TaskService {
+func NewTaskService(taskRepo repository.TaskRepository, taskNoteRepo repository.TaskNoteRepository, memberRepo repository.MemberRepository, parentRepo repository.ParentRepository, activityRepo repository.ActivityRepository, notificationPrefsRepo repository.NotificationPreferencesRepository, mailService mailer.Mailer) TaskService {
 	return &taskService{
 		taskRepo:              taskRepo,
+		taskNoteRepo:          taskNoteRepo,
 		memberRepo:            memberRepo,
 		parentRepo:            parentRepo,
 		activityRepo:          activityRepo,
@@ -273,4 +281,20 @@ func (s *taskService) AssignTask(ctx context.Context, id, memberID, actorID, act
 
 func (s *taskService) DeleteTask(ctx context.Context, id string) error {
 	return s.taskRepo.Delete(ctx, id)
+}
+
+func (s *taskService) AddNote(ctx context.Context, taskID, authorID, authorName, body string) (*models.TaskNote, error) {
+	text := strings.TrimSpace(body)
+	if text == "" {
+		return nil, fmt.Errorf("%w: note text is required", ErrInvalidInput)
+	}
+	note := &models.TaskNote{TaskID: taskID, AuthorID: &authorID, AuthorName: authorName, Body: text}
+	if err := s.taskNoteRepo.Create(ctx, note); err != nil {
+		return nil, err
+	}
+	return note, nil
+}
+
+func (s *taskService) ListNotes(ctx context.Context, taskID string) ([]*models.TaskNote, error) {
+	return s.taskNoteRepo.ListByTask(ctx, taskID)
 }

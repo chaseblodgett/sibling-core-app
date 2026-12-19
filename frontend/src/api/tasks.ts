@@ -1,5 +1,5 @@
 import { apiClient } from "./client";
-import type { RecurrenceRule, Task } from "../types";
+import type { RecurrenceRule, Task, TaskNote } from "../types";
 
 export interface CreateTaskPayload {
   title: string;
@@ -16,6 +16,8 @@ export interface UpdateTaskPayload {
   status?: Task["status"];
   assignee_id?: string;
   parent_id?: string;
+  due_date?: string;
+  recurrence_rule?: RecurrenceRule;
 }
 
 export const tasksApi = {
@@ -29,4 +31,6 @@ export const tasksApi = {
   update: (id: string, payload: UpdateTaskPayload) => apiClient.patch<Task>(`/tasks/${id}`, payload),
   assign: (id: string, memberId: string) => apiClient.post<Task>(`/tasks/${id}/assign`, { member_id: memberId }),
   delete: (id: string) => apiClient.delete<void>(`/tasks/${id}`),
+  listNotes: (id: string) => apiClient.get<TaskNote[]>(`/tasks/${id}/notes`),
+  addNote: (id: string, body: string) => apiClient.post<TaskNote>(`/tasks/${id}/notes`, { body }),
 };

@@ -136,6 +136,15 @@ export interface ActivityEntry {
   created_at: string;
 }
 
+export interface TaskNote {
+  id: string;
+  task_id: string;
+  author_id?: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+}
+
 export interface Contribution {
   member_id: string;
   member_name: string;
