@@ -26,3 +26,9 @@ func (m *noopMailer) SendTaskAssigned(_ context.Context, email TaskAssignedEmail
 		email.To, email.TaskTitle, email.AssignedBy)
 	return nil
 }
+
+func (m *noopMailer) SendDigest(_ context.Context, email DigestEmail) error {
+	log.Printf("mailer: RESEND_API_KEY not set, skipping %s digest email to %s (%d families with activity)",
+		email.Cadence, email.To, len(email.Sections))
+	return nil
+}

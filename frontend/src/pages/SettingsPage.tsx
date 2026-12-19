@@ -1,22 +1,45 @@
-import { Box, CircularProgress, FormControlLabel, Paper, Switch, Typography } from "@mui/material";
+import {
+  Box,
+  CircularProgress,
+  Divider,
+  FormControlLabel,
+  MenuItem,
+  Paper,
+  Select,
+  Stack,
+  Switch,
+  Typography,
+} from "@mui/material";
 import { useEffect, useState } from "react";
 import { notificationPreferencesApi } from "../api/notificationPreferences";
 import { ApiError } from "../api/client";
 import { useNotify } from "../context/NotificationContext";
+import type { DigestCadence } from "../types";
+
+const CADENCE_LABEL: Record<DigestCadence, string> = {
+  none: "Off",
+  daily: "Daily",
+  weekly: "Weekly",
+};
 
 export function SettingsPage() {
   const notify = useNotify();
   const [taskAssignedEmail, setTaskAssignedEmail] = useState(true);
+  const [digestCadence, setDigestCadence] = useState<DigestCadence>("none");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingCadence, setSavingCadence] = useState(false);
 
   useEffect(() => {
     notificationPreferencesApi
       .get()
-      .then((prefs) => setTaskAssignedEmail(prefs.task_assigned_email))
+      .then((prefs) => {
+        setTaskAssignedEmail(prefs.task_assigned_email);
+        setDigestCadence(prefs.digest_cadence);
+      })
       .catch(() => {
-        // default (on) stays in place — the settings toggle still works,
-        // it just can't show what's actually saved
+        // defaults stay in place — the settings controls still work,
+        // they just can't show what's actually saved
       })
       .finally(() => setLoading(false));
   }, []);
@@ -32,6 +55,21 @@ export function SettingsPage() {
       notify(err instanceof ApiError ? err.message : "Couldn't save that setting.", "error");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleCadenceChange(cadence: DigestCadence) {
+    const previous = digestCadence;
+    setDigestCadence(cadence);
+    setSavingCadence(true);
+    try {
+      await notificationPreferencesApi.updateDigestCadence(cadence);
+      notify(cadence === "none" ? "Digest emails turned off." : `You'll get a ${cadence} digest email.`);
+    } catch (err) {
+      setDigestCadence(previous);
+      notify(err instanceof ApiError ? err.message : "Couldn't save that setting.", "error");
+    } finally {
+      setSavingCadence(false);
     }
   }
 
@@ -66,6 +104,30 @@ export function SettingsPage() {
           }
           label="Email me when I'm assigned a task"
         />
+
+        <Divider sx={{ my: 2.5 }} />
+
+        <Typography variant="h6" component="h2" gutterBottom>
+          Digest email
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          A summary of what happened across your families, sent on a schedule instead of as it happens.
+        </Typography>
+        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+          <Select
+            size="small"
+            value={digestCadence}
+            onChange={(e) => handleCadenceChange(e.target.value as DigestCadence)}
+            disabled={savingCadence}
+            sx={{ minWidth: 140 }}
+          >
+            {(Object.keys(CADENCE_LABEL) as DigestCadence[]).map((cadence) => (
+              <MenuItem key={cadence} value={cadence}>
+                {CADENCE_LABEL[cadence]}
+              </MenuItem>
+            ))}
+          </Select>
+        </Stack>
       </Paper>
     </>
   );

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -44,15 +45,16 @@ type resendErrorResponse struct {
 	Message string `json:"message"`
 }
 
-func (m *resendMailer) SendFamilyInvite(ctx context.Context, email FamilyInviteEmail) error {
-	subject := fmt.Sprintf("%s invited you to join %s on Caretree", email.InviterName, email.FamilyName)
-
+// send posts one email through the Resend API. Every Mailer method below
+// builds its subject/body and delegates here, instead of each repeating
+// the marshal/request/error-handling boilerplate.
+func (m *resendMailer) send(ctx context.Context, to, subject, html, text string) error {
 	body := resendRequest{
 		From:    m.from,
-		To:      []string{email.To},
+		To:      []string{to},
 		Subject: subject,
-		HTML:    familyInviteHTML(email),
-		Text:    familyInviteText(email),
+		HTML:    html,
+		Text:    text,
 	}
 
 	payload, err := json.Marshal(body)
@@ -85,45 +87,19 @@ func (m *resendMailer) SendFamilyInvite(ctx context.Context, email FamilyInviteE
 	return nil
 }
 
+func (m *resendMailer) SendFamilyInvite(ctx context.Context, email FamilyInviteEmail) error {
+	subject := fmt.Sprintf("%s invited you to join %s on Caretree", email.InviterName, email.FamilyName)
+	return m.send(ctx, email.To, subject, familyInviteHTML(email), familyInviteText(email))
+}
+
 func (m *resendMailer) SendTaskAssigned(ctx context.Context, email TaskAssignedEmail) error {
 	subject := fmt.Sprintf("You've been assigned a task on Caretree: %s", email.TaskTitle)
+	return m.send(ctx, email.To, subject, taskAssignedHTML(email), taskAssignedText(email))
+}
 
-	body := resendRequest{
-		From:    m.from,
-		To:      []string{email.To},
-		Subject: subject,
-		HTML:    taskAssignedHTML(email),
-		Text:    taskAssignedText(email),
-	}
-
-	payload, err := json.Marshal(body)
-	if err != nil {
-		return fmt.Errorf("encoding resend request: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, resendEndpoint, bytes.NewReader(payload))
-	if err != nil {
-		return fmt.Errorf("building resend request: %w", err)
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+m.apiKey)
-
-	resp, err := m.httpClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("calling resend: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode >= 300 {
-		respBody, _ := io.ReadAll(resp.Body)
-		var errResp resendErrorResponse
-		if err := json.Unmarshal(respBody, &errResp); err == nil && errResp.Message != "" {
-			return fmt.Errorf("resend returned %d: %s", resp.StatusCode, errResp.Message)
-		}
-		return fmt.Errorf("resend returned %d: %s", resp.StatusCode, string(respBody))
-	}
-
-	return nil
+func (m *resendMailer) SendDigest(ctx context.Context, email DigestEmail) error {
+	subject := fmt.Sprintf("Your %s Caretree digest", email.Cadence)
+	return m.send(ctx, email.To, subject, digestHTML(email), digestText(email))
 }
 
 func taskAssignedText(email TaskAssignedEmail) string {
@@ -153,4 +129,29 @@ func familyInviteHTML(email FamilyInviteEmail) string {
 <p style="font-size:24px;font-weight:600;letter-spacing:2px;">%s</p>`,
 		email.InviterName, email.FamilyName, email.InviteCode,
 	)
+}
+
+func digestText(email DigestEmail) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Here's your %s Caretree digest, %s:\n", email.Cadence, email.Name)
+	for _, section := range email.Sections {
+		fmt.Fprintf(&b, "\n%s\n", section.FamilyName)
+		for _, line := range section.Lines {
+			fmt.Fprintf(&b, "- %s\n", line)
+		}
+	}
+	return b.String()
+}
+
+func digestHTML(email DigestEmail) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "<p>Here's your %s Caretree digest, %s:</p>", email.Cadence, email.Name)
+	for _, section := range email.Sections {
+		fmt.Fprintf(&b, `<p style="font-weight:600;margin-bottom:4px;">%s</p><ul style="margin-top:0;">`, section.FamilyName)
+		for _, line := range section.Lines {
+			fmt.Fprintf(&b, "<li>%s</li>", line)
+		}
+		b.WriteString("</ul>")
+	}
+	return b.String()
 }

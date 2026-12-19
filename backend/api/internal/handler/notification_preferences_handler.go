@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/labstack/echo/v5"
@@ -56,6 +57,9 @@ func (h *NotificationPreferencesHandler) UpdatePreferences(c *echo.Context) erro
 
 	prefs, err := h.prefsService.UpdatePreferences(ctx, user.ID, req)
 	if err != nil {
+		if errors.Is(err, service.ErrInvalidInput) {
+			return c.JSON(http.StatusBadRequest, models.ErrorResponse{Message: err.Error()})
+		}
 		return c.JSON(http.StatusInternalServerError, models.ErrorResponse{Message: "internal server error"})
 	}
 	return c.JSON(http.StatusOK, prefs)

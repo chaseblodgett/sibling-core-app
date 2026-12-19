@@ -22,8 +22,27 @@ type TaskAssignedEmail struct {
 	AssignedBy   string
 }
 
+// DigestFamilySection is one family's worth of activity lines within a
+// digest email — a user can belong to more than one family, and each
+// gets its own named section rather than one undifferentiated list.
+type DigestFamilySection struct {
+	FamilyName string
+	Lines      []string // human-readable activity lines, newest first
+}
+
+// DigestEmail carries everything needed to render a periodic
+// "what happened since your last digest" summary across every family a
+// user belongs to.
+type DigestEmail struct {
+	To       string
+	Name     string
+	Cadence  string // "daily" or "weekly" — only used for the subject/intro copy
+	Sections []DigestFamilySection
+}
+
 // Mailer sends transactional emails for the app.
 type Mailer interface {
 	SendFamilyInvite(ctx context.Context, email FamilyInviteEmail) error
 	SendTaskAssigned(ctx context.Context, email TaskAssignedEmail) error
+	SendDigest(ctx context.Context, email DigestEmail) error
 }

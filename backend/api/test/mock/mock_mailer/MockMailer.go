@@ -11,6 +11,7 @@ import (
 type MockMailer struct {
 	SendFamilyInviteFunc func(ctx context.Context, email mailer.FamilyInviteEmail) error
 	SendTaskAssignedFunc func(ctx context.Context, email mailer.TaskAssignedEmail) error
+	SendDigestFunc       func(ctx context.Context, email mailer.DigestEmail) error
 }
 
 func (m *MockMailer) SendFamilyInvite(ctx context.Context, email mailer.FamilyInviteEmail) error {
@@ -25,4 +26,11 @@ func (m *MockMailer) SendTaskAssigned(ctx context.Context, email mailer.TaskAssi
 		return nil
 	}
 	return m.SendTaskAssignedFunc(ctx, email)
+}
+
+func (m *MockMailer) SendDigest(ctx context.Context, email mailer.DigestEmail) error {
+	if m.SendDigestFunc == nil {
+		return nil
+	}
+	return m.SendDigestFunc(ctx, email)
 }

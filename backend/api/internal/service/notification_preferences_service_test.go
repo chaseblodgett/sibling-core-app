@@ -49,3 +49,36 @@ func TestUpdatePreferencesPersistsOptOut(t *testing.T) {
 	assert.False(t, prefs.TaskAssignedEmail)
 	assert.False(t, upserted.TaskAssignedEmail)
 }
+
+func TestUpdatePreferencesPersistsDigestCadence(t *testing.T) {
+	repo := &mockrepository.MockNotificationPreferencesRepository{}
+	svc := service.NewNotificationPreferencesService(repo)
+
+	repo.GetByUserIDFunc = func(ctx context.Context, userID string) (*models.NotificationPreferences, error) {
+		return nil, repository.ErrNotificationPreferencesNotFound
+	}
+	var upserted *models.NotificationPreferences
+	repo.UpsertFunc = func(ctx context.Context, prefs *models.NotificationPreferences) error {
+		upserted = prefs
+		return nil
+	}
+
+	cadence := "weekly"
+	prefs, err := svc.UpdatePreferences(context.Background(), "user-1", models.UpdateNotificationPreferencesRequest{DigestCadence: &cadence})
+
+	require.NoError(t, err)
+	require.NotNil(t, upserted)
+	assert.Equal(t, "weekly", prefs.DigestCadence)
+	assert.Equal(t, "weekly", upserted.DigestCadence)
+}
+
+func TestUpdatePreferencesRejectsInvalidDigestCadence(t *testing.T) {
+	repo := &mockrepository.MockNotificationPreferencesRepository{}
+	svc := service.NewNotificationPreferencesService(repo)
+
+	bogus := "hourly"
+	_, err := svc.UpdatePreferences(context.Background(), "user-1", models.UpdateNotificationPreferencesRequest{DigestCadence: &bogus})
+
+	require.Error(t, err)
+	assert.ErrorIs(t, err, service.ErrInvalidInput)
+}

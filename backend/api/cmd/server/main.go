@@ -10,6 +10,7 @@ import (
 
 	"sibling-core/api/internal/di"
 	"sibling-core/api/internal/handler"
+	"sibling-core/api/internal/scheduler"
 )
 
 func main() {
@@ -26,6 +27,8 @@ func main() {
 		log.Fatalf("failed to build dependency container: %v", err)
 	}
 	defer container.Close()
+
+	scheduler.StartDigestScheduler(ctx, container.DigestService)
 
 	e := echo.New()
 	e.Use(middleware.RequestLogger())

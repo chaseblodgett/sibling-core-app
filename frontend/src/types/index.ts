@@ -144,10 +144,13 @@ export interface Contribution {
   expenses_paid_cents: number;
 }
 
+export type DigestCadence = "none" | "daily" | "weekly";
+
 export interface NotificationPreferences {
   user_id: string;
   task_assigned_email: boolean;
-  digest_cadence: string;
+  digest_cadence: DigestCadence;
+  last_digest_sent_at?: string | null;
   updated_at: string;
 }
 
