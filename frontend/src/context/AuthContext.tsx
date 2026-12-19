@@ -1,8 +1,14 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { authApi } from "../api/auth";
+import { ApiError } from "../api/client";
 import { tokenStorage } from "../api/tokenStorage";
 import type { AuthUser } from "../types";
+
+// How many times to retry the startup "am I still logged in" check before
+// giving up, and how long to wait between attempts.
+const BOOTSTRAP_MAX_ATTEMPTS = 3;
+const BOOTSTRAP_RETRY_DELAY_MS = 1000;
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -26,11 +32,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    authApi
-      .me()
-      .then(setUser)
-      .catch(() => tokenStorage.clear())
-      .finally(() => setLoading(false));
+    let cancelled = false;
+
+    async function bootstrap() {
+      for (let attempt = 1; attempt <= BOOTSTRAP_MAX_ATTEMPTS; attempt++) {
+        try {
+          const me = await authApi.me();
+          if (!cancelled) setUser(me);
+          return;
+        } catch (err) {
+          // A genuine 401 means this token really is invalid — stop
+          // retrying and log out for real. Anything else (the backend
+          // being briefly unreachable mid-deploy/restart, a 5xx, a
+          // network blip) is not proof the session is bad, so keep the
+          // token and retry a couple of times rather than immediately
+          // booting the user to the login page over a transient error.
+          if (err instanceof ApiError && err.status === 401) {
+            tokenStorage.clear();
+            return;
+          }
+          if (attempt < BOOTSTRAP_MAX_ATTEMPTS) {
+            await new Promise((resolve) => setTimeout(resolve, BOOTSTRAP_RETRY_DELAY_MS));
+          }
+        }
+      }
+    }
+
+    bootstrap().finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function login(email: string, password: string) {
