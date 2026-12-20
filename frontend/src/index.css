@@ -3,3 +3,19 @@ body,
 #root {
   height: 100%;
 }
+
+/* Printing the Emergency info card: hide the app chrome (nav, drawer)
+   everywhere, and force the card itself to plain black-on-white — the
+   dark theme otherwise prints as a near-solid dark page and wastes ink. */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-card,
+  .print-card * {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+  }
+}

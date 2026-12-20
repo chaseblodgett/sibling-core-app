@@ -49,7 +49,7 @@ export function Layout() {
 
   return (
     <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      <AppBar position="static" color="transparent" elevation={0}>
+      <AppBar position="static" color="transparent" elevation={0} className="no-print">
         <Toolbar>
           <IconButton
             edge="start"

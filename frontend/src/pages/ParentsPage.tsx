@@ -255,9 +255,14 @@ export function ParentsPage() {
                               <span>{parent.name}</span>
                               {parent.relation && <Chip label={parent.relation} size="small" />}
                             </Stack>
-                            <Link component={RouterLink} to={`/tasks?parent_id=${parent.id}`} variant="body2">
-                              View tasks
-                            </Link>
+                            <Stack direction="row" spacing={1.5}>
+                              <Link component={RouterLink} to={`/tasks?parent_id=${parent.id}`} variant="body2">
+                                View tasks
+                              </Link>
+                              <Link component={RouterLink} to={`/parents/${parent.id}/card`} variant="body2">
+                                Emergency card
+                              </Link>
+                            </Stack>
                           </Box>
                           <Stack direction="row" spacing={0.5}>
                             <Tooltip title={expanded ? "Hide key info" : "Show key info"}>
