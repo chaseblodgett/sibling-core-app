@@ -5,8 +5,10 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import SearchIcon from "@mui/icons-material/Search";
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Checkbox,
@@ -16,6 +18,7 @@ import {
   Divider,
   FormControlLabel,
   IconButton,
+  InputAdornment,
   List,
   ListItem,
   ListItemText,
@@ -43,7 +46,9 @@ import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
+import { EXPENSE_CATEGORIES } from "../utils/expenseCategories";
 import { familyColorMap } from "../utils/familyColor";
+import { matchesSearch } from "../utils/search";
 import type { Balance, Document, Expense, ExpenseSplit, Family, Member, Parent } from "../types";
 
 function formatCents(cents: number, currency = "USD") {
@@ -71,6 +76,11 @@ export function ExpensesPage() {
   const [balancesByFamily, setBalancesByFamily] = useState<Record<string, Balance[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  // Clicking a category chip in a family's breakdown sets this; set across
+  // all families at once (same single-filter shape as searchQuery above) —
+  // there's no deep-link need here, unlike Tasks' parent_id filter.
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
 
   const [description, setDescription] = useState("");
   const [amountDollars, setAmountDollars] = useState("");
@@ -281,15 +291,38 @@ export function ExpensesPage() {
 
   return (
     <>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Expenses
-      </Typography>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2, flexWrap: "wrap", gap: 2 }}>
+        <Typography variant="h4" component="h1">
+          Expenses
+        </Typography>
+        {categoryFilter && (
+          <Chip label={`Category: ${categoryFilter}`} onDelete={() => setCategoryFilter(null)} color="primary" />
+        )}
+      </Box>
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
         </Alert>
       )}
+
+      <TextField
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        placeholder="Search expenses…"
+        size="small"
+        fullWidth
+        sx={{ mb: 2 }}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon fontSize="small" />
+              </InputAdornment>
+            ),
+          },
+        }}
+      />
 
       <Stack spacing={2}>
         {writableFamilies.length > 0 && (
@@ -314,11 +347,13 @@ export function ExpensesPage() {
                 size="small"
                 sx={{ width: 140 }}
               />
-              <TextField
-                label="Category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
+              <Autocomplete
+                freeSolo
                 size="small"
+                options={EXPENSE_CATEGORIES}
+                inputValue={category}
+                onInputChange={(_, value) => setCategory(value)}
+                renderInput={(params) => <TextField {...params} label="Category" />}
                 sx={{ width: 160 }}
               />
             </Stack>
@@ -387,8 +422,25 @@ export function ExpensesPage() {
         )}
 
         {families.map((family) => {
-          const familyExpenses = expenses.filter((e) => e.family_id === family.id);
+          const familyExpensesAll = expenses.filter((e) => e.family_id === family.id);
+          const familyExpenses = familyExpensesAll.filter(
+            (e) =>
+              (!searchQuery ||
+                matchesSearch(searchQuery, e.description, e.category, parentName(e.parent_id), memberName(e.paid_by))) &&
+              (!categoryFilter || (e.category || "Uncategorized") === categoryFilter),
+          );
           const familyBalances = balancesByFamily[family.id] ?? [];
+
+          // Per-category spend breakdown for this family — always computed
+          // from the full list (familyExpensesAll), not the filtered one, so
+          // the breakdown itself doesn't shrink away once a category or
+          // search term is selected.
+          const categoryTotals = new Map<string, number>();
+          for (const e of familyExpensesAll) {
+            const key = e.category || "Uncategorized";
+            categoryTotals.set(key, (categoryTotals.get(key) ?? 0) + e.amount_cents);
+          }
+          const categoryBreakdown = [...categoryTotals.entries()].sort((a, b) => b[1] - a[1]);
           return (
             <FamilySection
               key={family.id}
@@ -423,12 +475,43 @@ export function ExpensesPage() {
                   <Divider />
                 </>
               )}
+              {categoryBreakdown.length > 0 && (
+                <>
+                  <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", px: 2, py: 1.5 }}>
+                    {categoryBreakdown.map(([cat, cents]) => (
+                      <Chip
+                        key={cat}
+                        label={`${cat} · ${formatCents(cents)}`}
+                        size="small"
+                        variant={categoryFilter === cat ? "filled" : "outlined"}
+                        color={categoryFilter === cat ? "primary" : "default"}
+                        onClick={() => setCategoryFilter((prev) => (prev === cat ? null : cat))}
+                      />
+                    ))}
+                  </Stack>
+                  <Divider />
+                </>
+              )}
               {familyExpenses.length === 0 ? (
-                <EmptyState
-                  icon={<AttachMoneyIcon />}
-                  title="No expenses yet"
-                  description="Logged expenses and their splits will show up here — add one using the form above."
-                />
+                (searchQuery || categoryFilter) && familyExpensesAll.length > 0 ? (
+                  <EmptyState
+                    icon={<SearchIcon />}
+                    title="No matches"
+                    description={
+                      searchQuery && categoryFilter
+                        ? `No expenses match "${searchQuery}" in ${categoryFilter} for this family.`
+                        : searchQuery
+                          ? `No expenses match "${searchQuery}" in this family.`
+                          : `No expenses in ${categoryFilter} for this family.`
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    icon={<AttachMoneyIcon />}
+                    title="No expenses yet"
+                    description="Logged expenses and their splits will show up here — add one using the form above."
+                  />
+                )
               ) : (
                 <List>
                   {familyExpenses.map((expense) => (
@@ -472,7 +555,14 @@ export function ExpensesPage() {
             required
             fullWidth
           />
-          <TextField label="Category" value={editCategory} onChange={(e) => setEditCategory(e.target.value)} fullWidth />
+          <Autocomplete
+            freeSolo
+            fullWidth
+            options={EXPENSE_CATEGORIES}
+            inputValue={editCategory}
+            onInputChange={(_, value) => setEditCategory(value)}
+            renderInput={(params) => <TextField {...params} label="Category" />}
+          />
           <Select
             value={editParentId}
             onChange={(e) => setEditParentId(e.target.value)}

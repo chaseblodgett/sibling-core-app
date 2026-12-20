@@ -2,6 +2,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import SearchIcon from "@mui/icons-material/Search";
 import UploadIcon from "@mui/icons-material/Upload";
 import {
   Alert,
@@ -10,6 +11,7 @@ import {
   Chip,
   CircularProgress,
   IconButton,
+  InputAdornment,
   List,
   ListItem,
   ListItemText,
@@ -35,6 +37,7 @@ import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
 import { familyColorMap } from "../utils/familyColor";
+import { matchesSearch } from "../utils/search";
 import type { Document, Family, Member, Parent } from "../types";
 
 function formatBytes(bytes: number) {
@@ -57,6 +60,7 @@ export function DocumentsPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const [uploadFamilyId, setUploadFamilyId] = useState("");
   const [uploadParentId, setUploadParentId] = useState("");
@@ -258,17 +262,48 @@ export function DocumentsPage() {
         </Alert>
       )}
 
+      <TextField
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        placeholder="Search documents…"
+        size="small"
+        fullWidth
+        sx={{ mb: 2 }}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon fontSize="small" />
+              </InputAdornment>
+            ),
+          },
+        }}
+      />
+
       <Stack spacing={2}>
         {families.map((family) => {
-          const familyDocuments = documents.filter((d) => d.family_id === family.id);
+          const familyDocumentsAll = documents.filter((d) => d.family_id === family.id);
+          const familyDocuments = familyDocumentsAll.filter(
+            (d) =>
+              !searchQuery ||
+              matchesSearch(searchQuery, d.file_name, parentName(d.parent_id), memberName(d.uploaded_by)),
+          );
           return (
             <FamilySection key={family.id} family={family} color={colors.get(family.id)!}>
               {familyDocuments.length === 0 ? (
-                <EmptyState
-                  icon={<InsertDriveFileIcon />}
-                  title="No documents yet"
-                  description="Files uploaded for this family will show up here — upload one using the button above."
-                />
+                searchQuery && familyDocumentsAll.length > 0 ? (
+                  <EmptyState
+                    icon={<SearchIcon />}
+                    title="No matches"
+                    description={`No documents match "${searchQuery}" in this family.`}
+                  />
+                ) : (
+                  <EmptyState
+                    icon={<InsertDriveFileIcon />}
+                    title="No documents yet"
+                    description="Files uploaded for this family will show up here — upload one using the button above."
+                  />
+                )
               ) : (
                 <List>
                   {familyDocuments.map((doc) => (

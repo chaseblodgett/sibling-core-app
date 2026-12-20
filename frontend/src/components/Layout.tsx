@@ -23,6 +23,7 @@ const navItems = [
   { label: "Family", to: "/family" },
   { label: "Parents", to: "/parents" },
   { label: "Tasks", to: "/tasks" },
+  { label: "Calendar", to: "/calendar" },
   { label: "Expenses", to: "/expenses" },
   { label: "Documents", to: "/documents" },
   { label: "Settings", to: "/settings" },

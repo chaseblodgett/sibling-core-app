@@ -5,6 +5,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import RepeatIcon from "@mui/icons-material/Repeat";
+import SearchIcon from "@mui/icons-material/Search";
 import {
   Alert,
   Box,
@@ -13,6 +14,7 @@ import {
   CircularProgress,
   Collapse,
   IconButton,
+  InputAdornment,
   List,
   ListItem,
   ListItemText,
@@ -41,6 +43,7 @@ import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
 import { familyColorMap } from "../utils/familyColor";
+import { matchesSearch } from "../utils/search";
 import type { Family, Member, Parent, RecurrenceRule, Task, TaskNote, TaskStatus } from "../types";
 
 const STATUS_LABEL: Record<TaskStatus, string> = {
@@ -107,6 +110,11 @@ export function TasksPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Pre-filled from `?q=` when arriving from a deep link (e.g. clicking a
+  // task on the Calendar page) — a one-time initializer, not kept in sync
+  // with the URL afterward, so clearing the search box doesn't fight the
+  // param on every render.
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "");
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -333,6 +341,24 @@ export function TasksPage() {
         </Alert>
       )}
 
+      <TextField
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        placeholder="Search tasks…"
+        size="small"
+        fullWidth
+        sx={{ mb: 2 }}
+        slotProps={{
+          input: {
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon fontSize="small" />
+              </InputAdornment>
+            ),
+          },
+        }}
+      />
+
       <Stack spacing={2}>
         {writableFamilies.length > 0 && (
         <Paper sx={{ p: 3 }}>
@@ -433,10 +459,15 @@ export function TasksPage() {
         {families
           .filter((f) => !parentFilter || tasks.some((t) => t.family_id === f.id))
           .map((family) => {
+            const familyTasksAll = tasks.filter((t) => t.family_id === family.id);
             // Open tasks first, then done ones at the bottom; within each
             // group, soonest-due first and undated tasks last.
-            const familyTasks = [...tasks]
-              .filter((t) => t.family_id === family.id)
+            const familyTasks = familyTasksAll
+              .filter(
+                (t) =>
+                  !searchQuery ||
+                  matchesSearch(searchQuery, t.title, t.description, parentName(t.parent_id), memberName(t.assignee_id)),
+              )
               .sort((a, b) => {
                 const doneDiff = Number(a.status === "done") - Number(b.status === "done");
                 if (doneDiff !== 0) return doneDiff;
@@ -462,11 +493,19 @@ export function TasksPage() {
                 }
               >
                 {familyTasks.length === 0 ? (
-                  <EmptyState
-                    icon={<AssignmentIcon />}
-                    title="No tasks yet"
-                    description="Tasks assigned to family members will show up here — add one using the form above."
-                  />
+                  searchQuery && familyTasksAll.length > 0 ? (
+                    <EmptyState
+                      icon={<SearchIcon />}
+                      title="No matches"
+                      description={`No tasks match "${searchQuery}" in this family.`}
+                    />
+                  ) : (
+                    <EmptyState
+                      icon={<AssignmentIcon />}
+                      title="No tasks yet"
+                      description="Tasks assigned to family members will show up here — add one using the form above."
+                    />
+                  )
                 ) : (
                   <List>
                     {familyTasks.map((task) => (
