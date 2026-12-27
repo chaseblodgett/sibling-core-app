@@ -13,6 +13,7 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { ParentsPage } from "./pages/ParentsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SignupPage } from "./pages/SignupPage";
+import { StyleguidePage } from "./pages/StyleguidePage";
 import { TasksPage } from "./pages/TasksPage";
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
       <Route path="/" element={<MarketingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
+      {import.meta.env.DEV && <Route path="/styleguide" element={<StyleguidePage />} />}
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/app" element={<DashboardPage />} />
