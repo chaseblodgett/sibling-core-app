@@ -43,6 +43,7 @@ import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
+import { tabularNums } from "../theme/theme";
 import { familyColorMap } from "../utils/familyColor";
 import { matchesSearch } from "../utils/search";
 import type { Family, Member, Parent, RecurrenceRule, Task, TaskNote, TaskStatus } from "../types";
@@ -726,6 +727,7 @@ function TaskRow({
                   size="small"
                   color={task.status !== "done" && isOverdue(task.due_date) ? "error" : "default"}
                   variant="outlined"
+                  sx={tabularNums}
                 />
               )}
               {task.recurrence_rule !== "none" && (

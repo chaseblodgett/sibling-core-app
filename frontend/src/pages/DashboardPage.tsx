@@ -39,6 +39,7 @@ import { FamilySection } from "../components/FamilySection";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
+import { tabularNums } from "../theme/theme";
 import { familyColorMap } from "../utils/familyColor";
 import type { FamilyColor } from "../utils/familyColor";
 import type { ActivityEntry, Contribution, Family } from "../types";
@@ -337,7 +338,7 @@ function FamilyDashboardBlock({
                 <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1 }}>
                   Open tasks
                 </Typography>
-                <Typography variant="h5">{stats ? stats.openTasks : "—"}</Typography>
+                <Typography variant="h5" sx={tabularNums}>{stats ? stats.openTasks : "—"}</Typography>
               </Box>
             </Stack>
           </Grid>
@@ -350,7 +351,10 @@ function FamilyDashboardBlock({
                 </Typography>
                 <Typography
                   variant="h5"
-                  sx={stats?.balanceCents ? { color: stats.balanceCents > 0 ? "success.main" : "error.main" } : undefined}
+                  sx={{
+                    ...tabularNums,
+                    ...(stats?.balanceCents ? { color: stats.balanceCents > 0 ? "success.main" : "error.main" } : undefined),
+                  }}
                 >
                   {stats ? (stats.balanceCents ? formatCents(Math.abs(stats.balanceCents)) : "Settled") : "—"}
                 </Typography>
@@ -364,7 +368,7 @@ function FamilyDashboardBlock({
                 <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1 }}>
                   Documents
                 </Typography>
-                <Typography variant="h5">{stats ? stats.documents : "—"}</Typography>
+                <Typography variant="h5" sx={tabularNums}>{stats ? stats.documents : "—"}</Typography>
               </Box>
             </Stack>
           </Grid>
@@ -375,7 +379,7 @@ function FamilyDashboardBlock({
                 <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1 }}>
                   Parents
                 </Typography>
-                <Typography variant="h5">{stats ? stats.parents : "—"}</Typography>
+                <Typography variant="h5" sx={tabularNums}>{stats ? stats.parents : "—"}</Typography>
               </Box>
             </Stack>
           </Grid>

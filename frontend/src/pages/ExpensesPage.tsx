@@ -47,6 +47,7 @@ import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
+import { tabularNums } from "../theme/theme";
 import { EXPENSE_CATEGORIES } from "../utils/expenseCategories";
 import { familyColorMap } from "../utils/familyColor";
 import { matchesSearch } from "../utils/search";
@@ -467,7 +468,7 @@ export function ExpensesPage() {
                         <ListItemText primary={memberName(b.member_id)} secondary={b.net_cents > 0 ? "is owed" : "owes"} />
                         <Typography
                           variant="body2"
-                          sx={{ color: b.net_cents > 0 ? "success.main" : "error.main", fontWeight: 600 }}
+                          sx={{ ...tabularNums, color: b.net_cents > 0 ? "success.main" : "error.main", fontWeight: 600 }}
                         >
                           {formatCents(Math.abs(b.net_cents))}
                         </Typography>
@@ -488,6 +489,7 @@ export function ExpensesPage() {
                         variant={categoryFilter === cat ? "filled" : "outlined"}
                         color={categoryFilter === cat ? "primary" : "default"}
                         onClick={() => setCategoryFilter((prev) => (prev === cat ? null : cat))}
+                        sx={tabularNums}
                       />
                     ))}
                   </Stack>

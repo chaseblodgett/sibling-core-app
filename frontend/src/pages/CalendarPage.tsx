@@ -10,6 +10,7 @@ import { ApiError } from "../api/client";
 import { tasksApi } from "../api/tasks";
 import { EmptyState } from "../components/EmptyState";
 import { useFamilies } from "../context/FamilyContext";
+import { tabularNums } from "../theme/theme";
 import { defaultBorderColor, familyColorMap } from "../utils/familyColor";
 import type { Task } from "../types";
 
@@ -207,6 +208,7 @@ export function CalendarPage() {
                 <Typography
                   variant="caption"
                   sx={{
+                    ...tabularNums,
                     fontWeight: isToday ? 700 : 400,
                     color: isToday ? "primary.main" : "text.secondary",
                     display: "inline-block",
