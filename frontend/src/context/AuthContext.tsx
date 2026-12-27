@@ -14,7 +14,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string) => Promise<void>;
+  signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => void;
 }
@@ -73,8 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user);
   }
 
-  async function signUp(email: string, password: string, name: string) {
-    const res = await authApi.signUp({ email, password, name });
+  async function signUp(email: string, password: string, firstName: string, lastName: string) {
+    const res = await authApi.signUp({ email, password, first_name: firstName, last_name: lastName });
     tokenStorage.set(res.token);
     setUser(res.user);
   }

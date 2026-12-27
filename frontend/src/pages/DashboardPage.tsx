@@ -170,7 +170,7 @@ export function DashboardPage() {
     return (
       <>
         <Typography variant="h4" component="h1" gutterBottom>
-          Welcome{user ? `, ${user.name}` : ""}
+          Welcome{user ? `, ${user.first_name}` : ""}
         </Typography>
         <Typography variant="body1" color="text.secondary" sx={{ mb: 4, maxWidth: 560 }}>
           Caretree helps siblings coordinate caring for a parent together — shared tasks, split expenses, and
@@ -243,7 +243,7 @@ export function DashboardPage() {
   return (
     <>
       <Typography variant="h4" component="h1" gutterBottom>
-        Welcome{user ? `, ${user.name}` : ""}
+        Welcome{user ? `, ${user.first_name}` : ""}
       </Typography>
 
       {error && (

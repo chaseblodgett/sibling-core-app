@@ -4,7 +4,8 @@ import type { AuthResponse, AuthUser } from "../types";
 export interface SignUpPayload {
   email: string;
   password: string;
-  name: string;
+  first_name: string;
+  last_name: string;
 }
 
 export interface LoginPayload {

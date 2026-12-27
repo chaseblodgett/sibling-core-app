@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
+import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { cardRadius, singleShadowTier } from "../theme/theme";
@@ -11,7 +12,8 @@ const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 const MIN_PASSWORD_LENGTH = 8;
 
 interface FieldErrors {
-  name?: string;
+  firstName?: string;
+  lastName?: string;
   email?: string;
   password?: string;
 }
@@ -21,7 +23,8 @@ export function SignupPage() {
   const { signUp, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
 
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -40,8 +43,11 @@ export function SignupPage() {
 
   function validate(): boolean {
     const errors: FieldErrors = {};
-    if (name.trim().length === 0) {
-      errors.name = "Name is required";
+    if (firstName.trim().length === 0) {
+      errors.firstName = "First name is required";
+    }
+    if (lastName.trim().length === 0) {
+      errors.lastName = "Last name is required";
     }
     if (!EMAIL_PATTERN.test(email)) {
       errors.email = "Enter a valid email address";
@@ -62,7 +68,7 @@ export function SignupPage() {
 
     setSubmitting(true);
     try {
-      await signUp(email, password, name);
+      await signUp(email, password, firstName.trim(), lastName.trim());
       navigate("/app", { replace: true });
     } catch (err) {
       setServerError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
@@ -72,7 +78,18 @@ export function SignupPage() {
   }
 
   return (
-    <Box sx={{ display: "flex", justifyContent: "center", mt: { xs: 4, sm: 8 }, px: 2 }}>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        mt: { xs: 4, sm: 8 },
+        px: 2,
+      }}
+    >
+      <Box component={RouterLink} to="/" sx={{ mb: 3, display: "inline-flex", textDecoration: "none" }}>
+        <Logo size={32} />
+      </Box>
       <Paper
         sx={{ p: 4, width: "100%", maxWidth: 400, borderRadius: `${cardRadius}px`, boxShadow: singleShadowTier }}
       >
@@ -92,16 +109,28 @@ export function SignupPage() {
 
           <Divider>or</Divider>
 
-          <TextField
-            label="Full name"
-            name="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            error={!!fieldErrors.name}
-            helperText={fieldErrors.name}
-            autoComplete="name"
-            fullWidth
-          />
+          <Stack direction="row" spacing={2}>
+            <TextField
+              label="First name"
+              name="given-name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              error={!!fieldErrors.firstName}
+              helperText={fieldErrors.firstName}
+              autoComplete="given-name"
+              fullWidth
+            />
+            <TextField
+              label="Last name"
+              name="family-name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              error={!!fieldErrors.lastName}
+              helperText={fieldErrors.lastName}
+              autoComplete="family-name"
+              fullWidth
+            />
+          </Stack>
           <TextField
             label="Email"
             type="email"

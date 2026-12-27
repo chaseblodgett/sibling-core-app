@@ -3,6 +3,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Chip,
@@ -13,6 +14,7 @@ import {
   InputAdornment,
   List,
   ListItem,
+  ListItemAvatar,
   ListItemText,
   MenuItem,
   Paper,
@@ -34,6 +36,7 @@ import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { familyColorMap } from "../utils/familyColor";
 import type { FamilyColor } from "../utils/familyColor";
+import { initials } from "../utils/name";
 import type { Family, FamilyInvite, Member } from "../types";
 
 export function FamilyPage() {
@@ -398,6 +401,11 @@ function FamilyCard({ family, color }: { family: Family; color: FamilyColor }) {
               )
             }
           >
+            <ListItemAvatar>
+              <Avatar sx={{ width: 32, height: 32, fontSize: 13, bgcolor: "action.selected", color: "text.primary" }}>
+                {initials(member.full_name || member.email)}
+              </Avatar>
+            </ListItemAvatar>
             <ListItemText
               primary={member.full_name || member.email}
               secondary={member.role === "owner" ? "Owner" : member.role === "viewer" ? "Viewer (read-only)" : "Member"}

@@ -230,7 +230,7 @@ func TestDeleteDocumentNotFound(t *testing.T) {
 	assert.ErrorIs(t, err, repository.ErrDocumentNotFound)
 }
 
-func TestRenameDocumentSuccess(t *testing.T) {
+func TestUpdateDocumentRenamesAndRecategorizes(t *testing.T) {
 	svc, documentRepo, _, _ := newTestDocumentService(t)
 
 	documentRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Document, error) {
@@ -241,19 +241,27 @@ func TestRenameDocumentSuccess(t *testing.T) {
 		renamedID, renamedTo = id, fileName
 		return nil
 	}
+	var recategorizedID, recategorizedTo string
+	documentRepo.SetCategoryFunc = func(ctx context.Context, id, category string) error {
+		recategorizedID, recategorizedTo = id, category
+		return nil
+	}
 
-	doc, err := svc.RenameDocument(context.Background(), "doc-1", "  Insurance card.pdf  ")
+	doc, err := svc.UpdateDocument(context.Background(), "doc-1", "  Insurance card.pdf  ", "  Insurance  ")
 
 	require.NoError(t, err)
 	assert.Equal(t, "doc-1", renamedID)
 	assert.Equal(t, "Insurance card.pdf", renamedTo)
+	assert.Equal(t, "doc-1", recategorizedID)
+	assert.Equal(t, "Insurance", recategorizedTo)
 	assert.Equal(t, "Insurance card.pdf", doc.FileName)
+	assert.Equal(t, "Insurance", doc.Category)
 }
 
-func TestRenameDocumentRejectsEmptyName(t *testing.T) {
+func TestUpdateDocumentRejectsEmptyName(t *testing.T) {
 	svc, _, _, _ := newTestDocumentService(t)
 
-	_, err := svc.RenameDocument(context.Background(), "doc-1", "   ")
+	_, err := svc.UpdateDocument(context.Background(), "doc-1", "   ", "Insurance")
 
 	require.Error(t, err)
 	assert.ErrorIs(t, err, service.ErrInvalidInput)

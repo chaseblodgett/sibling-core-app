@@ -113,6 +113,7 @@ export interface Document {
   content_type: string;
   size_bytes: number;
   parent_id?: string;
+  category: string;
   created_at: string;
 }
 
@@ -166,7 +167,8 @@ export interface NotificationPreferences {
 export interface AuthUser {
   id: string;
   email: string;
-  name: string;
+  first_name: string;
+  last_name: string;
   created_at: string;
 }
 

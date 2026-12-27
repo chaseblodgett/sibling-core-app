@@ -479,6 +479,48 @@ background, bottom border `{colors.hairline}`, ~64px height. Active
 route is bold; browser tab title updates per route
 (`"<Page> · Caretree"`) via `Layout.tsx`'s own effect.
 
+### Logo & Brand Mark
+
+**Mark** — one trunk forks into three branches, each ending in a small
+leaf-node: three siblings on one shared trunk, not a generic tree
+silhouette. Drawn at `viewBox="0 0 64 64"`, branches in `{colors.primary}`
+(pine), leaf-nodes in `{colors.clay}` — the same pine-dominant/clay-accent
+relationship as everywhere else in the system. Chosen over two other
+explorations (a three-circle canopy, a sheltering arch — see
+`docs/brand/EXPLORATION.md`) because it stayed legible and distinct at
+16px; the other two either read as generic tree clipart or became an
+ambiguous squiggle at favicon size.
+
+**Component** — `components/Logo.tsx`, `<Logo variant="full" | "mark"
+size={number} color="brand" | "mono" />`. `variant="full"` renders the
+mark plus the "Caretree" wordmark; `variant="mark"` renders the glyph
+alone (compact spaces, a future PWA splash, anywhere the wordmark would
+be redundant). `color="mono"` draws the whole mark in `currentColor`
+instead of pine/clay, for contexts where the surrounding CSS already
+controls color — currently only the emergency card's print header, since
+`index.css`'s `.print-card` rule forces `color: #000` to save ink and a
+hardcoded pine/clay fill would ignore that. Used in the marketing header,
+the app shell (`Layout.tsx`, both the desktop bar and the mobile drawer),
+above the login/signup card, and the emergency card's print header.
+Every one of those previously rendered the word "Caretree" as a plain
+`Typography` — replace rather than duplicate if you find another one.
+
+**Typeface exception** — the wordmark sets "Caretree" in Fraunces at
+600 weight with `-0.02em` tracking, sized relative to the mark
+(`size * 0.68`), not from the `typography` type scale above. This is the
+one deliberate exception to "Fraunces only for page-title-tier headings":
+a logotype is a fixed brand asset, not a heading in the content flow, the
+same way a wordmark in any real brand system sits outside that brand's
+own type scale.
+
+**Favicon / app icon set** (`frontend/public/`) — `favicon.svg` /
+`favicon.ico` / `apple-touch-icon.png` (180) / `icon-192.png` /
+`icon-512.png`, all generated from `docs/brand/favicon-tile-source.svg`:
+the same mark on a solid pine (`#1f5c42`) rounded-square tile, glyph in
+warm cream (`#faf7f1`) with clay leaf-nodes — a self-contained
+high-contrast tile reads in a browser tab regardless of OS light/dark
+chrome, which the bare pine-on-transparent mark alone would not.
+
 ## Do's and Don'ts
 
 ### Do
@@ -521,6 +563,44 @@ route is bold; browser tab title updates per route
 - **Marketing hero**: product-preview card moves below the text/CTA
   column on mobile.
 - **Feature/stat grids**: multi-column desktop → 1–2 column mobile.
+
+## Brand Voice
+
+**Tagline:** *So no one sibling carries it all.*
+
+Five options were considered: "For siblings sharing the care" (direct
+but flat), "One place for your family to care for your parent"
+(descriptive but generic-SaaS shaped), "The group chat, but it actually
+works" (a strong callback to the marketing hero's own hook, kept as a
+candidate subhead rather than the tagline), "Caring for a parent,
+coordinated" (too abstract — "coordinated" is the kind of word a
+caregiving sibling never actually says), and the chosen line. It won
+because it's specific to *sibling* caregiving rather than "family
+organizing" in the abstract, and it names Caretree's one genuinely
+differentiated feature (the contribution/fairness story) instead of a
+generic promise — a recruiter or a sibling reads it and knows exactly
+which problem this solves.
+
+**Tone:** warm, plain-spoken, calm under stress. Never cutesy about
+illness or aging — no exclamation points about medication reminders, no
+"your loved one," no forced cheerfulness over something that is often
+genuinely hard. Caretree is a tool a stressed adult reaches for at 11pm,
+not a lifestyle brand.
+
+**Vocabulary:** "your family," "your parent," "siblings." Never "users,"
+"patients," "caregivers' network," or "loved one" (too vague to be
+useful — this product always knows the actual relation: parent, mother,
+father). Say the specific thing, the way the family itself would say it.
+
+**Do / Don't:**
+
+| Don't | Do | Why |
+|---|---|---|
+| "Streamline your caregiving workflow." | "Know who's doing what for Mom this week." | Names the actual moment instead of an abstract "workflow." |
+| "Our platform empowers caregivers." | "One place for your family to keep track, together." | No "platform," no "empowers" — say what it is and who it's for. |
+| "Add a loved one." | "Add a parent." | Say the specific relation the product actually tracks. |
+| "Oops! Something went wrong." | "That didn't save. Try again." | Calm under stress — no forced cheer around a failure. |
+| "Congrats! You're all caught up! 🎉" | "Nothing needs you right now." | A reward moment that's quiet and earned, not a confetti pop. |
 
 ## Iteration Guide
 

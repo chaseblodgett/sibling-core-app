@@ -79,6 +79,7 @@ func (h *DocumentHandler) UploadDocument(c *echo.Context) error {
 		ContentType: fileHeader.Header.Get("Content-Type"),
 		SizeBytes:   fileHeader.Size,
 		ParentID:    parentID,
+		Category:    c.FormValue("category"),
 		Content:     file,
 		ActorName:   memberDisplayName(requester),
 	})
@@ -160,7 +161,7 @@ func (h *DocumentHandler) DownloadDocument(c *echo.Context) error {
 	return c.Stream(http.StatusOK, doc.ContentType, content)
 }
 
-// UpdateDocument renames a document's display name.
+// UpdateDocument renames a document's display name and/or category.
 func (h *DocumentHandler) UpdateDocument(c *echo.Context) error {
 	ctx := c.Request().Context()
 	user := middleware.CurrentUser(c)
@@ -184,7 +185,7 @@ func (h *DocumentHandler) UpdateDocument(c *echo.Context) error {
 		return c.JSON(http.StatusBadRequest, models.ErrorResponse{Message: err.Error()})
 	}
 
-	updated, err := h.documentService.RenameDocument(ctx, doc.ID, req.FileName)
+	updated, err := h.documentService.UpdateDocument(ctx, doc.ID, req.FileName, req.Category)
 	if err != nil {
 		status, msg := mapDocumentError(err)
 		return c.JSON(status, models.ErrorResponse{Message: msg})

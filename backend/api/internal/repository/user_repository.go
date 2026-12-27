@@ -44,7 +44,8 @@ func (r *postgresUserRepository) Create(ctx context.Context, user *models.User) 
 		Rows(goqu.Record{
 			"email":         user.Email,
 			"password_hash": user.PasswordHash,
-			"name":          user.Name,
+			"first_name":    user.FirstName,
+			"last_name":     user.LastName,
 			"google_sub":    user.GoogleSub,
 		}).
 		Returning("id", "created_at").
@@ -102,12 +103,12 @@ func (r *postgresUserRepository) LinkGoogleAccount(ctx context.Context, userID, 
 }
 
 func userSelectDataset() *goqu.SelectDataset {
-	return dialect.From(usersTable).Select("id", "email", "password_hash", "name", "google_sub", "created_at")
+	return dialect.From(usersTable).Select("id", "email", "password_hash", "first_name", "last_name", "google_sub", "created_at")
 }
 
 func scanUser(row pgx.Row) (*models.User, error) {
 	var u models.User
-	if err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.GoogleSub, &u.CreatedAt); err != nil {
+	if err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FirstName, &u.LastName, &u.GoogleSub, &u.CreatedAt); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrUserNotFound
 		}

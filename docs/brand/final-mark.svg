@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Caretree mark">
+  <path d="M32 58 C32 50 32 45 32 40" stroke="#4f9c73" stroke-width="6" stroke-linecap="round"/>
+  <path d="M32 40 C32 34 32 29 32 23" stroke="#4f9c73" stroke-width="5" stroke-linecap="round"/>
+  <path d="M32 40 C27 36 22 32 17 29" stroke="#4f9c73" stroke-width="5" stroke-linecap="round"/>
+  <path d="M32 40 C37 36 42 32 47 29" stroke="#4f9c73" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="32" cy="19" r="5.5" fill="#d98a5f"/>
+  <circle cx="14.5" cy="25.5" r="5.5" fill="#d98a5f"/>
+  <circle cx="49.5" cy="25.5" r="5.5" fill="#d98a5f"/>
+</svg>

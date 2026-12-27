@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { parentsApi } from "../api/parents";
+import { Logo } from "../components/Logo";
 import type { Parent } from "../types";
 
 function Field({ label, value }: { label: string; value?: string }) {
@@ -89,6 +90,9 @@ export function EmergencyCardPage() {
           p: 4,
         }}
       >
+        <Box sx={{ mb: 2 }}>
+          <Logo variant="full" size={22} color="mono" />
+        </Box>
         <Typography variant="h4" component="h1" sx={{ fontFamily: "Fraunces, serif" }}>
           Emergency info
         </Typography>

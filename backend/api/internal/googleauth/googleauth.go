@@ -41,12 +41,15 @@ const (
 var ErrInvalidToken = errors.New("invalid google id token")
 
 // Claims is the subset of a verified Google ID token's claims this app
-// uses to identify the signed-in user.
+// uses to identify the signed-in user. GivenName/FamilyName are Google's
+// own first/last name claims — used directly rather than splitting the
+// combined "name" claim, since Google already did that split for us.
 type Claims struct {
 	Subject       string // Google's stable per-user id ("sub")
 	Email         string
 	EmailVerified bool
-	Name          string
+	GivenName     string
+	FamilyName    string
 }
 
 // Verifier checks a Google ID token and returns its claims if valid.
@@ -86,7 +89,8 @@ type tokenClaims struct {
 	Sub           string `json:"sub"`
 	Email         string `json:"email"`
 	EmailVerified bool   `json:"email_verified"`
-	Name          string `json:"name"`
+	GivenName     string `json:"given_name"`
+	FamilyName    string `json:"family_name"`
 }
 
 func (v *verifier) Verify(ctx context.Context, idToken string) (*Claims, error) {
@@ -139,7 +143,8 @@ func (v *verifier) Verify(ctx context.Context, idToken string) (*Claims, error) 
 		Subject:       claims.Sub,
 		Email:         claims.Email,
 		EmailVerified: claims.EmailVerified,
-		Name:          claims.Name,
+		GivenName:     claims.GivenName,
+		FamilyName:    claims.FamilyName,
 	}, nil
 }
 

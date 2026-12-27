@@ -65,7 +65,8 @@ func validClaims() tokenClaims {
 		Sub:           "1234567890",
 		Email:         "sibling@example.com",
 		EmailVerified: true,
-		Name:          "Sibling Person",
+		GivenName:     "Sibling",
+		FamilyName:    "Person",
 	}
 }
 
@@ -83,7 +84,8 @@ func TestVerifySuccess(t *testing.T) {
 	assert.Equal(t, "1234567890", claims.Subject)
 	assert.Equal(t, "sibling@example.com", claims.Email)
 	assert.True(t, claims.EmailVerified)
-	assert.Equal(t, "Sibling Person", claims.Name)
+	assert.Equal(t, "Sibling", claims.GivenName)
+	assert.Equal(t, "Person", claims.FamilyName)
 }
 
 func TestVerifyBareIssuerAccepted(t *testing.T) {

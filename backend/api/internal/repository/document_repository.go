@@ -25,9 +25,11 @@ type DocumentRepository interface {
 	// those tied to a specific parent (nil parentID returns all of them).
 	ListByFamily(ctx context.Context, familyID string, parentID *string) ([]*models.Document, error)
 	Delete(ctx context.Context, id string) error
-	// SetFileName renames a document's display name — the only mutable
-	// field; storage content/path are never changed after upload.
+	// SetFileName renames a document's display name. Storage content/path
+	// are never changed after upload.
 	SetFileName(ctx context.Context, id, fileName string) error
+	// SetCategory changes a document's free-text category.
+	SetCategory(ctx context.Context, id, category string) error
 }
 
 // postgresDocumentRepository is the Postgres-backed implementation of DocumentRepository.
@@ -50,6 +52,7 @@ func (r *postgresDocumentRepository) Create(ctx context.Context, document *model
 			"content_type": document.ContentType,
 			"size_bytes":   document.SizeBytes,
 			"parent_id":    document.ParentID,
+			"category":     document.Category,
 		}).
 		Returning("id", "created_at").
 		Prepared(true).
@@ -129,13 +132,32 @@ func (r *postgresDocumentRepository) SetFileName(ctx context.Context, id, fileNa
 	return nil
 }
 
+func (r *postgresDocumentRepository) SetCategory(ctx context.Context, id, category string) error {
+	query, args, err := dialect.Update(documentsTable).
+		Set(goqu.Record{"category": category}).
+		Where(goqu.Ex{"id": id}).
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return err
+	}
+	tag, err := r.db.Exec(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrDocumentNotFound
+	}
+	return nil
+}
+
 func documentSelectDataset() *goqu.SelectDataset {
 	return dialect.From(documentsTable).
-		Select("id", "family_id", "uploaded_by", "file_name", "storage_path", "content_type", "size_bytes", "parent_id", "created_at")
+		Select("id", "family_id", "uploaded_by", "file_name", "storage_path", "content_type", "size_bytes", "parent_id", "category", "created_at")
 }
 
 func scanDocumentRow(row taskScanner, d *models.Document) error {
-	return row.Scan(&d.ID, &d.FamilyID, &d.UploadedBy, &d.FileName, &d.StoragePath, &d.ContentType, &d.SizeBytes, &d.ParentID, &d.CreatedAt)
+	return row.Scan(&d.ID, &d.FamilyID, &d.UploadedBy, &d.FileName, &d.StoragePath, &d.ContentType, &d.SizeBytes, &d.ParentID, &d.Category, &d.CreatedAt)
 }
 
 func scanDocument(row pgx.Row) (*models.Document, error) {

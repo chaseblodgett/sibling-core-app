@@ -101,7 +101,7 @@ func (s *familyService) CreateFamily(ctx context.Context, input models.CreateFam
 		FamilyID: family.ID,
 		UserID:   creator.ID,
 		Email:    creator.Email,
-		FullName: creator.Name,
+		FullName: creator.FullName(),
 		Role:     "owner",
 	}
 	if err := s.memberRepo.Create(ctx, owner); err != nil {
@@ -142,7 +142,7 @@ func (s *familyService) JoinFamily(ctx context.Context, inviteCode, userID strin
 		FamilyID: family.ID,
 		UserID:   user.ID,
 		Email:    user.Email,
-		FullName: user.Name,
+		FullName: user.FullName(),
 		Role:     "member",
 	}
 	if err := s.memberRepo.Create(ctx, member); err != nil {
@@ -217,7 +217,7 @@ func (s *familyService) sendInviteEmail(ctx context.Context, invite *models.Fami
 	err = s.mailer.SendFamilyInvite(ctx, mailer.FamilyInviteEmail{
 		To:          invite.Email,
 		FamilyName:  family.Name,
-		InviterName: inviter.Name,
+		InviterName: inviter.FullName(),
 		InviteCode:  family.InviteCode,
 	})
 	if err != nil {

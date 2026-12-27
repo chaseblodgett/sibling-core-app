@@ -6,6 +6,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import UploadIcon from "@mui/icons-material/Upload";
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -36,6 +37,7 @@ import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
+import { DOCUMENT_CATEGORIES } from "../utils/documentCategories";
 import { familyColorMap } from "../utils/familyColor";
 import { matchesSearch } from "../utils/search";
 import type { Document, Family, Member, Parent } from "../types";
@@ -53,6 +55,7 @@ export function DocumentsPage() {
   const { state: confirmState, confirm, close: closeConfirm, handleConfirm } = useConfirm();
   const { editing: editingDoc, openEdit: openEditDoc, close: closeEditDoc } = useEditDialog<Document>();
   const [editFileName, setEditFileName] = useState("");
+  const [editCategory, setEditCategory] = useState("");
   const [editSaving, setEditSaving] = useState(false);
 
   const [documents, setDocuments] = useState<Document[]>([]);
@@ -61,9 +64,13 @@ export function DocumentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  // Clicking a category chip in a family's breakdown sets this — same
+  // single-filter shape as Expenses' categoryFilter (Phase 19).
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
 
   const [uploadFamilyId, setUploadFamilyId] = useState("");
   const [uploadParentId, setUploadParentId] = useState("");
+  const [uploadCategory, setUploadCategory] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -113,7 +120,9 @@ export function DocumentsPage() {
   const uploadFamilyParents = parents.filter((p) => p.family_id === uploadFamilyId);
 
   useEffect(() => {
-    if (editingDoc) setEditFileName(editingDoc.file_name);
+    if (!editingDoc) return;
+    setEditFileName(editingDoc.file_name);
+    setEditCategory(editingDoc.category);
   }, [editingDoc]);
 
   async function handleSaveEditDoc() {
@@ -124,12 +133,12 @@ export function DocumentsPage() {
     }
     setEditSaving(true);
     try {
-      const updated = await documentsApi.rename(editingDoc.id, editFileName);
+      const updated = await documentsApi.update(editingDoc.id, editFileName, editCategory);
       setDocuments((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
-      notify("Document renamed.");
+      notify("Document updated.");
       closeEditDoc();
     } catch (err) {
-      notify(err instanceof ApiError ? err.message : "Couldn't rename that document.", "error");
+      notify(err instanceof ApiError ? err.message : "Couldn't update that document.", "error");
     } finally {
       setEditSaving(false);
     }
@@ -143,8 +152,9 @@ export function DocumentsPage() {
     setError(null);
     setUploading(true);
     try {
-      await documentsApi.upload(uploadFamilyId, file, uploadParentId || undefined);
+      await documentsApi.upload(uploadFamilyId, file, uploadParentId || undefined, uploadCategory || undefined);
       setUploadParentId("");
+      setUploadCategory("");
       notify(`${file.name} uploaded.`);
       await load(families);
     } catch (err) {
@@ -218,6 +228,9 @@ export function DocumentsPage() {
         <Typography variant="h4" component="h1">
           Documents
         </Typography>
+        {categoryFilter && (
+          <Chip label={`Category: ${categoryFilter}`} onDelete={() => setCategoryFilter(null)} color="primary" />
+        )}
         {writableFamilies.length > 0 && (
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           {writableFamilies.length > 1 && (
@@ -243,6 +256,15 @@ export function DocumentsPage() {
               </MenuItem>
             ))}
           </Select>
+          <Autocomplete
+            freeSolo
+            size="small"
+            options={DOCUMENT_CATEGORIES}
+            inputValue={uploadCategory}
+            onInputChange={(_, value) => setUploadCategory(value)}
+            renderInput={(params) => <TextField {...params} label="Category" />}
+            sx={{ width: 160 }}
+          />
           <input ref={fileInputRef} type="file" hidden onChange={handleFileChosen} />
           <Button
             variant="contained"
@@ -285,17 +307,50 @@ export function DocumentsPage() {
           const familyDocumentsAll = documents.filter((d) => d.family_id === family.id);
           const familyDocuments = familyDocumentsAll.filter(
             (d) =>
-              !searchQuery ||
-              matchesSearch(searchQuery, d.file_name, parentName(d.parent_id), memberName(d.uploaded_by)),
+              (!searchQuery ||
+                matchesSearch(searchQuery, d.file_name, parentName(d.parent_id), memberName(d.uploaded_by))) &&
+              (!categoryFilter || (d.category || "Uncategorized") === categoryFilter),
           );
+
+          // Per-category document count, same idea as Expenses' spend
+          // breakdown (Phase 19) but counting documents instead of
+          // summing cents — always computed from the full list so
+          // filtering down to one category doesn't shrink the breakdown.
+          const categoryCounts = new Map<string, number>();
+          for (const d of familyDocumentsAll) {
+            const key = d.category || "Uncategorized";
+            categoryCounts.set(key, (categoryCounts.get(key) ?? 0) + 1);
+          }
+          const categoryBreakdown = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1]);
+
           return (
             <FamilySection key={family.id} family={family} color={colors.get(family.id)!}>
+              {categoryBreakdown.length > 0 && (
+                <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", px: 2, py: 1.5, borderBottom: 1, borderColor: "divider" }}>
+                  {categoryBreakdown.map(([cat, count]) => (
+                    <Chip
+                      key={cat}
+                      label={`${cat} · ${count}`}
+                      size="small"
+                      variant={categoryFilter === cat ? "filled" : "outlined"}
+                      color={categoryFilter === cat ? "primary" : "default"}
+                      onClick={() => setCategoryFilter((prev) => (prev === cat ? null : cat))}
+                    />
+                  ))}
+                </Stack>
+              )}
               {familyDocuments.length === 0 ? (
-                searchQuery && familyDocumentsAll.length > 0 ? (
+                (searchQuery || categoryFilter) && familyDocumentsAll.length > 0 ? (
                   <EmptyState
                     icon={<SearchIcon />}
                     title="No matches"
-                    description={`No documents match "${searchQuery}" in this family.`}
+                    description={
+                      searchQuery && categoryFilter
+                        ? `No documents match "${searchQuery}" in ${categoryFilter} for this family.`
+                        : searchQuery
+                          ? `No documents match "${searchQuery}" in this family.`
+                          : `No documents in ${categoryFilter} for this family.`
+                    }
                   />
                 ) : (
                   <EmptyState
@@ -317,8 +372,8 @@ export function DocumentsPage() {
                             </IconButton>
                           </Tooltip>
                           {!isViewerOf(family.id) && (
-                            <Tooltip title="Rename">
-                              <IconButton edge="end" aria-label="Rename document" onClick={() => openEditDoc(doc)}>
+                            <Tooltip title="Edit document">
+                              <IconButton edge="end" aria-label="Edit document" onClick={() => openEditDoc(doc)}>
                                 <EditOutlinedIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
@@ -338,6 +393,7 @@ export function DocumentsPage() {
                           <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
                             <span>{doc.file_name}</span>
                             <Chip label={formatBytes(doc.size_bytes)} size="small" variant="outlined" />
+                            {doc.category && <Chip label={doc.category} size="small" variant="outlined" />}
                             {parentName(doc.parent_id) && <Chip label={parentName(doc.parent_id)} size="small" />}
                           </Stack>
                         }
@@ -365,7 +421,7 @@ export function DocumentsPage() {
       )}
 
       {editingDoc && (
-        <FormDialog open title="Rename document" onClose={closeEditDoc} onSave={handleSaveEditDoc} saving={editSaving}>
+        <FormDialog open title="Edit document" onClose={closeEditDoc} onSave={handleSaveEditDoc} saving={editSaving}>
           <TextField
             label="File name"
             value={editFileName}
@@ -373,6 +429,14 @@ export function DocumentsPage() {
             required
             fullWidth
             autoFocus
+          />
+          <Autocomplete
+            freeSolo
+            fullWidth
+            options={DOCUMENT_CATEGORIES}
+            inputValue={editCategory}
+            onInputChange={(_, value) => setEditCategory(value)}
+            renderInput={(params) => <TextField {...params} label="Category" />}
           />
         </FormDialog>
       )}

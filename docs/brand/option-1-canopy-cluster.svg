@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Caretree mark, canopy cluster option">
+  <!-- Option 1: Canopy cluster — three overlapping circles read simultaneously as
+       a leaf canopy and as three siblings standing shoulder to shoulder, sitting
+       on a single rooted trunk. -->
+  <path d="M32 37 C32 44 32 48 32 53" stroke="#d98a5f" stroke-width="5" stroke-linecap="round"/>
+  <path d="M32 53 C27 56 22 57 17 55" stroke="#d98a5f" stroke-width="4" stroke-linecap="round"/>
+  <path d="M32 53 C37 56 42 57 47 55" stroke="#d98a5f" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="32" cy="21" r="11" fill="#4f9c73"/>
+  <circle cx="20.5" cy="30" r="9" fill="#4f9c73"/>
+  <circle cx="43.5" cy="30" r="9" fill="#4f9c73"/>
+</svg>

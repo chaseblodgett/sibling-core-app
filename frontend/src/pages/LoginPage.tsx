@@ -4,6 +4,7 @@ import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 import type { Location } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
+import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { cardRadius, singleShadowTier } from "../theme/theme";
@@ -70,7 +71,18 @@ export function LoginPage() {
   }
 
   return (
-    <Box sx={{ display: "flex", justifyContent: "center", mt: { xs: 4, sm: 8 }, px: 2 }}>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        mt: { xs: 4, sm: 8 },
+        px: 2,
+      }}
+    >
+      <Box component={RouterLink} to="/" sx={{ mb: 3, display: "inline-flex", textDecoration: "none" }}>
+        <Logo size={32} />
+      </Box>
       <Paper
         sx={{ p: 4, width: "100%", maxWidth: 400, borderRadius: `${cardRadius}px`, boxShadow: singleShadowTier }}
       >

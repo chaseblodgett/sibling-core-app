@@ -2,9 +2,10 @@ package models
 
 // SignUpRequest is the JSON body for POST /auth/signup.
 type SignUpRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
-	Name     string `json:"name"`
+	Email     string `json:"email"`
+	Password  string `json:"password"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
 }
 
 // LoginRequest is the JSON body for POST /auth/login.
@@ -21,9 +22,10 @@ type GoogleSignInRequest struct {
 
 // SignUpInput carries the fields needed to register a new user.
 type SignUpInput struct {
-	Email    string
-	Password string
-	Name     string
+	Email     string
+	Password  string
+	FirstName string
+	LastName  string
 }
 
 // LoginInput carries credentials for authenticating an existing user.

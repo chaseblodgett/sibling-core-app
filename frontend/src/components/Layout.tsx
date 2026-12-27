@@ -12,11 +12,11 @@ import {
   ListItemText,
   Stack,
   Toolbar,
-  Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { Logo } from "./Logo";
 
 const navItems = [
   { label: "Dashboard", to: "/app" },
@@ -60,14 +60,13 @@ export function Layout() {
           >
             <MenuIcon />
           </IconButton>
-          <Typography
-            variant="h6"
+          <Box
             component={RouterLink}
             to="/app"
-            sx={{ flexGrow: 1, color: "inherit", textDecoration: "none", fontWeight: 700 }}
+            sx={{ flexGrow: 1, color: "inherit", textDecoration: "none", display: "inline-flex" }}
           >
-            Caretree
-          </Typography>
+            <Logo size={26} />
+          </Box>
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", display: { xs: "none", md: "flex" } }}>
             {navItems.map((item) => (
               <Button
@@ -97,9 +96,9 @@ export function Layout() {
 
       <Drawer anchor="left" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
         <Box sx={{ width: 240 }} role="presentation">
-          <Typography variant="h6" sx={{ fontWeight: 700, px: 2, py: 2 }}>
-            Caretree
-          </Typography>
+          <Box sx={{ px: 2, py: 2 }}>
+            <Logo size={26} />
+          </Box>
           <Divider />
           <List>
             {navItems.map((item) => (

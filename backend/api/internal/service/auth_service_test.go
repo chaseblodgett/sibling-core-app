@@ -55,9 +55,10 @@ func TestSignUpSuccess(t *testing.T) {
 	}
 
 	resp, err := svc.SignUp(ctx, models.SignUpInput{
-		Email:    "Jane@Example.com",
-		Password: "supersecret123",
-		Name:     "Jane Doe",
+		Email:     "Jane@Example.com",
+		Password:  "supersecret123",
+		FirstName: "Jane",
+		LastName:  "Doe",
 	})
 
 	require.NoError(t, err)
@@ -79,7 +80,7 @@ func TestSignUpDuplicateEmail(t *testing.T) {
 		return existing, nil
 	}
 
-	_, err := svc.SignUp(ctx, models.SignUpInput{Email: "dup@example.com", Password: "supersecret123", Name: "A"})
+	_, err := svc.SignUp(ctx, models.SignUpInput{Email: "dup@example.com", Password: "supersecret123", FirstName: "A", LastName: "B"})
 
 	require.Error(t, err)
 	assert.ErrorIs(t, err, service.ErrEmailTaken)
@@ -90,9 +91,10 @@ func TestSignUpInvalidInput(t *testing.T) {
 	ctx := context.Background()
 
 	cases := []models.SignUpInput{
-		{Email: "not-an-email", Password: "supersecret123", Name: "A"},
-		{Email: "a@example.com", Password: "short", Name: "A"},
-		{Email: "a@example.com", Password: "supersecret123", Name: "  "},
+		{Email: "not-an-email", Password: "supersecret123", FirstName: "A", LastName: "B"},
+		{Email: "a@example.com", Password: "short", FirstName: "A", LastName: "B"},
+		{Email: "a@example.com", Password: "supersecret123", FirstName: "  ", LastName: "B"},
+		{Email: "a@example.com", Password: "supersecret123", FirstName: "A", LastName: "  "},
 	}
 	for _, in := range cases {
 		_, err := svc.SignUp(ctx, in)
@@ -157,7 +159,7 @@ func TestValidateTokenRoundTrip(t *testing.T) {
 		return nil
 	}
 
-	resp, err := svc.SignUp(ctx, models.SignUpInput{Email: "me@example.com", Password: "supersecret123", Name: "Me"})
+	resp, err := svc.SignUp(ctx, models.SignUpInput{Email: "me@example.com", Password: "supersecret123", FirstName: "Me", LastName: "Too"})
 	require.NoError(t, err)
 
 	repo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
@@ -185,7 +187,7 @@ func TestSignInWithGoogleCreatesNewUser(t *testing.T) {
 
 	verifier.VerifyFunc = func(ctx context.Context, idToken string) (*googleauth.Claims, error) {
 		assert.Equal(t, "google-id-token", idToken)
-		return &googleauth.Claims{Subject: "sub-1", Email: "New@Example.com", EmailVerified: true, Name: "New Person"}, nil
+		return &googleauth.Claims{Subject: "sub-1", Email: "New@Example.com", EmailVerified: true, GivenName: "New", FamilyName: "Person"}, nil
 	}
 	repo.FindByEmailFunc = func(ctx context.Context, email string) (*models.User, error) {
 		assert.Equal(t, "new@example.com", email)
@@ -216,7 +218,7 @@ func TestSignInWithGoogleLinksExistingPasswordAccount(t *testing.T) {
 
 	existing := &models.User{ID: "user-1", Email: "both@example.com", PasswordHash: mustHash(t, "supersecret123")}
 	verifier.VerifyFunc = func(ctx context.Context, idToken string) (*googleauth.Claims, error) {
-		return &googleauth.Claims{Subject: "sub-2", Email: "both@example.com", EmailVerified: true, Name: "Both"}, nil
+		return &googleauth.Claims{Subject: "sub-2", Email: "both@example.com", EmailVerified: true, GivenName: "Both", FamilyName: "Person"}, nil
 	}
 	repo.FindByEmailFunc = func(ctx context.Context, email string) (*models.User, error) {
 		return existing, nil
@@ -297,7 +299,7 @@ func TestValidateTokenWrongSecret(t *testing.T) {
 		},
 	}
 	svcA := service.NewAuthService(repoA, "secret-a-aaaaaaaaaaaaaaaaaaaaaaaa", &mockgoogleauth.MockVerifier{})
-	resp, err := svcA.SignUp(ctx, models.SignUpInput{Email: "x@example.com", Password: "supersecret123", Name: "X"})
+	resp, err := svcA.SignUp(ctx, models.SignUpInput{Email: "x@example.com", Password: "supersecret123", FirstName: "X", LastName: "Y"})
 	require.NoError(t, err)
 
 	repoB := &mockrepository.MockUserRepository{}

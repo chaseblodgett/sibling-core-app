@@ -14,6 +14,7 @@ type MockDocumentRepository struct {
 	ListByFamilyFunc func(ctx context.Context, familyID string, parentID *string) ([]*models.Document, error)
 	DeleteFunc       func(ctx context.Context, id string) error
 	SetFileNameFunc  func(ctx context.Context, id, fileName string) error
+	SetCategoryFunc  func(ctx context.Context, id, category string) error
 }
 
 func (m *MockDocumentRepository) Create(ctx context.Context, document *models.Document) error {
@@ -49,4 +50,11 @@ func (m *MockDocumentRepository) SetFileName(ctx context.Context, id, fileName s
 		return nil
 	}
 	return m.SetFileNameFunc(ctx, id, fileName)
+}
+
+func (m *MockDocumentRepository) SetCategory(ctx context.Context, id, category string) error {
+	if m.SetCategoryFunc == nil {
+		return nil
+	}
+	return m.SetCategoryFunc(ctx, id, category)
 }

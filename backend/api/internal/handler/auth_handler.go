@@ -38,9 +38,10 @@ func (h *AuthHandler) SignUp(c *echo.Context) error {
 	}
 
 	result, err := h.authService.SignUp(c.Request().Context(), models.SignUpInput{
-		Email:    req.Email,
-		Password: req.Password,
-		Name:     req.Name,
+		Email:     req.Email,
+		Password:  req.Password,
+		FirstName: req.FirstName,
+		LastName:  req.LastName,
 	})
 	if err != nil {
 		status, msg := mapAuthError(err)

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Caretree mark, shelter arch option">
+  <!-- Option 2: Shelter arch — a single sheltering curve (roof, embrace, or an
+       arching branch) over a trunk that opens into two roots like open arms,
+       leading with "shelter" over "tree." -->
+  <path d="M11 35 C11 18 21 9 32 9 C43 9 53 18 53 35" stroke="#4f9c73" stroke-width="6" stroke-linecap="round"/>
+  <path d="M32 35 C32 40 32 43 32 46" stroke="#4f9c73" stroke-width="6" stroke-linecap="round"/>
+  <path d="M32 46 C26 50 21 52 15 51" stroke="#d98a5f" stroke-width="5" stroke-linecap="round"/>
+  <path d="M32 46 C38 50 43 52 49 51" stroke="#d98a5f" stroke-width="5" stroke-linecap="round"/>
+</svg>

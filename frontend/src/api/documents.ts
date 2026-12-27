@@ -26,11 +26,11 @@ export const documentsApi = {
 
   get: (id: string) => fetch(`${BASE_URL}/documents/${id}`, { headers: authHeaders() }).then((res) => parseJsonOrThrow<Document>(res)),
 
-  rename: (id: string, fileName: string) =>
+  update: (id: string, fileName: string, category: string) =>
     fetch(`${BASE_URL}/documents/${id}`, {
       method: "PATCH",
       headers: { ...authHeaders(), "Content-Type": "application/json" },
-      body: JSON.stringify({ file_name: fileName }),
+      body: JSON.stringify({ file_name: fileName, category }),
     }).then((res) => parseJsonOrThrow<Document>(res)),
 
   delete: async (id: string) => {
@@ -42,11 +42,14 @@ export const documentsApi = {
   },
 
   // Upload is multipart/form-data, so it bypasses the JSON apiClient helper.
-  upload: async (familyId: string, file: File, parentId?: string): Promise<Document> => {
+  upload: async (familyId: string, file: File, parentId?: string, category?: string): Promise<Document> => {
     const formData = new FormData();
     formData.append("file", file);
     if (parentId) {
       formData.append("parent_id", parentId);
+    }
+    if (category) {
+      formData.append("category", category);
     }
 
     const response = await fetch(`${BASE_URL}/families/${familyId}/documents`, {

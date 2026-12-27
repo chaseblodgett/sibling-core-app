@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Caretree mark, branch trio option">
+  <!-- Option 3: Branch trio — one trunk forks into three branches, each ending in
+       a leaf-node, reading as "interlocking branches" and literally as siblings
+       (the three branches) supported by one shared trunk (the family). -->
+  <path d="M32 56 C32 48 32 43 32 38" stroke="#4f9c73" stroke-width="6" stroke-linecap="round"/>
+  <path d="M32 38 C32 32 32 27 32 21" stroke="#4f9c73" stroke-width="5" stroke-linecap="round"/>
+  <path d="M32 38 C27 34 22 30 17 27" stroke="#4f9c73" stroke-width="5" stroke-linecap="round"/>
+  <path d="M32 38 C37 34 42 30 47 27" stroke="#4f9c73" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="32" cy="17" r="5.5" fill="#d98a5f"/>
+  <circle cx="14.5" cy="23.5" r="5.5" fill="#d98a5f"/>
+  <circle cx="49.5" cy="23.5" r="5.5" fill="#d98a5f"/>
+</svg>

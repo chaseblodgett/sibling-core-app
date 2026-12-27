@@ -18,6 +18,7 @@ type Document struct {
 	ContentType string    `json:"content_type" db:"content_type"`
 	SizeBytes   int64     `json:"size_bytes" db:"size_bytes"`
 	ParentID    *string   `json:"parent_id,omitempty" db:"parent_id"`
+	Category    string    `json:"category" db:"category"`
 	CreatedAt   time.Time `json:"created_at" db:"created_at"`
 }
 
@@ -32,6 +33,7 @@ type UploadDocumentInput struct {
 	ContentType string
 	SizeBytes   int64
 	ParentID    *string
+	Category    string
 	Content     io.Reader
 	// ActorName is UploadedBy's display name, for the activity-feed entry
 	// this upload produces.
@@ -39,8 +41,10 @@ type UploadDocumentInput struct {
 }
 
 // UpdateDocumentRequest is the JSON body for PATCH /documents/:id. Only
-// the display name is editable — the underlying file content/storage
-// object is not; re-upload to replace a file's actual content.
+// the display name and category are editable — the underlying file
+// content/storage object is not; re-upload to replace a file's actual
+// content.
 type UpdateDocumentRequest struct {
 	FileName string `json:"file_name"`
+	Category string `json:"category"`
 }

@@ -29,9 +29,9 @@ type DocumentService interface {
 	// the caller must Close the content.
 	DownloadDocument(ctx context.Context, id string) (*models.Document, io.ReadCloser, error)
 	DeleteDocument(ctx context.Context, id string) error
-	// RenameDocument changes a document's display name. The underlying
-	// file content/storage path are untouched.
-	RenameDocument(ctx context.Context, id, fileName string) (*models.Document, error)
+	// UpdateDocument changes a document's display name and/or category.
+	// The underlying file content/storage path are untouched.
+	UpdateDocument(ctx context.Context, id, fileName, category string) (*models.Document, error)
 }
 
 type documentService struct {
@@ -83,6 +83,7 @@ func (s *documentService) UploadDocument(ctx context.Context, input models.Uploa
 		ContentType: contentType,
 		SizeBytes:   input.SizeBytes,
 		ParentID:    input.ParentID,
+		Category:    strings.TrimSpace(input.Category),
 	}
 	if err := s.documentRepo.Create(ctx, doc); err != nil {
 		// The DB row is the source of truth; a dangling storage object
@@ -117,11 +118,12 @@ func (s *documentService) DownloadDocument(ctx context.Context, id string) (*mod
 	return doc, content, nil
 }
 
-func (s *documentService) RenameDocument(ctx context.Context, id, fileName string) (*models.Document, error) {
+func (s *documentService) UpdateDocument(ctx context.Context, id, fileName, category string) (*models.Document, error) {
 	name := strings.TrimSpace(fileName)
 	if name == "" {
 		return nil, fmt.Errorf("%w: file name is required", ErrInvalidInput)
 	}
+	category = strings.TrimSpace(category)
 
 	doc, err := s.documentRepo.GetByID(ctx, id)
 	if err != nil {
@@ -130,7 +132,11 @@ func (s *documentService) RenameDocument(ctx context.Context, id, fileName strin
 	if err := s.documentRepo.SetFileName(ctx, id, name); err != nil {
 		return nil, err
 	}
+	if err := s.documentRepo.SetCategory(ctx, id, category); err != nil {
+		return nil, err
+	}
 	doc.FileName = name
+	doc.Category = category
 	return doc, nil
 }
 

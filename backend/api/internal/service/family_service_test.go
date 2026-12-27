@@ -37,7 +37,7 @@ func TestCreateFamilySuccess(t *testing.T) {
 	ctx := context.Background()
 
 	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
-		return &models.User{ID: "user-1", Email: "owner@example.com", Name: "Owner"}, nil
+		return &models.User{ID: "user-1", Email: "owner@example.com", FirstName: "Owner", LastName: "Person"}, nil
 	}
 
 	var createdFamily *models.Family
@@ -79,7 +79,7 @@ func TestCreateFamilyRetriesOnInviteCodeCollision(t *testing.T) {
 	ctx := context.Background()
 
 	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
-		return &models.User{ID: "user-1", Email: "owner@example.com", Name: "Owner"}, nil
+		return &models.User{ID: "user-1", Email: "owner@example.com", FirstName: "Owner", LastName: "Person"}, nil
 	}
 	memberRepo.CreateFunc = func(ctx context.Context, member *models.Member) error {
 		member.ID = "member-1"
@@ -116,7 +116,7 @@ func TestJoinFamilySuccess(t *testing.T) {
 		return nil, repository.ErrMemberNotFound
 	}
 	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
-		return &models.User{ID: "user-2", Email: "sibling@example.com", Name: "Sibling"}, nil
+		return &models.User{ID: "user-2", Email: "sibling@example.com", FirstName: "Sibling", LastName: "Person"}, nil
 	}
 
 	var createdMember *models.Member
@@ -160,7 +160,7 @@ func TestJoinFamilyLogsActivity(t *testing.T) {
 		return nil, repository.ErrMemberNotFound
 	}
 	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
-		return &models.User{ID: "user-2", Email: "sibling@example.com", Name: "Sibling"}, nil
+		return &models.User{ID: "user-2", Email: "sibling@example.com", FirstName: "Sibling", LastName: "Person"}, nil
 	}
 	memberRepo.CreateFunc = func(ctx context.Context, member *models.Member) error {
 		member.ID = "member-2"
@@ -181,7 +181,7 @@ func TestJoinFamilyLogsActivity(t *testing.T) {
 	require.NotNil(t, logged)
 	assert.Equal(t, "family-1", logged.FamilyID)
 	assert.Equal(t, "member.joined", logged.Verb)
-	assert.Equal(t, "Sibling", logged.ActorName)
+	assert.Equal(t, "Sibling Person", logged.ActorName)
 	require.NotNil(t, logged.ActorID)
 	assert.Equal(t, "member-2", *logged.ActorID)
 }
@@ -236,7 +236,7 @@ func TestInviteMemberSuccess(t *testing.T) {
 		return &models.Family{ID: id, Name: "The Does", InviteCode: "ABCD2345"}, nil
 	}
 	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
-		return &models.User{ID: id, Name: "Owner Person"}, nil
+		return &models.User{ID: id, FirstName: "Owner", LastName: "Person"}, nil
 	}
 
 	var sent mailer.FamilyInviteEmail
@@ -276,7 +276,7 @@ func TestInviteMemberSucceedsEvenIfEmailSendFails(t *testing.T) {
 		return &models.Family{ID: id, Name: "The Does", InviteCode: "ABCD2345"}, nil
 	}
 	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
-		return &models.User{ID: id, Name: "Owner Person"}, nil
+		return &models.User{ID: id, FirstName: "Owner", LastName: "Person"}, nil
 	}
 	mail.SendFamilyInviteFunc = func(ctx context.Context, email mailer.FamilyInviteEmail) error {
 		return errors.New("resend is down")

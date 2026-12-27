@@ -30,13 +30,13 @@ func newTestContext(method, target, body string) (*echo.Context, *httptest.Respo
 func TestAuthHandlerSignUpSuccess(t *testing.T) {
 	authSvc := &mockservice.MockAuthService{
 		SignUpFunc: func(ctx context.Context, input models.SignUpInput) (*models.AuthResponse, error) {
-			assert.Equal(t, models.SignUpInput{Email: "jane@example.com", Password: "supersecret123", Name: "Jane"}, input)
-			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", Name: "Jane"}}, nil
+			assert.Equal(t, models.SignUpInput{Email: "jane@example.com", Password: "supersecret123", FirstName: "Jane", LastName: "Doe"}, input)
+			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe"}}, nil
 		},
 	}
 	h := handler.NewAuthHandler(authSvc)
 
-	c, rec := newTestContext(http.MethodPost, "/auth/signup", `{"email":"jane@example.com","password":"supersecret123","name":"Jane"}`)
+	c, rec := newTestContext(http.MethodPost, "/auth/signup", `{"email":"jane@example.com","password":"supersecret123","first_name":"Jane","last_name":"Doe"}`)
 
 	err := h.SignUp(c)
 
@@ -87,7 +87,7 @@ func TestAuthHandlerGoogleSignInSuccess(t *testing.T) {
 	authSvc := &mockservice.MockAuthService{
 		SignInWithGoogleFunc: func(ctx context.Context, idToken string) (*models.AuthResponse, error) {
 			assert.Equal(t, "a-google-id-token", idToken)
-			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", Name: "Jane"}}, nil
+			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe"}}, nil
 		},
 	}
 	h := handler.NewAuthHandler(authSvc)
@@ -121,7 +121,7 @@ func TestAuthHandlerGoogleSignInInvalidToken(t *testing.T) {
 }
 
 func TestAuthHandlerMeWithMiddleware(t *testing.T) {
-	user := &models.User{ID: "u1", Email: "jane@example.com", Name: "Jane"}
+	user := &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe"}
 	authSvc := &mockservice.MockAuthService{
 		ValidateTokenFunc: func(ctx context.Context, token string) (*models.User, error) {
 			assert.Equal(t, "valid-token", token)

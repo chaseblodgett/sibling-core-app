@@ -1,6 +1,7 @@
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import { Stack, Typography } from "@mui/material";
+import { Avatar, Stack, Typography } from "@mui/material";
+import { firstName, initials } from "../utils/name";
 import type { Contribution } from "../types";
 
 function formatCents(cents: number) {
@@ -34,9 +35,14 @@ export function ContributionLeaderboard({ entries }: ContributionLeaderboardProp
           spacing={2}
           sx={{ alignItems: "center", justifyContent: "space-between", px: 2, py: 0.5 }}
         >
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-            {entry.member_name}
-          </Typography>
+          <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
+            <Avatar sx={{ width: 26, height: 26, fontSize: 12, bgcolor: "action.selected", color: "text.primary" }}>
+              {initials(entry.member_name)}
+            </Avatar>
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              {firstName(entry.member_name)}
+            </Typography>
+          </Stack>
           <Stack direction="row" spacing={2.5}>
             <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
               <AssignmentTurnedInIcon fontSize="inherit" sx={{ color: "text.disabled" }} />

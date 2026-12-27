@@ -77,7 +77,8 @@ func (s *authService) SignUp(ctx context.Context, input models.SignUpInput) (*mo
 	user := &models.User{
 		Email:        email,
 		PasswordHash: &hashStr,
-		Name:         strings.TrimSpace(input.Name),
+		FirstName:    strings.TrimSpace(input.FirstName),
+		LastName:     strings.TrimSpace(input.LastName),
 	}
 	if err := s.userRepo.Create(ctx, user); err != nil {
 		if errors.Is(err, repository.ErrDuplicateEmail) {
@@ -132,7 +133,8 @@ func (s *authService) SignInWithGoogle(ctx context.Context, idToken string) (*mo
 	if user == nil {
 		user = &models.User{
 			Email:     email,
-			Name:      claims.Name,
+			FirstName: claims.GivenName,
+			LastName:  claims.FamilyName,
 			GoogleSub: &claims.Subject,
 		}
 		if err := s.userRepo.Create(ctx, user); err != nil {
@@ -189,8 +191,11 @@ func validateSignUp(input models.SignUpInput) error {
 	if len(input.Password) < 8 {
 		return fmt.Errorf("%w: password must be at least 8 characters", ErrInvalidInput)
 	}
-	if strings.TrimSpace(input.Name) == "" {
-		return fmt.Errorf("%w: name is required", ErrInvalidInput)
+	if strings.TrimSpace(input.FirstName) == "" {
+		return fmt.Errorf("%w: first name is required", ErrInvalidInput)
+	}
+	if strings.TrimSpace(input.LastName) == "" {
+		return fmt.Errorf("%w: last name is required", ErrInvalidInput)
 	}
 	return nil
 }
