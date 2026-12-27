@@ -343,6 +343,38 @@ is using it.
   to read clearly on the dark canvas — desaturated compared to clay so
   the two are never confused.
 
+## Light theme
+
+A true sibling of dark, not a naive CSS invert: warm paper surfaces,
+the same pine/clay brand family, deepened where a light ground needs
+more contrast to hold 4.5:1. Lives in `theme/colors.ts` as
+`lightColors`, selected by `theme/theme.ts`'s `buildTheme(mode)`
+factory. The toggle (`ThemeToggleButton`, top nav) persists the user's
+choice to `localStorage` and defaults to the OS's `prefers-color-scheme`
+when nothing is stored yet.
+
+```
+primary: "#2f7a52", primary-pressed: "#255f40", primary-tint: "#e3efe6", on-primary: "#ffffff",
+link-blue: "#2f6e8f", link-blue-pressed: "#1f566f",
+canvas: "#fffdfa", surface: "#f4f0e6", surface-soft: "#ece6d6",
+hairline: "#e4ddc9", hairline-soft: "#ece6d6", hairline-strong: "#cdc3a8",
+ink-deep: "#000000", ink: "#201d16", charcoal: "#2a2518", slate: "#6b6354", steel: "#8b8572", muted: "#978f74",
+on-dark: "#ffffff",
+semantic-success: "#2f7a4a", semantic-warning: "#b5602f", semantic-error: "#c13f30"
+```
+
+**Light garden palette** (`utils/familyColor.ts`'s `LIGHT_PALETTE`,
+same six-hue order as dark, each pair verified ≥ 4.5:1 text-on-bg):
+
+| Hue | bg | border | text |
+|---|---|---|---|
+| Sage | `#e7f0e9` | `#4f9c6c` | `#1f4a30` |
+| Clay | `#f6e3d6` | `#c1713f` | `#6b3012` |
+| Dusty Blue | `#e2eef5` | `#4a86a8` | `#1d425a` |
+| Gold | `#f5ecd2` | `#b98b2e` | `#5c430f` |
+| Plum | `#eee3f2` | `#8a5aa8` | `#432a54` |
+| Bark | `#efe6d7` | `#8a6b45` | `#4a3920` |
+
 ## Typography
 
 ### Font Families
@@ -375,8 +407,21 @@ third face in.
 | `{typography.button-md}` | 14px | 500 | Inter | Button labels |
 
 ### Principles
-- Negative letter-spacing on the two largest display sizes only
-  (-0.5px); everything else sits at 0.
+- Negative letter-spacing on the two largest display sizes
+  (-0.5px) and, more subtly, on `h5`/`h6` (-0.1px); `h1`/`h2`/`h4`/body
+  text sit at 0.
+- Tightened heading scale: `h3` line-height 1.2, `h5` line-height 1.25,
+  `h6` line-height 1.35 — a touch denser than the original draft, since
+  these sizes read loose at their original 1.25–1.4.
+- Every Fraunces display size (`h1`/`h2`/page-title) sets
+  `fontOpticalSizing: "auto"` explicitly — Fraunces is a variable font
+  with an optical-size axis, and making the intent explicit avoids
+  relying on the browser's own (inconsistent) default.
+- Money and date figures use the shared `tabularNums` style
+  (`theme/theme.ts`, `fontVariantNumeric: "tabular-nums"`) so digits
+  don't jitter horizontally as values update in place (a balance
+  changing, a due date). Applied per-figure, not globally — it only
+  matters where numbers update live.
 - Card/section titles (`h6`) are 600 weight, not a lighter "subtitle"
   weight — a title should read as a title.
 - Sentence case everywhere; never all-caps labels.
@@ -396,16 +441,63 @@ third face in.
 
 ## Elevation & Depth
 
-| Level | Treatment | Use |
-|---|---|---|
-| 0 (flat) | No shadow; `{colors.hairline}` border | Default cards, list rows |
-| 1 (card) | `rgba(0, 0, 0, 0.45) 0px 4px 14px 0px` | Floated surfaces (login card) |
-| 2 (hero preview) | `rgba(0, 0, 0, 0.5) 0px 20px 44px -12px` | Marketing hero's product preview |
+Three tiers, each a top-edge inset highlight (a hairline "catch the
+light" rim) plus a soft drop shadow — defined separately per mode
+(`theme/elevation.ts`'s `elevationShadow(mode, tier)`), since a dark
+canvas needs a much more opaque shadow than a light one to read at all;
+a soft, low-opacity shadow that works on warm paper simply disappears
+against a dark background.
 
-A dark canvas needs a more opaque shadow than a light one to read at
-all — a soft, low-opacity shadow (the kind that worked on the light
-theme's warm paper) simply disappears against a dark background, so
-these lean on a plain, more opaque black rather than a warm tint.
+| Tier | Dark | Light | Use |
+|---|---|---|---|
+| 0 (flat) | No shadow; `{colors.hairline}` border | No shadow; light `hairline` border | Default cards, list rows |
+| 1 (card) | `inset 0 1px 0 0 rgba(255,255,255,0.05), rgba(0,0,0,0.45) 0px 4px 14px 0px` | `inset 0 1px 0 0 rgba(255,255,255,0.6), rgba(32,23,12,0.10) 0px 4px 14px 0px` | Floated surfaces (login card, interactive-card hover) |
+| 2 (floated) | `inset 0 1px 0 0 rgba(255,255,255,0.06), rgba(0,0,0,0.5) 0px 20px 44px -12px` | `inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px` | Marketing hero's product preview |
+| Glass | `backdropFilter: blur(16px) saturate(140%)`, `rgba(24,28,21,0.72)` bg, `rgba(255,255,255,0.08)` border | same blur/saturate, `rgba(255,255,255,0.72)` bg, `rgba(0,0,0,0.06)` border | Overlays, command palette |
+
+**Interactive cards** (`theme/elevation.ts`'s `interactiveCardSx(mode)`):
+hover lifts the card 1px and brings in the tier-1 shadow, timed off
+`{motion.duration-base}`; press settles back flat, timed off
+`{motion.duration-fast}`. Used for any card that's itself clickable —
+not for static display cards.
+
+## Motion
+
+Tokens live in `theme/motion.ts`. Every page/component should import
+these rather than hand-rolling a duration or easing curve.
+
+| Token | Value | Use |
+|---|---|---|
+| `{motion.duration-fast}` | 120ms | Press/active feedback, list-item entrance |
+| `{motion.duration-base}` | 200ms | Hover feedback, fade/scale entrances |
+| `{motion.duration-slow}` | 360ms | Reserved for larger, slower transitions |
+| `{motion.ease-out}` | `cubic-bezier(0.4, 0, 0.2, 1)` | The default easing for every variant below |
+| `{motion.ease-spring}` | `{ type: "spring", stiffness: 300, damping: 30 }` | Available for a bouncier feel; not used by the current variants |
+
+**Variants** (framer-motion `Variants` objects, all exported from
+`theme/motion.ts`):
+- `fadeRise` — opacity 0→1 with a 12px rise; the default "something new
+  appeared" entrance.
+- `scaleIn` — opacity + scale 0.96→1; for a surface that should feel
+  like it's "popping in" (a dialog, a tooltip-like panel).
+- `staggerChildren` / `listItem` — a container/child pair: wrap a list
+  in `staggerChildren`, each row in `listItem`, and rows cascade in with
+  a 60ms stagger instead of all appearing at once.
+- `withReducedMotion(variants, reduced)` — wraps any of the above;
+  under `prefers-reduced-motion: reduce` it collapses every variant to
+  an instant opacity-only transition (no position/scale change, no
+  stagger delay). Every motion usage in the app must be wrapped in this
+  — motion is additive polish, never a dependency for understanding the
+  UI.
+
+**When motion is allowed:** a state change (a tab switching, a status
+updating), the entrance of genuinely new content (a list loading in, a
+dialog opening), or feedback confirming an action worked (a checkbox
+completing, a skeleton resolving to real content). **When it isn't:**
+pure decoration, or anything that loops or plays continuously — the one
+exception is a loading skeleton's shimmer sweep, which is one-way and
+still freezes to a static panel under reduced motion rather than
+looping indefinitely.
 
 ## Shapes
 
@@ -423,6 +515,27 @@ these lean on a plain, more opaque black rather than a warm tint.
 Buttons stay rectangular — not pills — the same sober-but-slightly-
 warmer geometry as before, just a touch softer (10px, up from 8px) to
 match the warmer palette.
+
+## Iconography
+
+**Outlined**, not Rounded. MUI's Outlined icon set uses thin, uniform
+strokes that match Inter's geometric-humanist letterforms and the app's
+hairline-weight borders; Rounded's soft, thick terminals would clash
+with the rectangular 10px-radius button geometry everywhere else in the
+system. One icon per resource, defined once in `theme/icons.ts` and used
+everywhere that resource appears in a label/empty-state/nav context —
+not for ad-hoc action icons ("add parent", "invite sibling"), which keep
+their own, more specific icon.
+
+| Resource | Icon |
+|---|---|
+| Tasks | `AssignmentOutlined` |
+| Expenses | `AttachMoneyOutlined` |
+| Documents | `DescriptionOutlined` |
+| Parents | `ElderlyOutlined` |
+| Calendar | `CalendarMonthOutlined` |
+| Family | `GroupsOutlined` |
+| Activity | `TimelineOutlined` |
 
 ## Components
 
@@ -616,14 +729,12 @@ father). Say the specific thing, the way the family itself would say it.
 
 ## Known Gaps
 
-- Dark is the only theme — there's no light mode or user-facing
-  toggle. If a light theme returns later, it isn't a simple inverse:
-  shadows, the tooltip's inverse-polarity trick, and the garden
-  palette's bg/border/text roles all need their own light-mode values
-  (see the git history for the previous light-theme token set).
-- Animation/transition timings: 120ms for hover/press feedback,
-  ~550ms for the one deliberate entrance moment (marketing hero) —
-  not yet extended to any other page.
+- Light mode now exists (see "Light theme" above) via a toggle that
+  persists to `localStorage` and defaults to the OS preference. The
+  toggle's stored choice isn't visible to `index.html`'s pre-paint
+  inline style, which only reads the OS media query — a user whose
+  stored choice disagrees with their OS can see a brief flash on
+  reload, before React mounts and corrects it.
 - Garden palette is six entries and cycles beyond that; a seventh-plus
   family reuses an earlier hue.
 
