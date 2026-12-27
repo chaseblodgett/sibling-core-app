@@ -13,7 +13,17 @@ interface ThemeModeContextValue {
 const ThemeModeContext = createContext<ThemeModeContextValue | undefined>(undefined);
 
 function initialMode(): ThemeMode {
-  const stored = localStorage.getItem(STORAGE_KEY);
+  // localStorage access throws (not just returns null) when a browser
+  // blocks site data (strict cookie/storage settings, some private-
+  // browsing modes, enterprise policy) — matching api/tokenStorage.ts's
+  // guard, since this runs at the root of the provider tree and an
+  // uncaught throw here white-screens the whole app.
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    // Storage unavailable — fall through to the OS preference.
+  }
   if (stored === "light" || stored === "dark") {
     return stored;
   }
@@ -28,7 +38,11 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const toggleMode = useCallback(() => {
     setMode((prev) => {
       const next: ThemeMode = prev === "dark" ? "light" : "dark";
-      localStorage.setItem(STORAGE_KEY, next);
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // Storage unavailable — toggle still works for this session, just doesn't persist.
+      }
       return next;
     });
   }, []);

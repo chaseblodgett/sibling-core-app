@@ -53,7 +53,7 @@ typography:
     fontFamily: Inter
     fontSize: 28px
     fontWeight: 600
-    lineHeight: 1.25
+    lineHeight: 1.2
   page-title:
     fontFamily: Fraunces
     fontSize: 30px
@@ -63,12 +63,14 @@ typography:
     fontFamily: Inter
     fontSize: 20px
     fontWeight: 600
-    lineHeight: 1.30
+    lineHeight: 1.25
+    letterSpacing: -0.1px
   heading-6:
     fontFamily: Inter
     fontSize: 18px
     fontWeight: 600
-    lineHeight: 1.40
+    lineHeight: 1.35
+    letterSpacing: -0.1px
   body-md:
     fontFamily: Inter
     fontSize: 16px
@@ -407,8 +409,8 @@ third face in.
 | `{typography.button-md}` | 14px | 500 | Inter | Button labels |
 
 ### Principles
-- Negative letter-spacing on the two largest display sizes
-  (-0.5px) and, more subtly, on `h5`/`h6` (-0.1px); `h1`/`h2`/`h4`/body
+- Negative letter-spacing on the two largest display sizes, `h1`/`h2`
+  (-0.5px), and, more subtly, on `h5`/`h6` (-0.1px); `h3`/`h4`/body
   text sit at 0.
 - Tightened heading scale: `h3` line-height 1.2, `h5` line-height 1.25,
   `h6` line-height 1.35 — a touch denser than the original draft, since

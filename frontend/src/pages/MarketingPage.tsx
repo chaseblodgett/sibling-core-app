@@ -15,6 +15,7 @@ import { useTheme } from "@mui/material/styles";
 import { Link as RouterLink } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
+import { elevationShadow } from "../theme/elevation";
 import { ActivityIcon, CalendarIcon, DocumentIcon, ExpenseIcon, TaskIcon } from "../theme/icons";
 import { cardRadius } from "../theme/theme";
 
@@ -233,7 +234,7 @@ export function MarketingPage() {
                     overflow: "hidden",
                     border: "1px solid",
                     borderColor: "divider",
-                    boxShadow: "rgba(0, 0, 0, 0.5) 0px 20px 44px -12px",
+                    boxShadow: elevationShadow(theme.palette.mode, 2),
                     position: "relative",
                     zIndex: 1,
                   }}
@@ -277,7 +278,7 @@ export function MarketingPage() {
                     borderRadius: `${cardRadius}px`,
                     border: "1px solid",
                     borderColor: "divider",
-                    boxShadow: "rgba(0, 0, 0, 0.5) 0px 14px 30px -10px",
+                    boxShadow: elevationShadow(theme.palette.mode, 2),
                     transform: "rotate(-4deg)",
                     zIndex: 2,
                   }}
@@ -306,7 +307,7 @@ export function MarketingPage() {
                     borderRadius: `${cardRadius}px`,
                     border: "1px solid",
                     borderColor: "divider",
-                    boxShadow: "rgba(0, 0, 0, 0.5) 0px 14px 30px -10px",
+                    boxShadow: elevationShadow(theme.palette.mode, 2),
                     transform: "rotate(3deg)",
                     zIndex: 2,
                   }}

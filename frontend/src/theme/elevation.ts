@@ -40,18 +40,28 @@ export function glassSurfaceSx(mode: Mode): SxProps<Theme> {
 // Hover/press affordance for interactive cards — a small lift on hover
 // (tier-1 shadow appears), settling back flat on press. Timed off the
 // shared motion tokens so it matches the rest of the app's feedback
-// timing instead of an ad-hoc duration.
+// timing instead of an ad-hoc duration. The shadow change is feedback
+// (always on); the lift itself is movement, so — same pattern as
+// MarketingPage.tsx's heroReveal — the transform/transition are gated
+// under a CSS media query rather than a JS hook, since this is a plain
+// sx object with no component of its own to call usePrefersReducedMotion in.
 export function interactiveCardSx(mode: Mode): SxProps<Theme> {
   return {
-    transition: `transform ${motionDuration.base}s, box-shadow ${motionDuration.base}s`,
+    "@media (prefers-reduced-motion: no-preference)": {
+      transition: `transform ${motionDuration.base}s, box-shadow ${motionDuration.base}s`,
+    },
     "&:hover": {
-      transform: "translateY(-1px)",
       boxShadow: elevationShadow(mode, 1),
+      "@media (prefers-reduced-motion: no-preference)": {
+        transform: "translateY(-1px)",
+      },
     },
     "&:active": {
-      transition: `transform ${motionDuration.fast}s, box-shadow ${motionDuration.fast}s`,
-      transform: "translateY(0)",
       boxShadow: "none",
+      "@media (prefers-reduced-motion: no-preference)": {
+        transition: `transform ${motionDuration.fast}s, box-shadow ${motionDuration.fast}s`,
+        transform: "translateY(0)",
+      },
     },
   };
 }
