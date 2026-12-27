@@ -24,6 +24,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiError } from "../api/client";
 import { familyApi } from "../api/family";
@@ -40,6 +41,7 @@ import { initials } from "../utils/name";
 import type { Family, FamilyInvite, Member } from "../types";
 
 export function FamilyPage() {
+  const theme = useTheme();
   const { families, loading: familiesLoading, reload } = useFamilies();
   const notify = useNotify();
 
@@ -88,7 +90,7 @@ export function FamilyPage() {
     );
   }
 
-  const colors = familyColorMap(families);
+  const colors = familyColorMap(families, theme.palette.mode);
 
   return (
     <>

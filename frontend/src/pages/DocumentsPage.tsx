@@ -23,6 +23,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { documentsApi } from "../api/documents";
@@ -49,6 +50,7 @@ function formatBytes(bytes: number) {
 }
 
 export function DocumentsPage() {
+  const theme = useTheme();
   const { user } = useAuth();
   const { families, loading: familiesLoading } = useFamilies();
   const notify = useNotify();
@@ -220,7 +222,7 @@ export function DocumentsPage() {
     );
   }
 
-  const colors = familyColorMap(families);
+  const colors = familyColorMap(families, theme.palette.mode);
 
   return (
     <>

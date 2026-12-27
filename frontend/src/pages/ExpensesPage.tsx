@@ -30,6 +30,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { documentsApi } from "../api/documents";
@@ -64,6 +65,7 @@ function toUTCDateInputValue(iso: string) {
 }
 
 export function ExpensesPage() {
+  const theme = useTheme();
   const { user } = useAuth();
   const { families, loading: familiesLoading } = useFamilies();
   const notify = useNotify();
@@ -287,7 +289,7 @@ export function ExpensesPage() {
     );
   }
 
-  const colors = familyColorMap(families);
+  const colors = familyColorMap(families, theme.palette.mode);
 
   return (
     <>

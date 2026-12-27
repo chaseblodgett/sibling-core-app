@@ -1,11 +1,11 @@
 import type { Family } from "../types";
 
 export interface FamilyColor {
-  /** Dark saturated tint background — DESIGN.md's card-tint-* palette. */
+  /** Saturated tint background — DESIGN.md's card-tint-* palette. */
   bg: string;
   /** Bright accent — left border / swatch / icon. */
   border: string;
-  /** Light same-hue tone — readable as text on `bg`. */
+  /** Same-hue tone — readable as text on `bg`. */
   text: string;
 }
 
@@ -16,7 +16,7 @@ export interface FamilyColor {
 // green, so a family's tag never reads as a second "primary" color. Six
 // is enough to stay visually distinct; beyond that it cycles, same as
 // any categorical color scale.
-const PALETTE: FamilyColor[] = [
+const DARK_PALETTE: FamilyColor[] = [
   { bg: "#26332a", border: "#6fae7c", text: "#cfe4d2" }, // sage
   { bg: "#3a271d", border: "#d98a5f", text: "#f0d2bf" }, // clay
   { bg: "#22303a", border: "#6fa8c9", text: "#cfe3ee" }, // dusty blue
@@ -25,14 +25,32 @@ const PALETTE: FamilyColor[] = [
   { bg: "#322a1f", border: "#a3815a", text: "#e4d4bd" }, // bark
 ];
 
+// Light-mode sibling of DARK_PALETTE, same six-hue order — a pale tint
+// background with a saturated border and a deep same-hue text color (all
+// 6 pairs verified >= 7.8:1 contrast, well past the 4.5:1 floor).
+const LIGHT_PALETTE: FamilyColor[] = [
+  { bg: "#e7f0e9", border: "#4f9c6c", text: "#1f4a30" }, // sage
+  { bg: "#f6e3d6", border: "#c1713f", text: "#6b3012" }, // clay
+  { bg: "#e2eef5", border: "#4a86a8", text: "#1d425a" }, // dusty blue
+  { bg: "#f5ecd2", border: "#b98b2e", text: "#5c430f" }, // gold
+  { bg: "#eee3f2", border: "#8a5aa8", text: "#432a54" }, // plum
+  { bg: "#efe6d7", border: "#8a6b45", text: "#4a3920" }, // bark
+];
+
 /**
  * Assigns each family a stable color for the session, by its position in
  * the user's family list (not a hash of the id) — simplest thing that
  * keeps a given family the same color across every page without needing
  * to persist anything.
  */
-export function familyColorMap(families: Family[]): Map<string, FamilyColor> {
+export function familyColorMap(families: Family[], mode: "light" | "dark"): Map<string, FamilyColor> {
+  const palette = mode === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
   const map = new Map<string, FamilyColor>();
-  families.forEach((f, i) => map.set(f.id, PALETTE[i % PALETTE.length]));
+  families.forEach((f, i) => map.set(f.id, palette[i % palette.length]));
   return map;
+}
+
+/** The sage hue's border color, for callers that need a fallback when a task has no family color. */
+export function defaultBorderColor(mode: "light" | "dark"): string {
+  return (mode === "dark" ? DARK_PALETTE : LIGHT_PALETTE)[0].border;
 }

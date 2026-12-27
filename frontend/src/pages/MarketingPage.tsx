@@ -16,60 +16,86 @@ import {
   Toolbar,
   Typography,
 } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { Link as RouterLink } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 import { cardRadius } from "../theme/theme";
 
-// Straight from utils/familyColor.ts's PALETTE (DESIGN.md's card-tint-*
-// "garden" tokens) — the marketing page borrows the app's own
-// family-color language for its scenario cards and widget mockups,
-// rather than inventing a separate marketing palette. Each hue keeps
-// the same feature association it already has in MOMENTS below, so a
-// color means the same thing everywhere on the page.
-const clay = { bg: "#3a271d", border: "#d98a5f", text: "#f0d2bf" };
-const sage = { bg: "#26332a", border: "#6fae7c", text: "#cfe4d2" };
-const dustyBlue = { bg: "#22303a", border: "#6fa8c9", text: "#cfe3ee" };
-const gold = { bg: "#39301a", border: "#d9ab52", text: "#f0ddb0" };
-const plum = { bg: "#2f2433", border: "#a97fc0", text: "#e6d4ee" };
-const primary = "#4f9c73";
-const primaryPressed = "#3f8660";
+// Straight from utils/familyColor.ts's DARK_PALETTE/LIGHT_PALETTE
+// (DESIGN.md's card-tint-* "garden" tokens) — the marketing page
+// borrows the app's own family-color language for its scenario cards
+// and widget mockups, rather than inventing a separate marketing
+// palette. Each hue keeps the same feature association it already has
+// in moments() below, so a color means the same thing everywhere on the
+// page. Re-declared locally (not imported from familyColor.ts) because
+// this page's hue-to-feature mapping is fixed rather than assigned by
+// family position. A function of mode rather than a module-level
+// constant, now that the page renders in both themes.
+function useMarketingPalette(mode: "light" | "dark") {
+  if (mode === "dark") {
+    return {
+      clay: { bg: "#3a271d", border: "#d98a5f", text: "#f0d2bf" },
+      sage: { bg: "#26332a", border: "#6fae7c", text: "#cfe4d2" },
+      dustyBlue: { bg: "#22303a", border: "#6fa8c9", text: "#cfe3ee" },
+      gold: { bg: "#39301a", border: "#d9ab52", text: "#f0ddb0" },
+      plum: { bg: "#2f2433", border: "#a97fc0", text: "#e6d4ee" },
+      primary: "#4f9c73",
+      primaryPressed: "#3f8660",
+    };
+  }
+  return {
+    clay: { bg: "#f6e3d6", border: "#c1713f", text: "#6b3012" },
+    sage: { bg: "#e7f0e9", border: "#4f9c6c", text: "#1f4a30" },
+    dustyBlue: { bg: "#e2eef5", border: "#4a86a8", text: "#1d425a" },
+    gold: { bg: "#f5ecd2", border: "#b98b2e", text: "#5c430f" },
+    plum: { bg: "#eee3f2", border: "#8a5aa8", text: "#432a54" },
+    primary: "#2f7a52",
+    primaryPressed: "#255f40",
+  };
+}
 
-const MOMENTS = [
-  {
-    icon: <AssignmentIcon fontSize="small" />,
-    color: clay,
-    quote: "“Who's taking Dad to his 2 o'clock?”",
-    body: "Tasks get assigned, not just asked about in a thread nobody scrolls back through. Everyone can see what's open, what's done, and whose turn it is.",
-    featured: true,
-  },
-  {
-    icon: <AttachMoneyIcon fontSize="small" />,
-    color: sage,
-    quote: "“I covered the copay — did you see my message?”",
-    body: "Log an expense once and Caretree splits it, tracks who's settled up, and keeps the receipt attached.",
-  },
-  {
-    icon: <InsertDriveFileIcon fontSize="small" />,
-    color: dustyBlue,
-    quote: "“Does anyone know where the insurance card is?”",
-    body: "Upload it once. Every sibling can find it later, without digging through old texts.",
-  },
-  {
-    icon: <NotificationsActiveIcon fontSize="small" />,
-    color: plum,
-    quote: "“What happened while I was at work?”",
-    body: "A simple feed of what's been done, and by whom, so catching up doesn't mean re-asking the whole family.",
-  },
-];
+type MarketingPalette = ReturnType<typeof useMarketingPalette>;
 
-const FEATURE_CHIPS = [
-  { label: "Tasks", color: clay },
-  { label: "Expenses", color: sage },
-  { label: "Documents", color: dustyBlue },
-  { label: "Calendar", color: gold },
-  { label: "Activity feed", color: plum },
-];
+function moments(palette: MarketingPalette) {
+  return [
+    {
+      icon: <AssignmentIcon fontSize="small" />,
+      color: palette.clay,
+      quote: "“Who's taking Dad to his 2 o'clock?”",
+      body: "Tasks get assigned, not just asked about in a thread nobody scrolls back through. Everyone can see what's open, what's done, and whose turn it is.",
+      featured: true,
+    },
+    {
+      icon: <AttachMoneyIcon fontSize="small" />,
+      color: palette.sage,
+      quote: "“I covered the copay — did you see my message?”",
+      body: "Log an expense once and Caretree splits it, tracks who's settled up, and keeps the receipt attached.",
+    },
+    {
+      icon: <InsertDriveFileIcon fontSize="small" />,
+      color: palette.dustyBlue,
+      quote: "“Does anyone know where the insurance card is?”",
+      body: "Upload it once. Every sibling can find it later, without digging through old texts.",
+    },
+    {
+      icon: <NotificationsActiveIcon fontSize="small" />,
+      color: palette.plum,
+      quote: "“What happened while I was at work?”",
+      body: "A simple feed of what's been done, and by whom, so catching up doesn't mean re-asking the whole family.",
+    },
+  ];
+}
+
+function featureChips(palette: MarketingPalette) {
+  return [
+    { label: "Tasks", color: palette.clay },
+    { label: "Expenses", color: palette.sage },
+    { label: "Documents", color: palette.dustyBlue },
+    { label: "Calendar", color: palette.gold },
+    { label: "Activity feed", color: palette.plum },
+  ];
+}
 
 // A single orchestrated reveal on the hero only — not scattered
 // fade-ins on every section — and only for viewers who haven't asked
@@ -90,10 +116,12 @@ const heroReveal = {
 // shorthand for "a family, together" recurs rather than being invented
 // once and dropped.
 function SiblingStack() {
+  const theme = useTheme();
+  const palette = useMarketingPalette(theme.palette.mode);
   const people = [
-    { initial: "S", color: sage },
-    { initial: "J", color: clay },
-    { initial: "M", color: dustyBlue },
+    { initial: "S", color: palette.sage },
+    { initial: "J", color: palette.clay },
+    { initial: "M", color: palette.dustyBlue },
   ];
   return (
     <Stack direction="row" sx={{ "& > *": { ml: -1.25 }, "& > *:first-of-type": { ml: 0 } }}>
@@ -123,6 +151,11 @@ function SiblingStack() {
 }
 
 export function MarketingPage() {
+  const theme = useTheme();
+  const palette = useMarketingPalette(theme.palette.mode);
+  const { clay, sage, gold, primary, primaryPressed } = palette;
+  const MOMENTS = moments(palette);
+  const FEATURE_CHIPS = featureChips(palette);
   const { user } = useAuth();
   const primaryCta = user ? { label: "Go to Dashboard", to: "/app" } : { label: "Sign up free", to: "/signup" };
 

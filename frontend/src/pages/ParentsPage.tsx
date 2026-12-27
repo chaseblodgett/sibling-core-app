@@ -19,6 +19,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
@@ -38,6 +39,7 @@ import { familyColorMap } from "../utils/familyColor";
 import type { Family, Member, Parent } from "../types";
 
 export function ParentsPage() {
+  const theme = useTheme();
   const { user } = useAuth();
   const { families, loading: familiesLoading } = useFamilies();
   const notify = useNotify();
@@ -188,7 +190,7 @@ export function ParentsPage() {
     );
   }
 
-  const colors = familyColorMap(families);
+  const colors = familyColorMap(families, theme.palette.mode);
 
   return (
     <>

@@ -22,6 +22,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { activityApi } from "../api/activity";
@@ -54,6 +55,7 @@ function formatCents(cents: number) {
 }
 
 export function DashboardPage() {
+  const theme = useTheme();
   const { user } = useAuth();
   const { families, loading: familiesLoading, reload } = useFamilies();
   const notify = useNotify();
@@ -238,7 +240,7 @@ export function DashboardPage() {
     );
   }
 
-  const colors = familyColorMap(families);
+  const colors = familyColorMap(families, theme.palette.mode);
 
   return (
     <>

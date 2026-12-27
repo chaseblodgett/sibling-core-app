@@ -3,13 +3,14 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import TodayIcon from "@mui/icons-material/Today";
 import { Box, Button, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { tasksApi } from "../api/tasks";
 import { EmptyState } from "../components/EmptyState";
 import { useFamilies } from "../context/FamilyContext";
-import { familyColorMap } from "../utils/familyColor";
+import { defaultBorderColor, familyColorMap } from "../utils/familyColor";
 import type { Task } from "../types";
 
 const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -60,6 +61,7 @@ function buildMonthGrid(monthStart: Date): { key: string; day: number; inMonth: 
 }
 
 export function CalendarPage() {
+  const theme = useTheme();
   const { families, loading: familiesLoading } = useFamilies();
   const navigate = useNavigate();
   const [monthStart, setMonthStart] = useState(() => {
@@ -95,7 +97,7 @@ export function CalendarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familiesLoading, families]);
 
-  const colors = familyColorMap(families);
+  const colors = familyColorMap(families, theme.palette.mode);
   const familyName = (id: string) => families.find((f) => f.id === id)?.name ?? "";
 
   const tasksByDay = useMemo(() => {
@@ -230,7 +232,7 @@ export function CalendarPage() {
                             cursor: "pointer",
                             borderRadius: "4px",
                             border: "none",
-                            borderLeft: `3px solid ${overdue ? "#e0695c" : color?.border ?? "#6fae7c"}`,
+                            borderLeft: `3px solid ${overdue ? theme.palette.error.main : (color?.border ?? defaultBorderColor(theme.palette.mode))}`,
                             backgroundColor: color?.bg ?? "action.hover",
                             color: color?.text ?? "inherit",
                             px: 0.75,

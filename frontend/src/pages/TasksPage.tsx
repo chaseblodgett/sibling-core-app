@@ -26,6 +26,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
@@ -97,6 +98,7 @@ function toUTCDateInputValue(iso: string) {
 }
 
 export function TasksPage() {
+  const theme = useTheme();
   const { user } = useAuth();
   const { families, loading: familiesLoading } = useFamilies();
   const notify = useNotify();
@@ -321,7 +323,7 @@ export function TasksPage() {
     );
   }
 
-  const colors = familyColorMap(families);
+  const colors = familyColorMap(families, theme.palette.mode);
   const filteredParentName = parentFilter ? parentName(parentFilter) : undefined;
 
   return (

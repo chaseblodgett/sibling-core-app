@@ -1,4 +1,5 @@
 import { Box, Button, Stack, TextField, Typography } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { useState } from "react";
 import { ApiError } from "../api/client";
 import { parentsApi } from "../api/parents";
@@ -27,11 +28,14 @@ function fieldsFrom(parent: Parent): ParentKeyInfoFields {
 // Freeform text, not a structured medical record — the DESIGN.md gold
 // card-tint, reserved for high-emphasis content, gives this its own
 // visual identity so it reads as "important" rather than blending into
-// the rest of the parent's row.
-const KEY_INFO_BG = "#39301a";
+// the rest of the parent's row. Clay (the border) is the brand's own
+// clay accent, not a garden hue, so it stays the same literal in both
+// modes; the gold background tint flips to its light-mode pair.
+const KEY_INFO_BG = { dark: "#39301a", light: "#f5ecd2" };
 const KEY_INFO_BORDER = "#d98a5f";
 
 export function ParentKeyInfo({ parent, onSaved, readOnly = false }: ParentKeyInfoProps) {
+  const theme = useTheme();
   const notify = useNotify();
   const [form, setForm] = useState<ParentKeyInfoFields>(fieldsFrom(parent));
   const [saving, setSaving] = useState(false);
@@ -56,7 +60,15 @@ export function ParentKeyInfo({ parent, onSaved, readOnly = false }: ParentKeyIn
   }
 
   return (
-    <Box sx={{ bgcolor: KEY_INFO_BG, border: `1px solid ${KEY_INFO_BORDER}`, borderRadius: 2, p: 2.5, mt: 1.5 }}>
+    <Box
+      sx={{
+        bgcolor: KEY_INFO_BG[theme.palette.mode],
+        border: `1px solid ${KEY_INFO_BORDER}`,
+        borderRadius: 2,
+        p: 2.5,
+        mt: 1.5,
+      }}
+    >
       <Typography variant="subtitle2" gutterBottom>
         Key info for {parent.name}
       </Typography>
