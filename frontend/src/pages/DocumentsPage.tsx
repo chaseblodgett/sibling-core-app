@@ -1,7 +1,6 @@
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import SearchIcon from "@mui/icons-material/Search";
 import UploadIcon from "@mui/icons-material/Upload";
 import {
@@ -38,6 +37,7 @@ import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
+import { DocumentIcon } from "../theme/icons";
 import { DOCUMENT_CATEGORIES } from "../utils/documentCategories";
 import { familyColorMap } from "../utils/familyColor";
 import { matchesSearch } from "../utils/search";
@@ -215,7 +215,7 @@ export function DocumentsPage() {
   if (families.length === 0) {
     return (
       <EmptyState
-        icon={<InsertDriveFileIcon />}
+        icon={<DocumentIcon />}
         title="No family yet"
         description="Create or join a family first, then come back here to start sharing documents."
       />
@@ -356,7 +356,7 @@ export function DocumentsPage() {
                   />
                 ) : (
                   <EmptyState
-                    icon={<InsertDriveFileIcon />}
+                    icon={<DocumentIcon />}
                     title="No documents yet"
                     description="Files uploaded for this family will show up here — upload one using the button above."
                   />

@@ -1,9 +1,4 @@
-import AssignmentIcon from "@mui/icons-material/Assignment";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
-import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 import {
   AppBar,
   Box,
@@ -20,6 +15,7 @@ import { useTheme } from "@mui/material/styles";
 import { Link as RouterLink } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
+import { ActivityIcon, CalendarIcon, DocumentIcon, ExpenseIcon, TaskIcon } from "../theme/icons";
 import { cardRadius } from "../theme/theme";
 
 // Straight from utils/familyColor.ts's DARK_PALETTE/LIGHT_PALETTE
@@ -60,26 +56,26 @@ type MarketingPalette = ReturnType<typeof useMarketingPalette>;
 function moments(palette: MarketingPalette) {
   return [
     {
-      icon: <AssignmentIcon fontSize="small" />,
+      icon: <TaskIcon fontSize="small" />,
       color: palette.clay,
       quote: "“Who's taking Dad to his 2 o'clock?”",
       body: "Tasks get assigned, not just asked about in a thread nobody scrolls back through. Everyone can see what's open, what's done, and whose turn it is.",
       featured: true,
     },
     {
-      icon: <AttachMoneyIcon fontSize="small" />,
+      icon: <ExpenseIcon fontSize="small" />,
       color: palette.sage,
       quote: "“I covered the copay — did you see my message?”",
       body: "Log an expense once and Caretree splits it, tracks who's settled up, and keeps the receipt attached.",
     },
     {
-      icon: <InsertDriveFileIcon fontSize="small" />,
+      icon: <DocumentIcon fontSize="small" />,
       color: palette.dustyBlue,
       quote: "“Does anyone know where the insurance card is?”",
       body: "Upload it once. Every sibling can find it later, without digging through old texts.",
     },
     {
-      icon: <NotificationsActiveIcon fontSize="small" />,
+      icon: <ActivityIcon fontSize="small" />,
       color: palette.plum,
       quote: "“What happened while I was at work?”",
       body: "A simple feed of what's been done, and by whom, so catching up doesn't mean re-asking the whole family.",
@@ -541,8 +537,8 @@ export function MarketingPage() {
                   Tasks, expenses, and documents live in one shared place instead of three group chats.
                 </Typography>
                 <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-                  <Chip icon={<AssignmentIcon fontSize="small" />} label="Open" size="small" sx={{ bgcolor: clay.bg, color: clay.text }} />
-                  <Chip icon={<CalendarMonthOutlinedIcon fontSize="small" />} label="Oct 24" size="small" sx={{ bgcolor: gold.bg, color: gold.text }} />
+                  <Chip icon={<TaskIcon fontSize="small" />} label="Open" size="small" sx={{ bgcolor: clay.bg, color: clay.text }} />
+                  <Chip icon={<CalendarIcon fontSize="small" />} label="Oct 24" size="small" sx={{ bgcolor: gold.bg, color: gold.text }} />
                 </Stack>
               </Stack>
             </Grid>

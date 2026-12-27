@@ -1,5 +1,4 @@
 import AddIcon from "@mui/icons-material/Add";
-import AssignmentIcon from "@mui/icons-material/Assignment";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -43,6 +42,7 @@ import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
+import { TaskIcon } from "../theme/icons";
 import { tabularNums } from "../theme/theme";
 import { familyColorMap } from "../utils/familyColor";
 import { matchesSearch } from "../utils/search";
@@ -317,7 +317,7 @@ export function TasksPage() {
   if (families.length === 0) {
     return (
       <EmptyState
-        icon={<AssignmentIcon />}
+        icon={<TaskIcon />}
         title="No family yet"
         description="Create or join a family first, then come back here to start tracking tasks."
       />
@@ -504,7 +504,7 @@ export function TasksPage() {
                     />
                   ) : (
                     <EmptyState
-                      icon={<AssignmentIcon />}
+                      icon={<TaskIcon />}
                       title="No tasks yet"
                       description="Tasks assigned to family members will show up here — add one using the form above."
                     />

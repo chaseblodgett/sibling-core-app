@@ -1,7 +1,6 @@
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import MedicalInformationIcon from "@mui/icons-material/MedicalInformation";
-import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import {
   Alert,
   Box,
@@ -35,6 +34,7 @@ import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
+import { FamilyIcon, ParentIcon } from "../theme/icons";
 import { familyColorMap } from "../utils/familyColor";
 import type { Family, Member, Parent } from "../types";
 
@@ -181,7 +181,7 @@ export function ParentsPage() {
   if (families.length === 0) {
     return (
       <EmptyState
-        icon={<PersonAddAlt1Icon />}
+        icon={<FamilyIcon />}
         title="No family yet"
         description="Create or join a family first, then come back here to start tracking parents."
         actionLabel="Go to Family"
@@ -241,7 +241,7 @@ export function ParentsPage() {
             <FamilySection key={family.id} family={family} color={colors.get(family.id)!}>
               {familyParents.length === 0 ? (
                 <EmptyState
-                  icon={<PersonAddAlt1Icon />}
+                  icon={<ParentIcon />}
                   title="No parents yet"
                   description="Add the person this family is coordinating care for, using the form above."
                 />

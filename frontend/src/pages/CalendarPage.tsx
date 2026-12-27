@@ -1,4 +1,3 @@
-import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import TodayIcon from "@mui/icons-material/Today";
@@ -10,6 +9,7 @@ import { ApiError } from "../api/client";
 import { tasksApi } from "../api/tasks";
 import { EmptyState } from "../components/EmptyState";
 import { useFamilies } from "../context/FamilyContext";
+import { CalendarIcon } from "../theme/icons";
 import { tabularNums } from "../theme/theme";
 import { defaultBorderColor, familyColorMap } from "../utils/familyColor";
 import type { Task } from "../types";
@@ -129,7 +129,7 @@ export function CalendarPage() {
   if (families.length === 0) {
     return (
       <EmptyState
-        icon={<CalendarMonthOutlinedIcon />}
+        icon={<CalendarIcon />}
         title="No family yet"
         description="Create or join a family first, then come back here to see tasks laid out by due date."
       />

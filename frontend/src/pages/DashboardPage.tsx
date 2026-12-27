@@ -1,8 +1,6 @@
 import AddIcon from "@mui/icons-material/Add";
 import AssignmentIcon from "@mui/icons-material/Assignment";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DescriptionIcon from "@mui/icons-material/Description";
 import GroupAddIcon from "@mui/icons-material/GroupAdd";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
@@ -39,6 +37,7 @@ import { FamilySection } from "../components/FamilySection";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
+import { DocumentIcon, ExpenseIcon, ParentIcon, TaskIcon } from "../theme/icons";
 import { tabularNums } from "../theme/theme";
 import { familyColorMap } from "../utils/familyColor";
 import type { FamilyColor } from "../utils/familyColor";
@@ -333,7 +332,7 @@ function FamilyDashboardBlock({
         <Grid container spacing={0} sx={{ p: 2 }}>
           <Grid size={{ xs: 6, sm: 3 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-              <AssignmentIcon fontSize="small" sx={{ color: "text.disabled" }} />
+              <TaskIcon fontSize="small" sx={{ color: "text.disabled" }} />
               <Box>
                 <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1 }}>
                   Open tasks
@@ -344,7 +343,7 @@ function FamilyDashboardBlock({
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-              <AttachMoneyIcon fontSize="small" sx={{ color: "text.disabled" }} />
+              <ExpenseIcon fontSize="small" sx={{ color: "text.disabled" }} />
               <Box>
                 <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1 }}>
                   Your balance
@@ -363,7 +362,7 @@ function FamilyDashboardBlock({
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-              <DescriptionIcon fontSize="small" sx={{ color: "text.disabled" }} />
+              <DocumentIcon fontSize="small" sx={{ color: "text.disabled" }} />
               <Box>
                 <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1 }}>
                   Documents
@@ -374,7 +373,7 @@ function FamilyDashboardBlock({
           </Grid>
           <Grid size={{ xs: 6, sm: 3 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-              <PersonAddAlt1Icon fontSize="small" sx={{ color: "text.disabled" }} />
+              <ParentIcon fontSize="small" sx={{ color: "text.disabled" }} />
               <Box>
                 <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1 }}>
                   Parents
