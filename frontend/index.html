@@ -6,11 +6,17 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
-    <!-- Matches theme.ts's background.default so the page doesn't flash
-         white before React/MUI paint. -->
+    <meta name="color-scheme" content="light dark" />
+    <!-- Matches theme.ts's background.default (dark and light) so the
+         page doesn't flash white before React/MUI paint. This only
+         tracks the OS's prefers-color-scheme — it cannot see a stored
+         explicit override in localStorage without a blocking inline
+         script, so a user who picks a mode that disagrees with their OS
+         can see a brief flash on reload. Documented as a known, accepted
+         limitation rather than solved here. -->
     <style>
       html, body { background-color: #181c15; }
+      @media (prefers-color-scheme: light) { html, body { background-color: #f4f0e6; } }
     </style>
     <title>Caretree</title>
     <!-- Inter carries every dense UI surface (body text, buttons, data

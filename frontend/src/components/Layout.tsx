@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { Logo } from "./Logo";
+import { ThemeToggleButton } from "./ThemeToggleButton";
 
 const navItems = [
   { label: "Dashboard", to: "/app" },
@@ -79,10 +80,12 @@ export function Layout() {
                 {item.label}
               </Button>
             ))}
+            <ThemeToggleButton />
             <Button variant="outlined" onClick={handleLogout}>
               Log out
             </Button>
           </Stack>
+          <ThemeToggleButton sx={{ display: { xs: "inline-flex", md: "none" } }} />
           <Button
             variant="outlined"
             size="small"
