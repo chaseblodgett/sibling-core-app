@@ -1,4 +1,5 @@
 import { Alert, Box, Button, Divider, Link, Paper, Stack, TextField, Typography } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { type FormEvent, useState } from "react";
 import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 import type { Location } from "react-router-dom";
@@ -7,7 +8,8 @@ import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { cardRadius, singleShadowTier } from "../theme/theme";
+import { elevationShadow } from "../theme/elevation";
+import { cardRadius } from "../theme/theme";
 
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
@@ -21,6 +23,7 @@ export function LoginPage() {
   const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const theme = useTheme();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -84,7 +87,7 @@ export function LoginPage() {
         <Logo size={32} />
       </Box>
       <Paper
-        sx={{ p: 4, width: "100%", maxWidth: 400, borderRadius: `${cardRadius}px`, boxShadow: singleShadowTier }}
+        sx={{ p: 4, width: "100%", maxWidth: 400, borderRadius: `${cardRadius}px`, boxShadow: elevationShadow(theme.palette.mode, 1) }}
       >
         <Stack spacing={3} component="form" onSubmit={handleSubmit} noValidate>
           <Box>

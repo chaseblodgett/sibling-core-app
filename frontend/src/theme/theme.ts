@@ -40,12 +40,6 @@ export const cardRadius = radius.lg;
 // globally, since it only matters where numbers update in place.
 export const tabularNums = { fontVariantNumeric: "tabular-nums" } as const;
 
-// Deprecated: superseded by Task 3's `elevationShadow`. Kept temporarily
-// (dark-only, matching its one remaining use) because LoginPage/SignupPage
-// still import it until Task 3 migrates them — removing it here would
-// break the build before that migration lands.
-export const singleShadowTier = "rgba(0, 0, 0, 0.45) 0px 4px 14px 0px";
-
 export function buildTheme(mode: "light" | "dark"): Theme {
   const colors: ThemeColors = mode === "dark" ? darkColors : lightColors;
 
@@ -138,7 +132,13 @@ export function buildTheme(mode: "light" | "dark"): Theme {
     components: {
       MuiCssBaseline: {
         styleOverrides: {
-          ":root": { colorScheme: mode },
+          // Also sets `html`'s own background (not just `body`'s, below):
+          // index.html's pre-paint style colors both `html` and `body` off
+          // the OS media query only, and on a page whose content doesn't
+          // fill the viewport (e.g. Login/Signup), an uncovered `html`
+          // would otherwise keep showing the OS-preference color even
+          // after React mounts and the stored mode disagrees with it.
+          ":root": { colorScheme: mode, backgroundColor: colors.surface },
           body: { backgroundColor: colors.surface, color: colors.ink },
           // Visible keyboard-focus ring everywhere, matching the brand
           // accent, instead of relying on each browser's own default.
