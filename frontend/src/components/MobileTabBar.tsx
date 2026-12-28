@@ -1,9 +1,12 @@
 import AddIcon from "@mui/icons-material/Add";
 import MoreHorizOutlinedIcon from "@mui/icons-material/MoreHorizOutlined";
-import { Badge, BottomNavigation, BottomNavigationAction, Fab, Paper, Tooltip } from "@mui/material";
+import { Badge, BottomNavigation, BottomNavigationAction, Fab, Menu, Paper, Tooltip } from "@mui/material";
 import { useState } from "react";
+import type { MouseEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useQuickAdd } from "../context/QuickAddContext";
 import { useOverdueTaskCount } from "../hooks/useOverdueTaskCount";
+import { QuickAddMenu } from "./create/QuickAddMenu";
 import { MoreSheet } from "./MoreSheet";
 import { mobileTabs } from "./nav/navConfig";
 
@@ -17,6 +20,17 @@ export function MobileTabBar() {
   const navigate = useNavigate();
   const overdueCount = useOverdueTaskCount();
   const [moreOpen, setMoreOpen] = useState(false);
+  const { openCreate } = useQuickAdd();
+  const [quickAddAnchor, setQuickAddAnchor] = useState<HTMLElement | null>(null);
+  const quickAddOpen = Boolean(quickAddAnchor);
+
+  function handleQuickAddOpen(event: MouseEvent<HTMLElement>) {
+    setQuickAddAnchor(event.currentTarget);
+  }
+
+  function handleQuickAddClose() {
+    setQuickAddAnchor(null);
+  }
 
   const currentValue = mobileTabs.some((tab) => tab.to === location.pathname) ? location.pathname : MORE_VALUE;
 
@@ -68,15 +82,18 @@ export function MobileTabBar() {
         </BottomNavigation>
       </Paper>
 
-      {/* Reserved for Phase 3b's global quick-add, same inert-placeholder
-          treatment as the sidebar's "+ New" slot (components/Sidebar.tsx) —
-          intentionally disabled rather than faking a working control. */}
-      <Tooltip title="Quick add is coming in a later phase">
+      {/* Global quick-add — same four create dialogs as the sidebar's
+          "+ New" menu (components/Sidebar.tsx), anchored to the FAB
+          instead. No ⌘K hint here: mobile has no keyboard-shortcut
+          audience. */}
+      <Tooltip title="Quick add">
         <span>
           <Fab
-            disabled
-            aria-label="Quick add — coming in a later phase"
+            aria-label="Quick add"
+            aria-haspopup="menu"
+            aria-expanded={quickAddOpen}
             className="no-print"
+            onClick={handleQuickAddOpen}
             sx={{
               display: { xs: "flex", md: "none" },
               position: "fixed",
@@ -89,6 +106,21 @@ export function MobileTabBar() {
           </Fab>
         </span>
       </Tooltip>
+
+      <Menu
+        anchorEl={quickAddAnchor}
+        open={quickAddOpen}
+        onClose={handleQuickAddClose}
+        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+        transformOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <QuickAddMenu
+          onSelect={(kind) => {
+            openCreate(kind, {});
+            handleQuickAddClose();
+          }}
+        />
+      </Menu>
 
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
     </>
