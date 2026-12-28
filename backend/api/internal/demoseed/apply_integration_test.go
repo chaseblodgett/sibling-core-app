@@ -64,15 +64,19 @@ func TestApplyProducesTwoIsolatedDemoFamilies(t *testing.T) {
 	applied1, err := demoseed.Apply(ctx, deps, demoseed.BuildPlan(now1), now1)
 	require.NoError(t, err)
 	require.NotNil(t, applied1)
+	// Registered immediately after this call succeeds, not batched with
+	// applied2's cleanup at the end — if the second Apply call below
+	// fails, require.NoError calls t.FailNow() before reaching any code
+	// after it, so a cleanup registered only after both calls would never
+	// run and this call's rows would leak.
+	t.Cleanup(func() { cleanupDemoFamily(t, deps, applied1) })
 
 	applied2, err := demoseed.Apply(ctx, deps, demoseed.BuildPlan(now2), now2)
 	require.NoError(t, err)
 	require.NotNil(t, applied2)
-
-	t.Cleanup(func() {
-		cleanupDemoFamily(t, deps, applied1)
-		cleanupDemoFamily(t, deps, applied2)
-	})
+	// t.Cleanup runs LIFO, so this (registered after applied1's) still
+	// runs first, before applied1's cleanup and the pool close.
+	t.Cleanup(func() { cleanupDemoFamily(t, deps, applied2) })
 
 	// The two calls must produce two distinct families.
 	require.NotEqual(t, applied1.Family.ID, applied2.Family.ID)

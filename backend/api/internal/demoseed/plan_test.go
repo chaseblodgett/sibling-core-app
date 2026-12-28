@@ -105,6 +105,30 @@ func TestBuildPlanHasOverdueUndoneAndDoneTasks(t *testing.T) {
 	assert.True(t, hasDone, "expected at least one done task")
 }
 
+// TestBuildPlanActivitySpreadsOverFiveDays guards against a future
+// content.go regression that bunches every activity entry into a single
+// narrow window — the demo feed is meant to look like a month of real
+// use, not one day's worth of entries. The real data spans ~14 days.
+func TestBuildPlanActivitySpreadsOverFiveDays(t *testing.T) {
+	plan := demoseed.BuildPlan(fixedNow())
+
+	require.NotEmpty(t, plan.Activity)
+
+	min := plan.Activity[0].CreatedAt
+	max := plan.Activity[0].CreatedAt
+	for _, activity := range plan.Activity {
+		if activity.CreatedAt.Before(min) {
+			min = activity.CreatedAt
+		}
+		if activity.CreatedAt.After(max) {
+			max = activity.CreatedAt
+		}
+	}
+
+	spread := max.Sub(min)
+	assert.Greaterf(t, spread, 5*24*time.Hour, "expected activity to spread over more than 5 days, got %v", spread)
+}
+
 func TestBuildPlanTaskStatusAndRecurrenceRuleAreValid(t *testing.T) {
 	plan := demoseed.BuildPlan(fixedNow())
 
