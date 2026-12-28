@@ -34,16 +34,25 @@ func NewActivityRepository(db *pgxpool.Pool) ActivityRepository {
 }
 
 func (r *postgresActivityRepository) Create(ctx context.Context, entry *models.ActivityEntry) error {
+	record := goqu.Record{
+		"family_id":     entry.FamilyID,
+		"actor_id":      entry.ActorID,
+		"actor_name":    entry.ActorName,
+		"verb":          entry.Verb,
+		"subject_type":  entry.SubjectType,
+		"subject_id":    entry.SubjectID,
+		"subject_label": entry.SubjectLabel,
+	}
+	// An explicit, non-zero CreatedAt (set by seeders backdating activity
+	// entries) is inserted directly; the zero value omits the column
+	// entirely, preserving today's behavior of letting the DB default
+	// populate it — no existing caller sets this field.
+	if !entry.CreatedAt.IsZero() {
+		record["created_at"] = entry.CreatedAt
+	}
+
 	query, args, err := dialect.Insert(activityLogTable).
-		Rows(goqu.Record{
-			"family_id":     entry.FamilyID,
-			"actor_id":      entry.ActorID,
-			"actor_name":    entry.ActorName,
-			"verb":          entry.Verb,
-			"subject_type":  entry.SubjectType,
-			"subject_id":    entry.SubjectID,
-			"subject_label": entry.SubjectLabel,
-		}).
+		Rows(record).
 		Returning("id", "created_at").
 		Prepared(true).
 		ToSQL()

@@ -64,6 +64,14 @@ func (r *postgresExpenseRepository) Create(ctx context.Context, expense *models.
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op once committed
 
+	// incurredAt honors an explicit, non-zero Expense.IncurredAt (so seeders
+	// can backdate expenses); zero value preserves today's now()-at-insert
+	// behavior for every existing caller, none of which sets this field.
+	var incurredAt any = goqu.L("now()")
+	if !expense.IncurredAt.IsZero() {
+		incurredAt = expense.IncurredAt
+	}
+
 	expenseQuery, expenseArgs, err := dialect.Insert(expensesTable).
 		Rows(goqu.Record{
 			"family_id":    expense.FamilyID,
@@ -73,7 +81,7 @@ func (r *postgresExpenseRepository) Create(ctx context.Context, expense *models.
 			"currency":     expense.Currency,
 			"category":     expense.Category,
 			"parent_id":    expense.ParentID,
-			"incurred_at":  goqu.L("now()"),
+			"incurred_at":  incurredAt,
 		}).
 		Returning("id", "incurred_at", "created_at", "updated_at").
 		Prepared(true).
