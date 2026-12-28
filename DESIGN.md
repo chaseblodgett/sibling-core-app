@@ -457,6 +457,11 @@ against a dark background.
 | 2 (floated) | `inset 0 1px 0 0 rgba(255,255,255,0.06), rgba(0,0,0,0.5) 0px 20px 44px -12px` | `inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px` | Marketing hero's product preview |
 | Glass | `backdropFilter: blur(16px) saturate(140%)`, `rgba(24,28,21,0.72)` bg, `rgba(255,255,255,0.08)` border | same blur/saturate, `rgba(255,255,255,0.72)` bg, `rgba(0,0,0,0.06)` border | Overlays, command palette |
 
+As of Phase 3b, `CommandPalette.tsx` and `ShortcutsSheet.tsx` are Glass's
+first real consumers (`glassSurfaceSx(mode)`) rather than only a
+`/styleguide` demo — see "Command palette" and "Keyboard shortcuts"
+under "App UX Patterns" below.
+
 **Interactive cards** (`theme/elevation.ts`'s `interactiveCardSx(mode)`):
 hover lifts the card 1px and brings in the tier-1 shadow, timed off
 `{motion.duration-base}`; press settles back flat, timed off
@@ -904,12 +909,12 @@ tab-title effect below still reads).
 **Desktop (`md` and up)** — `components/Sidebar.tsx`, a permanent left
 `Drawer`. Logo at top (`variant="full"` expanded, `variant="mark"`
 collapsed, linking to `/app`), a collapse toggle (chevron `IconButton`,
-`aria-label` + `Tooltip`), a disabled "+ New" button reserved for Phase
-3b's quick-add (intentionally inert — a wrapped `<span>` + `Tooltip`
-over a `disabled` native `<button>`, the same disabled-icon-button
-pattern documented under "Icon-button tooltips" below; a disabled
-control correctly drops out of the Tab order), then the nav grouped
-into 3 sections — "Overview" (Dashboard, Calendar), "Care" (Parents,
+`aria-label` + `Tooltip`), then two button rows: **Search** (opens the
+global command palette — see "Command palette" below — with a `⌘K`
+`Chip` hint shown when expanded) and **"+ New"** (opens a `Menu` with
+Task/Expense/Document/Parent, each calling `openCreate` — see "Quick
+add" below); both collapse to a centered icon-only button on the icon
+rail. Then the nav grouped into 3 sections — "Overview" (Dashboard, Calendar), "Care" (Parents,
 Tasks, Expenses, Documents), "Family" (Family, Settings) — and
 `components/SidebarUserMenu.tsx` pinned to the bottom. Collapsed to a
 72px icon rail (from 240px expanded), state persisted to `localStorage`
@@ -958,6 +963,113 @@ move onto it once that lands.
 keyed on `location.pathname`, matched against `navConfig.ts`'s
 `allNavItems` (previously a private array local to `Layout.tsx`), sets
 `document.title` to `"<Page> · Caretree"`.
+
+### Quick add (`context/QuickAddContext.tsx`, `components/create/`)
+
+`QuickAddContext` is state-only — `active: { kind, options } | null`
+plus `openCreate(kind, options?)` / `closeCreate()` — and renders no
+dialog UI itself. `components/create/CreateDialogs.tsx` is the single
+mount point for all four create dialogs (Task/Expense/Document/Parent),
+rendered once from `Layout.tsx` alongside `CommandPalette` and
+`ShortcutsSheet`: it reads `active` and renders only the matching
+dialog, each wired to `hooks/useFamilyRoster.ts`'s cross-family
+parent/member roster and an `onCreated` that calls
+`emitResourceCreated(kind)` then `closeCreate()`.
+
+Every trigger — a page's own "+ Add X" button, the Sidebar's "+ New"
+menu and `MobileTabBar`'s FAB menu (both via `components/create/QuickAddMenu.tsx`),
+the command palette's four create actions, and the `n` shortcut — calls
+`openCreate(kind, {})`, deliberately omitting `familyId`. This is
+deliberate, not a missed feature: no page in the app is actually scoped
+to a single family (every resource page shows all the user's families
+side by side in `FamilySection` blocks), so "default to the family
+whose page they're on" has no real referent. Every trigger therefore
+omits `familyId`; the dialog falls back to `writableFamilies[0]` or
+shows a picker if there's more than one — identical to each page's own
+pre-dialog logic.
+
+`context/resourceEvents.ts` is the refresh mechanism: a module-level
+`EventTarget` (`emitResourceCreated` / `useOnResourceCreated`), not a
+React context, since publishers (`CreateDialogs`, wherever it's
+mounted) and subscribers (a page's own `load()`, the sidebar's overdue
+badge) share no ancestor/descendant relationship. It lets any mounted
+page or widget react to "a resource was just created somewhere" without
+a full reload — including a resource created from a page other than
+its own.
+
+### Command palette (`components/command-palette/`)
+
+Three result groups — Pages (every `navConfig.ts` destination), Actions
+(the four creates, "Settle up," "Invite sibling," "Toggle theme," from
+`paletteData.ts`), Recent (see below, from `useRecentItems.ts`) —
+always rendered Pages → Actions → Recent, a fixed order that never
+interleaves regardless of match score; a high-scoring Recent row still
+renders below a weak Page match. Keyboard navigation ignores the
+grouping: it runs over one flattened list of every visible row.
+
+Matching (`utils/search.ts`'s `fuzzyScore`): a contiguous substring hit
+scores highest (`1000 - matchIndex`, clamped), so an earlier match wins.
+Failing that, it falls back to an in-order subsequence match (e.g. "nd"
+finds "New document"), rewarding runs of consecutive characters over
+scattered ones. A true non-match returns `null`, not a low score, so
+the row is dropped from the group entirely rather than ranked last.
+
+Keyboard model: `ArrowUp`/`ArrowDown` move one flattened index across
+all visible groups and wrap at both ends (arrowing off the last Page
+lands on the first Action); `Enter` activates the highlighted row;
+`Escape` closes the palette and restores focus to whatever had it when
+the palette opened (captured via `document.activeElement` on open).
+
+"Settle up" and "Invite sibling" are navigate actions (to `/expenses`
+and `/family` respectively), not inline actions, because there's no
+dedicated settle-up flow or standalone invite form to launch directly —
+both already live embedded in their resource pages.
+
+The Recent group filters activity entries to a deliberately narrow verb
+set — `task.created`, `document.uploaded`, `parent.created` only —
+explicitly excluding `expense.created` and `task.completed`, since
+"recent" here means recently *added*, not recently *touched*.
+
+### Keyboard shortcuts (`hooks/useGlobalShortcuts.ts`, `components/ShortcutsSheet.tsx`)
+
+One `window` keydown listener, installed by `useGlobalShortcuts` and
+called once from `Layout.tsx`. `g` then a second letter within 600ms navigates (pressing `g` again restarts the
+window, so `g g d` still works; any other key clears it immediately);
+`n` opens the new-task dialog; `/` and `⌘K`/`Ctrl+K` toggle the command
+palette; `?` opens `ShortcutsSheet`, the static reference for this
+table:
+
+| Destination / action | Shortcut |
+|---|---|
+| Dashboard | `G` then `D` |
+| Calendar | `G` then `C` |
+| Parents | `G` then `P` |
+| Tasks | `G` then `T` |
+| Expenses | `G` then `E` |
+| Documents | `G` then `O` |
+| Family | `G` then `F` |
+| New task | `N` |
+| Open command palette | `/` or `⌘K` |
+| Show this sheet | `?` |
+
+Settings has no `g`-chord — 7 letters for 7 of the 8 nav destinations —
+and Documents uses `O` rather than `D` since `D` is already Dashboard.
+
+Shortcuts never fire while focus is inside an `<input>`/`<textarea>`/
+`<select>`, a `contentEditable` element, or inside any open dialog/menu/
+listbox/combobox (`element.closest('[role="dialog"], [role="menu"],
+[role="listbox"], [role="combobox"]')`) — so typing a literal `g`, `n`,
+`?`, or `/` into any text field, including inside a create dialog, the
+palette's own search box, or this sheet, never triggers a shortcut. The
+one deliberate exception: `⌘K`/`Ctrl+K` is checked first, unconditionally,
+before that suppression check, because it's a modifier-chorded combo
+that can't collide with normal typing — it needs to toggle the palette
+even while focus is inside the palette's own search field.
+`ShortcutsSheet` relies on the suppression check in the other direction
+too: it `autoFocus`es its close button on open so `document.activeElement`
+sits inside its own `role="dialog"` element, which is what makes the
+`.closest()` check above match and suppress `g`/`n`/`?` while the sheet
+is open.
 
 ### Getting-started checklist (Dashboard)
 
