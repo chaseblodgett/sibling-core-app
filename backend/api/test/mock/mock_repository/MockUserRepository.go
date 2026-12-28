@@ -2,6 +2,7 @@ package mockrepository
 
 import (
 	"context"
+	"time"
 
 	"sibling-core/api/internal/models"
 )
@@ -13,6 +14,8 @@ type MockUserRepository struct {
 	FindByEmailFunc       func(ctx context.Context, email string) (*models.User, error)
 	FindByIDFunc          func(ctx context.Context, id string) (*models.User, error)
 	LinkGoogleAccountFunc func(ctx context.Context, userID, googleSub string) error
+	DeleteFunc            func(ctx context.Context, id string) error
+	ListExpiredDemoFunc   func(ctx context.Context, before time.Time) ([]*models.User, error)
 }
 
 func (m *MockUserRepository) Create(ctx context.Context, user *models.User) error {
@@ -41,4 +44,18 @@ func (m *MockUserRepository) LinkGoogleAccount(ctx context.Context, userID, goog
 		return nil
 	}
 	return m.LinkGoogleAccountFunc(ctx, userID, googleSub)
+}
+
+func (m *MockUserRepository) Delete(ctx context.Context, id string) error {
+	if m.DeleteFunc == nil {
+		return nil
+	}
+	return m.DeleteFunc(ctx, id)
+}
+
+func (m *MockUserRepository) ListExpiredDemo(ctx context.Context, before time.Time) ([]*models.User, error) {
+	if m.ListExpiredDemoFunc == nil {
+		return nil, nil
+	}
+	return m.ListExpiredDemoFunc(ctx, before)
 }

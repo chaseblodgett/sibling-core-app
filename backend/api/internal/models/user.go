@@ -17,6 +17,11 @@ type User struct {
 	LastName     string    `json:"last_name" db:"last_name"`
 	GoogleSub    *string   `json:"-" db:"google_sub"`
 	CreatedAt    time.Time `json:"created_at" db:"created_at"`
+	// IsDemo marks an account created for a time-limited demo. DemoExpiresAt
+	// is nil for a non-demo account and set to when the demo period ends
+	// for a demo one.
+	IsDemo        bool       `json:"is_demo" db:"is_demo"`
+	DemoExpiresAt *time.Time `json:"demo_expires_at" db:"demo_expires_at"`
 }
 
 // FullName joins FirstName and LastName into one display string — for the

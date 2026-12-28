@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/doug-martin/goqu/v9"
 	"github.com/jackc/pgx/v5"
@@ -27,6 +28,10 @@ type UserRepository interface {
 	// LinkGoogleAccount sets google_sub on an existing user, letting them
 	// sign in with Google going forward in addition to any password.
 	LinkGoogleAccount(ctx context.Context, userID, googleSub string) error
+	Delete(ctx context.Context, id string) error
+	// ListExpiredDemo returns every demo account whose demo_expires_at is at
+	// or before the given time — the candidate set a cleanup job deletes.
+	ListExpiredDemo(ctx context.Context, before time.Time) ([]*models.User, error)
 }
 
 // postgresUserRepository is the Postgres-backed implementation of UserRepository.
@@ -42,11 +47,13 @@ func NewUserRepository(db *pgxpool.Pool) UserRepository {
 func (r *postgresUserRepository) Create(ctx context.Context, user *models.User) error {
 	query, args, err := dialect.Insert(usersTable).
 		Rows(goqu.Record{
-			"email":         user.Email,
-			"password_hash": user.PasswordHash,
-			"first_name":    user.FirstName,
-			"last_name":     user.LastName,
-			"google_sub":    user.GoogleSub,
+			"email":           user.Email,
+			"password_hash":   user.PasswordHash,
+			"first_name":      user.FirstName,
+			"last_name":       user.LastName,
+			"google_sub":      user.GoogleSub,
+			"is_demo":         user.IsDemo,
+			"demo_expires_at": user.DemoExpiresAt,
 		}).
 		Returning("id", "created_at").
 		Prepared(true).
@@ -102,17 +109,61 @@ func (r *postgresUserRepository) LinkGoogleAccount(ctx context.Context, userID, 
 	return nil
 }
 
+func (r *postgresUserRepository) Delete(ctx context.Context, id string) error {
+	query, args, err := dialect.Delete(usersTable).Where(goqu.Ex{"id": id}).Prepared(true).ToSQL()
+	if err != nil {
+		return err
+	}
+	tag, err := r.db.Exec(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
+func (r *postgresUserRepository) ListExpiredDemo(ctx context.Context, before time.Time) ([]*models.User, error) {
+	query, args, err := userSelectDataset().
+		Where(goqu.Ex{"is_demo": true}, goqu.C("demo_expires_at").Lte(before)).
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return nil, err
+	}
+	return queryUsers(ctx, r.db, query, args...)
+}
+
 func userSelectDataset() *goqu.SelectDataset {
-	return dialect.From(usersTable).Select("id", "email", "password_hash", "first_name", "last_name", "google_sub", "created_at")
+	return dialect.From(usersTable).Select("id", "email", "password_hash", "first_name", "last_name", "google_sub", "created_at", "is_demo", "demo_expires_at")
 }
 
 func scanUser(row pgx.Row) (*models.User, error) {
 	var u models.User
-	if err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FirstName, &u.LastName, &u.GoogleSub, &u.CreatedAt); err != nil {
+	if err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FirstName, &u.LastName, &u.GoogleSub, &u.CreatedAt, &u.IsDemo, &u.DemoExpiresAt); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrUserNotFound
 		}
 		return nil, err
 	}
 	return &u, nil
+}
+
+func queryUsers(ctx context.Context, db *pgxpool.Pool, query string, args ...any) ([]*models.User, error) {
+	rows, err := db.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	users := make([]*models.User, 0)
+	for rows.Next() {
+		var u models.User
+		if err := rows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FirstName, &u.LastName, &u.GoogleSub, &u.CreatedAt, &u.IsDemo, &u.DemoExpiresAt); err != nil {
+			return nil, err
+		}
+		users = append(users, &u)
+	}
+	return users, rows.Err()
 }
