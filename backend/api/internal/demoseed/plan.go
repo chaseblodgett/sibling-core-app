@@ -90,7 +90,20 @@ type DocumentPlan struct {
 type ActivityPlan struct {
 	ActorSiblingIndex int
 	// Verb, SubjectType, and SubjectLabel match models.ActivityEntry's
-	// fields of the same name.
+	// fields of the same name. Verb is a free-text column in the backend,
+	// but the frontend's ActivityFeed only recognizes a closed set of
+	// dotted strings (frontend/src/types/index.ts's ActivityVerb type) —
+	// anything else renders as the literal fallback "did something". The
+	// only values real production code ever writes (and the only ones
+	// that should appear here) are:
+	//   "task.created"     (task_service.go's Create)
+	//   "task.completed"   (task_service.go's Update, on completion)
+	//   "expense.created"  (expense_service.go's Create)
+	//   "document.uploaded" (document_service.go's Upload)
+	//   "parent.created"   (parent_service.go's Create)
+	//   "member.joined"    (family_service.go's join flow)
+	// SubjectType should match the verb's prefix ("task"/"expense"/
+	// "document"/"parent"/"member").
 	Verb         string
 	SubjectType  string
 	SubjectLabel string
