@@ -1,4 +1,3 @@
-import AddIcon from "@mui/icons-material/Add";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlineOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -26,7 +25,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { exportApi } from "../api/export";
@@ -41,6 +40,8 @@ import { SkeletonTaskRow } from "../components/SkeletonTaskRow";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
+import { useQuickAdd } from "../context/QuickAddContext";
+import { useOnResourceCreated } from "../context/resourceEvents";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
 import { TaskIcon } from "../theme/icons";
@@ -98,6 +99,7 @@ export function TasksPage() {
   const notify = useNotify();
   const { state: confirmState, confirm, close: closeConfirm, handleConfirm } = useConfirm();
   const { editing: editingTask, openEdit: openEditTask, close: closeEditTask } = useEditDialog<Task>();
+  const { openCreate } = useQuickAdd();
   const [searchParams, setSearchParams] = useSearchParams();
   const parentFilter = searchParams.get("parent_id") ?? "";
 
@@ -111,15 +113,6 @@ export function TasksPage() {
   // with the URL afterward, so clearing the search box doesn't fight the
   // param on every render.
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "");
-
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [createFamilyId, setCreateFamilyId] = useState("");
-  const [parentId, setParentId] = useState("");
-  const [assigneeId, setAssigneeId] = useState("");
-  const [dueDate, setDueDate] = useState("");
-  const [recurrenceRule, setRecurrenceRule] = useState<RecurrenceRule>("none");
-  const [submitting, setSubmitting] = useState(false);
 
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
@@ -172,51 +165,15 @@ export function TasksPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familiesLoading, families, parentFilter]);
 
+  // Refreshes the list when a task is created from anywhere — not just
+  // this page's own "+ Add task" button, but also a future global
+  // quick-add/command palette trigger.
+  useOnResourceCreated("task", () => load(families, parentFilter));
+
   function isViewerOf(familyId: string) {
     return members.some((m) => m.user_id === user?.id && m.family_id === familyId && m.role === "viewer");
   }
   const writableFamilies = families.filter((f) => !isViewerOf(f.id));
-
-  useEffect(() => {
-    setCreateFamilyId((prev) => prev || writableFamilies[0]?.id || "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [families, members]);
-
-  const createFamilyParents = parents.filter((p) => p.family_id === createFamilyId);
-  const createFamilyMembers = members.filter((m) => m.family_id === createFamilyId);
-
-  async function handleCreate(e: FormEvent) {
-    e.preventDefault();
-    if (!createFamilyId) return;
-    if (recurrenceRule !== "none" && !dueDate) {
-      setError("Repeating tasks need a due date — that's what the next occurrence is scheduled from.");
-      return;
-    }
-    setError(null);
-    setSubmitting(true);
-    try {
-      await tasksApi.create(createFamilyId, {
-        title,
-        description,
-        parent_id: parentId || undefined,
-        assignee_id: assigneeId || undefined,
-        due_date: dueDate ? `${dueDate}T00:00:00Z` : undefined,
-        recurrence_rule: recurrenceRule !== "none" ? recurrenceRule : undefined,
-      });
-      setTitle("");
-      setDescription("");
-      setParentId("");
-      setAssigneeId("");
-      setDueDate("");
-      setRecurrenceRule("none");
-      notify("Task created.");
-      await load(families, parentFilter);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Couldn't create that task.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   async function handleStatusChange(task: Task, status: TaskStatus) {
     setError(null);
@@ -375,99 +332,11 @@ export function TasksPage() {
 
       <Stack spacing={2}>
         {writableFamilies.length > 0 && (
-        <Paper sx={{ p: 3 }}>
-          <Stack spacing={2} component="form" onSubmit={handleCreate}>
-            <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap" }}>
-              <TextField
-                label="Title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-                size="small"
-                sx={{ flex: 1, minWidth: 200 }}
-              />
-              <TextField
-                label="Description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                size="small"
-                sx={{ flex: 1, minWidth: 200 }}
-              />
-            </Stack>
-            <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap", alignItems: "center" }}>
-              {writableFamilies.length > 1 && (
-                <Select
-                  size="small"
-                  value={createFamilyId}
-                  onChange={(e) => {
-                    setCreateFamilyId(e.target.value);
-                    setParentId("");
-                    setAssigneeId("");
-                  }}
-                  sx={{ minWidth: 180 }}
-                >
-                  {writableFamilies.map((f) => (
-                    <MenuItem key={f.id} value={f.id}>
-                      {f.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              )}
-              <Select
-                size="small"
-                value={parentId}
-                onChange={(e) => setParentId(e.target.value)}
-                displayEmpty
-                sx={{ minWidth: 180 }}
-              >
-                <MenuItem value="">No parent (general)</MenuItem>
-                {createFamilyParents.map((p) => (
-                  <MenuItem key={p.id} value={p.id}>
-                    {p.name}
-                  </MenuItem>
-                ))}
-              </Select>
-              <Select
-                size="small"
-                value={assigneeId}
-                onChange={(e) => setAssigneeId(e.target.value)}
-                displayEmpty
-                sx={{ minWidth: 180 }}
-              >
-                <MenuItem value="">Unassigned</MenuItem>
-                {createFamilyMembers.map((m) => (
-                  <MenuItem key={m.id} value={m.id}>
-                    {m.full_name || m.email}
-                  </MenuItem>
-                ))}
-              </Select>
-              <TextField
-                label="Due date"
-                type="date"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                size="small"
-                sx={{ minWidth: 160 }}
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
-              <Select
-                size="small"
-                value={recurrenceRule}
-                onChange={(e) => setRecurrenceRule(e.target.value as RecurrenceRule)}
-                sx={{ minWidth: 180 }}
-              >
-                {(Object.keys(RECURRENCE_LABEL) as RecurrenceRule[]).map((rule) => (
-                  <MenuItem key={rule} value={rule}>
-                    {RECURRENCE_LABEL[rule]}
-                  </MenuItem>
-                ))}
-              </Select>
-              <Button type="submit" variant="contained" startIcon={<AddIcon />} disabled={submitting}>
-                New task
-              </Button>
-            </Stack>
-          </Stack>
-        </Paper>
+          <Box>
+            <Button variant="contained" onClick={() => openCreate("task", {})}>
+              + Add task
+            </Button>
+          </Box>
         )}
 
         {families
@@ -517,7 +386,7 @@ export function TasksPage() {
                     <EmptyState
                       icon={<TaskIcon />}
                       title="No tasks yet"
-                      description="Tasks assigned to family members will show up here — add one using the form above."
+                      description="Tasks assigned to family members will show up here — add one using the button above."
                     />
                   )
                 ) : (
