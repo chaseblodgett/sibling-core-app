@@ -357,11 +357,13 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                               {row.dotColor && (
                                 <Box
                                   sx={{
-                                    width: 8,
-                                    height: 8,
+                                    width: 10,
+                                    height: 10,
                                     borderRadius: "50%",
                                     flexShrink: 0,
                                     bgcolor: row.dotColor,
+                                    border: "1px solid",
+                                    borderColor: "divider",
                                   }}
                                 />
                               )}

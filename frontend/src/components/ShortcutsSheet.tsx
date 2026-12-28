@@ -5,6 +5,7 @@ import { useThemeMode } from "../context/ThemeModeContext";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { elevationShadow, glassSurfaceSx } from "../theme/elevation";
 import { scaleIn, withReducedMotion } from "../theme/motion";
+import { KeyChip } from "./KeyChip";
 
 interface ShortcutsSheetProps {
   open: boolean;
@@ -39,33 +40,6 @@ const actionRows: ShortcutRow[] = [
   { label: "Open command palette", combos: [["/"], ["⌘K"]] },
   { label: "Show this sheet", combos: [["?"]] },
 ];
-
-function KeyChip({ children }: { children: string }) {
-  return (
-    <Box
-      component="kbd"
-      sx={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        minWidth: 24,
-        height: 24,
-        px: 0.75,
-        borderRadius: 1,
-        border: "1px solid",
-        borderColor: "divider",
-        bgcolor: "action.selected",
-        color: "text.secondary",
-        fontFamily: "inherit",
-        fontSize: 12,
-        fontWeight: 600,
-        lineHeight: "22px",
-      }}
-    >
-      {children}
-    </Box>
-  );
-}
 
 /** One combo's key sequence, e.g. "G" "then" "D", or a bare "⌘K". */
 function ComboSteps({ steps }: { steps: string[] }) {

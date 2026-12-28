@@ -2,7 +2,7 @@ import AddIcon from "@mui/icons-material/Add";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
-import { Badge, Box, Chip, Divider, Drawer, IconButton, List, ListItemButton, Menu, Stack, Tooltip, Typography } from "@mui/material";
+import { Badge, Box, Divider, Drawer, IconButton, List, ListItemButton, Menu, Stack, Tooltip, Typography } from "@mui/material";
 import { useState } from "react";
 import type { MouseEvent } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
@@ -10,6 +10,7 @@ import { useQuickAdd } from "../context/QuickAddContext";
 import { useOverdueTaskCount } from "../hooks/useOverdueTaskCount";
 import { useSidebarCollapsed } from "../hooks/useSidebarCollapsed";
 import { QuickAddMenu } from "./create/QuickAddMenu";
+import { KeyChip } from "./KeyChip";
 import { Logo } from "./Logo";
 import { SidebarUserMenu } from "./SidebarUserMenu";
 import { navSections } from "./nav/navConfig";
@@ -97,8 +98,11 @@ export function Sidebar({ onOpenPalette }: SidebarProps = {}) {
 
       <Box sx={{ px: collapsed ? 1 : 2, pb: 1 }}>
         {/* Search / command palette row — the mouse-driven way into the
-            same palette the ⌘K shortcut opens. */}
-        <Tooltip title="Search">
+            same palette the ⌘K shortcut opens. Tooltip only shown when
+            collapsed (icon-only) — expanded, the row already has its own
+            visible "Search" label, so a hover tooltip repeating it is
+            redundant noise rather than a hint. */}
+        <Tooltip title={collapsed ? "Search" : ""}>
           <span>
             <Box
               component="button"
@@ -130,18 +134,15 @@ export function Sidebar({ onOpenPalette }: SidebarProps = {}) {
                   <Typography variant="body2" sx={{ flexGrow: 1, textAlign: "left" }}>
                     Search
                   </Typography>
-                  <Chip
-                    label="⌘K"
-                    size="small"
-                    sx={{ height: 20, fontSize: 11, bgcolor: "action.selected", color: "text.secondary" }}
-                  />
+                  <KeyChip size="small">⌘K</KeyChip>
                 </>
               )}
             </Box>
           </span>
         </Tooltip>
 
-        <Tooltip title="Quick add">
+        {/* Same reasoning as the Search row above: only needed when collapsed. */}
+        <Tooltip title={collapsed ? "Quick add" : ""}>
           <span>
             <Box
               component="button"
