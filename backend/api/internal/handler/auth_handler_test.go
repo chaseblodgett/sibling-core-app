@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
@@ -28,10 +29,13 @@ func newTestContext(method, target, body string) (*echo.Context, *httptest.Respo
 }
 
 func TestAuthHandlerSignUpSuccess(t *testing.T) {
+	// Use a demo user to verify the IsDemo and DemoExpiresAt fields actually
+	// round-trip through the response JSON (with non-zero values, not just zero defaults).
+	demoExpiry := time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)
 	authSvc := &mockservice.MockAuthService{
 		SignUpFunc: func(ctx context.Context, input models.SignUpInput) (*models.AuthResponse, error) {
 			assert.Equal(t, models.SignUpInput{Email: "jane@example.com", Password: "supersecret123", FirstName: "Jane", LastName: "Doe"}, input)
-			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe", IsDemo: false, DemoExpiresAt: nil}}, nil
+			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe", IsDemo: true, DemoExpiresAt: &demoExpiry}}, nil
 		},
 	}
 	h := handler.NewAuthHandler(authSvc)
@@ -47,8 +51,9 @@ func TestAuthHandlerSignUpSuccess(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	assert.Equal(t, "tok", body.Token)
 	assert.Equal(t, "jane@example.com", body.User.Email)
-	assert.Equal(t, false, body.User.IsDemo)
-	assert.Nil(t, body.User.DemoExpiresAt)
+	assert.Equal(t, true, body.User.IsDemo)
+	assert.NotNil(t, body.User.DemoExpiresAt)
+	assert.Equal(t, demoExpiry, *body.User.DemoExpiresAt)
 }
 
 func TestAuthHandlerSignUpBadJSON(t *testing.T) {
