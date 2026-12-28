@@ -28,6 +28,10 @@ type UserRepository interface {
 	// LinkGoogleAccount sets google_sub on an existing user, letting them
 	// sign in with Google going forward in addition to any password.
 	LinkGoogleAccount(ctx context.Context, userID, googleSub string) error
+	// ConvertFromDemo turns a demo account into a permanent one: sets real
+	// credentials, clears is_demo, and clears demo_expires_at. Returns
+	// ErrUserNotFound if id doesn't match any row.
+	ConvertFromDemo(ctx context.Context, id, email, passwordHash, firstName, lastName string) error
 	Delete(ctx context.Context, id string) error
 	// ListExpiredDemo returns every demo account whose demo_expires_at is at
 	// or before the given time — the candidate set a cleanup job deletes.
@@ -93,6 +97,33 @@ func (r *postgresUserRepository) LinkGoogleAccount(ctx context.Context, userID, 
 	query, args, err := dialect.Update(usersTable).
 		Set(goqu.Record{"google_sub": googleSub}).
 		Where(goqu.Ex{"id": userID}).
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return err
+	}
+
+	tag, err := r.db.Exec(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
+func (r *postgresUserRepository) ConvertFromDemo(ctx context.Context, id, email, passwordHash, firstName, lastName string) error {
+	query, args, err := dialect.Update(usersTable).
+		Set(goqu.Record{
+			"email":           email,
+			"password_hash":   passwordHash,
+			"first_name":      firstName,
+			"last_name":       lastName,
+			"is_demo":         false,
+			"demo_expires_at": nil,
+		}).
+		Where(goqu.Ex{"id": id}).
 		Prepared(true).
 		ToSQL()
 	if err != nil {

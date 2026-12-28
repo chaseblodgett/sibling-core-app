@@ -2,21 +2,16 @@ package service
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"log"
 	"strings"
 
+	"sibling-core/api/internal/invitecode"
 	"sibling-core/api/internal/mailer"
 	"sibling-core/api/internal/models"
 	"sibling-core/api/internal/repository"
 )
-
-// inviteCodeAlphabet excludes visually ambiguous characters (0/O, 1/I) since
-// invite codes are meant to be read and typed by hand.
-const inviteCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-const inviteCodeLength = 8
 
 // maxInviteCodeAttempts bounds retries if a generated code collides with an
 // existing one; at 8 random characters from a 33-char alphabet collisions
@@ -81,7 +76,7 @@ func (s *familyService) CreateFamily(ctx context.Context, input models.CreateFam
 
 	var family *models.Family
 	for attempt := 0; attempt < maxInviteCodeAttempts; attempt++ {
-		code, err := GenerateInviteCode()
+		code, err := invitecode.Generate()
 		if err != nil {
 			return nil, err
 		}
@@ -322,21 +317,4 @@ func (s *familyService) RequireMembership(ctx context.Context, userID, familyID 
 		return nil, err
 	}
 	return member, nil
-}
-
-// GenerateInviteCode returns a random 8-character invite code drawn from
-// inviteCodeAlphabet. It is exported so demoseed.Apply can generate real,
-// collision-checked invite codes for the demo family without duplicating
-// this logic or going through FamilyService.CreateFamily (which pulls in
-// side effects seeding doesn't want).
-func GenerateInviteCode() (string, error) {
-	buf := make([]byte, inviteCodeLength)
-	if _, err := rand.Read(buf); err != nil {
-		return "", err
-	}
-	code := make([]byte, inviteCodeLength)
-	for i, b := range buf {
-		code[i] = inviteCodeAlphabet[int(b)%len(inviteCodeAlphabet)]
-	}
-	return string(code), nil
 }

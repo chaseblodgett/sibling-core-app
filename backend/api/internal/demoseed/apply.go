@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
+	"sibling-core/api/internal/invitecode"
 	"sibling-core/api/internal/models"
 	"sibling-core/api/internal/repository"
-	"sibling-core/api/internal/service"
 	"sibling-core/api/internal/storage"
 )
 
@@ -27,7 +27,7 @@ const demoDuration = 24 * time.Hour
 // pathological bad luck. Kept as its own small constant here rather than
 // exported from service, since the retry *loop* is intentionally
 // duplicated in Apply (see the package comment in plan.go) — only the
-// generator itself, service.GenerateInviteCode, is shared.
+// generator itself, invitecode.Generate, is shared.
 const maxInviteCodeAttempts = 5
 
 // Deps holds every repository and the storage backend demoseed.Apply
@@ -148,11 +148,11 @@ func applyUsers(ctx context.Context, deps Deps, plan Plan, now time.Time) ([3]*m
 // applyFamily creates the demo family, owned by siblingDaniel's user,
 // retrying invite-code generation on collision — same loop shape as
 // FamilyService.CreateFamily, built around the shared
-// service.GenerateInviteCode so the generator itself isn't duplicated.
+// invitecode.Generate so the generator itself isn't duplicated.
 func applyFamily(ctx context.Context, deps Deps, plan Plan, users [3]*models.User) (*models.Family, error) {
 	var family *models.Family
 	for attempt := 0; attempt < maxInviteCodeAttempts; attempt++ {
-		code, err := service.GenerateInviteCode()
+		code, err := invitecode.Generate()
 		if err != nil {
 			return nil, fmt.Errorf("demoseed: generating invite code: %w", err)
 		}

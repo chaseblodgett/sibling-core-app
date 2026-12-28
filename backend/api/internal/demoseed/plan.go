@@ -27,7 +27,7 @@
 // historical timestamps (CreatedAt/IncurredAt in the past) that the
 // services' create paths don't expose. The one piece of service logic
 // seeding does still need — invite code generation — is reused via the
-// exported service.GenerateInviteCode, not duplicated; see apply.go.
+// exported invitecode.Generate, not duplicated; see apply.go.
 package demoseed
 
 import "time"
