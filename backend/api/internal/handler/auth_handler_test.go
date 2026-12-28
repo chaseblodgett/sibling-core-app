@@ -31,7 +31,7 @@ func TestAuthHandlerSignUpSuccess(t *testing.T) {
 	authSvc := &mockservice.MockAuthService{
 		SignUpFunc: func(ctx context.Context, input models.SignUpInput) (*models.AuthResponse, error) {
 			assert.Equal(t, models.SignUpInput{Email: "jane@example.com", Password: "supersecret123", FirstName: "Jane", LastName: "Doe"}, input)
-			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe"}}, nil
+			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe", IsDemo: false, DemoExpiresAt: nil}}, nil
 		},
 	}
 	h := handler.NewAuthHandler(authSvc)
@@ -47,6 +47,8 @@ func TestAuthHandlerSignUpSuccess(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	assert.Equal(t, "tok", body.Token)
 	assert.Equal(t, "jane@example.com", body.User.Email)
+	assert.Equal(t, false, body.User.IsDemo)
+	assert.Nil(t, body.User.DemoExpiresAt)
 }
 
 func TestAuthHandlerSignUpBadJSON(t *testing.T) {
@@ -64,6 +66,30 @@ func TestAuthHandlerSignUpBadJSON(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusBadRequest, rec.Code)
+}
+
+func TestAuthHandlerLoginSuccess(t *testing.T) {
+	authSvc := &mockservice.MockAuthService{
+		LoginFunc: func(ctx context.Context, input models.LoginInput) (*models.AuthResponse, error) {
+			assert.Equal(t, models.LoginInput{Email: "jane@example.com", Password: "supersecret123"}, input)
+			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe", IsDemo: false, DemoExpiresAt: nil}}, nil
+		},
+	}
+	h := handler.NewAuthHandler(authSvc)
+
+	c, rec := newTestContext(http.MethodPost, "/auth/login", `{"email":"jane@example.com","password":"supersecret123"}`)
+
+	err := h.Login(c)
+
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, rec.Code)
+
+	var body models.AuthResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	assert.Equal(t, "tok", body.Token)
+	assert.Equal(t, "jane@example.com", body.User.Email)
+	assert.Equal(t, false, body.User.IsDemo)
+	assert.Nil(t, body.User.DemoExpiresAt)
 }
 
 func TestAuthHandlerLoginInvalidCredentials(t *testing.T) {
@@ -87,7 +113,7 @@ func TestAuthHandlerGoogleSignInSuccess(t *testing.T) {
 	authSvc := &mockservice.MockAuthService{
 		SignInWithGoogleFunc: func(ctx context.Context, idToken string) (*models.AuthResponse, error) {
 			assert.Equal(t, "a-google-id-token", idToken)
-			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe"}}, nil
+			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe", IsDemo: false, DemoExpiresAt: nil}}, nil
 		},
 	}
 	h := handler.NewAuthHandler(authSvc)
@@ -102,6 +128,8 @@ func TestAuthHandlerGoogleSignInSuccess(t *testing.T) {
 	var body models.AuthResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	assert.Equal(t, "tok", body.Token)
+	assert.Equal(t, false, body.User.IsDemo)
+	assert.Nil(t, body.User.DemoExpiresAt)
 }
 
 func TestAuthHandlerGoogleSignInInvalidToken(t *testing.T) {
@@ -121,7 +149,7 @@ func TestAuthHandlerGoogleSignInInvalidToken(t *testing.T) {
 }
 
 func TestAuthHandlerMeWithMiddleware(t *testing.T) {
-	user := &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe"}
+	user := &models.User{ID: "u1", Email: "jane@example.com", FirstName: "Jane", LastName: "Doe", IsDemo: false, DemoExpiresAt: nil}
 	authSvc := &mockservice.MockAuthService{
 		ValidateTokenFunc: func(ctx context.Context, token string) (*models.User, error) {
 			assert.Equal(t, "valid-token", token)
@@ -145,6 +173,8 @@ func TestAuthHandlerMeWithMiddleware(t *testing.T) {
 	var body models.User
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	assert.Equal(t, user.ID, body.ID)
+	assert.Equal(t, false, body.IsDemo)
+	assert.Nil(t, body.DemoExpiresAt)
 }
 
 func TestAuthHandlerMeMissingToken(t *testing.T) {
