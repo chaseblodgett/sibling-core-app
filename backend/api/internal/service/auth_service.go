@@ -40,6 +40,8 @@ type AuthService interface {
 	// creating an account (or linking an existing password account by
 	// verified email) on first sign-in.
 	SignInWithGoogle(ctx context.Context, idToken string) (*models.AuthResponse, error)
+	// IssueToken mints a JWT and builds an AuthResponse for the given user.
+	IssueToken(user *models.User) (*models.AuthResponse, error)
 }
 
 type authService struct {
@@ -87,7 +89,7 @@ func (s *authService) SignUp(ctx context.Context, input models.SignUpInput) (*mo
 		return nil, err
 	}
 
-	return s.authResponse(user)
+	return s.IssueToken(user)
 }
 
 func (s *authService) Login(ctx context.Context, input models.LoginInput) (*models.AuthResponse, error) {
@@ -111,7 +113,7 @@ func (s *authService) Login(ctx context.Context, input models.LoginInput) (*mode
 		return nil, ErrInvalidCredentials
 	}
 
-	return s.authResponse(user)
+	return s.IssueToken(user)
 }
 
 func (s *authService) SignInWithGoogle(ctx context.Context, idToken string) (*models.AuthResponse, error) {
@@ -149,7 +151,7 @@ func (s *authService) SignInWithGoogle(ctx context.Context, idToken string) (*mo
 		user.GoogleSub = &claims.Subject
 	}
 
-	return s.authResponse(user)
+	return s.IssueToken(user)
 }
 
 func (s *authService) ValidateToken(ctx context.Context, tokenString string) (*models.User, error) {
@@ -171,7 +173,7 @@ func (s *authService) ValidateToken(ctx context.Context, tokenString string) (*m
 	return user, nil
 }
 
-func (s *authService) authResponse(user *models.User) (*models.AuthResponse, error) {
+func (s *authService) IssueToken(user *models.User) (*models.AuthResponse, error) {
 	claims := jwt.RegisteredClaims{
 		Subject:   user.ID,
 		IssuedAt:  jwt.NewNumericDate(time.Now()),

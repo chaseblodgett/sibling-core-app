@@ -13,6 +13,7 @@ type MockAuthService struct {
 	LoginFunc            func(ctx context.Context, input models.LoginInput) (*models.AuthResponse, error)
 	ValidateTokenFunc    func(ctx context.Context, token string) (*models.User, error)
 	SignInWithGoogleFunc func(ctx context.Context, idToken string) (*models.AuthResponse, error)
+	IssueTokenFunc       func(user *models.User) (*models.AuthResponse, error)
 }
 
 func (m *MockAuthService) SignUp(ctx context.Context, input models.SignUpInput) (*models.AuthResponse, error) {
@@ -41,4 +42,11 @@ func (m *MockAuthService) SignInWithGoogle(ctx context.Context, idToken string) 
 		return nil, nil
 	}
 	return m.SignInWithGoogleFunc(ctx, idToken)
+}
+
+func (m *MockAuthService) IssueToken(user *models.User) (*models.AuthResponse, error) {
+	if m.IssueTokenFunc == nil {
+		return nil, nil
+	}
+	return m.IssueTokenFunc(user)
 }
