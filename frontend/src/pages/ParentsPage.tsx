@@ -9,9 +9,7 @@ import {
   Collapse,
   IconButton,
   Link,
-  MenuItem,
   Paper,
-  Select,
   Skeleton,
   Stack,
   TextField,
@@ -19,7 +17,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { familyApi } from "../api/family";
@@ -33,6 +31,8 @@ import { ParentKeyInfo } from "../components/ParentKeyInfo";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
+import { useOnResourceCreated } from "../context/resourceEvents";
+import { useQuickAdd } from "../context/QuickAddContext";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
 import { FamilyIcon, ParentIcon } from "../theme/icons";
@@ -45,6 +45,7 @@ export function ParentsPage() {
   const { families, loading: familiesLoading } = useFamilies();
   const notify = useNotify();
   const navigate = useNavigate();
+  const { openCreate } = useQuickAdd();
   const { state: confirmState, confirm, close: closeConfirm, handleConfirm } = useConfirm();
   const { editing: editingParent, openEdit: openEditParent, close: closeEditParent } = useEditDialog<Parent>();
   const [editName, setEditName] = useState("");
@@ -56,10 +57,6 @@ export function ParentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [name, setName] = useState("");
-  const [relation, setRelation] = useState("");
-  const [createFamilyId, setCreateFamilyId] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const load = useCallback(async (targets: Family[]) => {
@@ -102,28 +99,7 @@ export function ParentsPage() {
   );
   const writableFamilies = families.filter((f) => !isViewerOf(f.id));
 
-  useEffect(() => {
-    setCreateFamilyId((prev) => prev || writableFamilies[0]?.id || "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [families, members]);
-
-  async function handleCreate(e: FormEvent) {
-    e.preventDefault();
-    if (!createFamilyId) return;
-    setError(null);
-    setSubmitting(true);
-    try {
-      await parentsApi.create(createFamilyId, { name, relation });
-      notify(`${name} added.`);
-      setName("");
-      setRelation("");
-      await load(families);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Couldn't add that parent.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+  useOnResourceCreated("parent", () => load(families));
 
   useEffect(() => {
     if (!editingParent) return;
@@ -225,30 +201,11 @@ export function ParentsPage() {
 
       <Stack spacing={2}>
         {writableFamilies.length > 0 && (
-        <Paper sx={{ p: 3 }}>
-          <Stack direction="row" spacing={2} component="form" onSubmit={handleCreate} sx={{ flexWrap: "wrap" }}>
-            {writableFamilies.length > 1 && (
-              <Select size="small" value={createFamilyId} onChange={(e) => setCreateFamilyId(e.target.value)}>
-                {writableFamilies.map((f) => (
-                  <MenuItem key={f.id} value={f.id}>
-                    {f.name}
-                  </MenuItem>
-                ))}
-              </Select>
-            )}
-            <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} required size="small" />
-            <TextField
-              label="Relation"
-              placeholder="Mom, Dad, Stepmom…"
-              value={relation}
-              onChange={(e) => setRelation(e.target.value)}
-              size="small"
-            />
-            <Button type="submit" variant="contained" disabled={submitting}>
-              Add parent
+          <Box>
+            <Button variant="contained" onClick={() => openCreate("parent", {})}>
+              + Add parent
             </Button>
-          </Stack>
-        </Paper>
+          </Box>
         )}
 
         {families.map((family) => {
@@ -259,7 +216,7 @@ export function ParentsPage() {
                 <EmptyState
                   icon={<ParentIcon />}
                   title="No parents yet"
-                  description="Add the person this family is coordinating care for, using the form above."
+                  description="Add the person this family is coordinating care for, using the button above."
                 />
               ) : (
                 <Stack divider={<Box sx={{ borderBottom: 1, borderColor: "divider" }} />}>
