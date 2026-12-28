@@ -2,7 +2,6 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import SearchIcon from "@mui/icons-material/Search";
-import UploadIcon from "@mui/icons-material/Upload";
 import {
   Alert,
   Autocomplete,
@@ -14,9 +13,7 @@ import {
   List,
   ListItem,
   ListItemText,
-  MenuItem,
   Paper,
-  Select,
   Skeleton,
   Stack,
   TextField,
@@ -24,7 +21,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../api/client";
 import { documentsApi } from "../api/documents";
 import { familyApi } from "../api/family";
@@ -37,6 +34,8 @@ import { SkeletonDocumentCard } from "../components/SkeletonDocumentCard";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
+import { useQuickAdd } from "../context/QuickAddContext";
+import { useOnResourceCreated } from "../context/resourceEvents";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
 import { DocumentIcon } from "../theme/icons";
@@ -61,6 +60,7 @@ export function DocumentsPage() {
   const [editFileName, setEditFileName] = useState("");
   const [editCategory, setEditCategory] = useState("");
   const [editSaving, setEditSaving] = useState(false);
+  const { openCreate } = useQuickAdd();
 
   const [documents, setDocuments] = useState<Document[]>([]);
   const [parents, setParents] = useState<Parent[]>([]);
@@ -71,12 +71,6 @@ export function DocumentsPage() {
   // Clicking a category chip in a family's breakdown sets this — same
   // single-filter shape as Expenses' categoryFilter (Phase 19).
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-
-  const [uploadFamilyId, setUploadFamilyId] = useState("");
-  const [uploadParentId, setUploadParentId] = useState("");
-  const [uploadCategory, setUploadCategory] = useState("");
-  const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async (targets: Family[]) => {
     if (targets.length === 0) {
@@ -111,17 +105,15 @@ export function DocumentsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familiesLoading, families]);
 
+  // Refreshes the list when a document is uploaded from anywhere — not
+  // just this page's own "Upload document" button, but also a future
+  // global quick-add/command palette trigger.
+  useOnResourceCreated("document", () => load(families));
+
   function isViewerOf(familyId: string) {
     return members.some((m) => m.user_id === user?.id && m.family_id === familyId && m.role === "viewer");
   }
   const writableFamilies = families.filter((f) => !isViewerOf(f.id));
-
-  useEffect(() => {
-    setUploadFamilyId((prev) => prev || writableFamilies[0]?.id || "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [families, members]);
-
-  const uploadFamilyParents = parents.filter((p) => p.family_id === uploadFamilyId);
 
   useEffect(() => {
     if (!editingDoc) return;
@@ -145,26 +137,6 @@ export function DocumentsPage() {
       notify(err instanceof ApiError ? err.message : "Couldn't update that document.", "error");
     } finally {
       setEditSaving(false);
-    }
-  }
-
-  async function handleFileChosen(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !uploadFamilyId) return;
-
-    setError(null);
-    setUploading(true);
-    try {
-      await documentsApi.upload(uploadFamilyId, file, uploadParentId || undefined, uploadCategory || undefined);
-      setUploadParentId("");
-      setUploadCategory("");
-      notify(`${file.name} uploaded.`);
-      await load(families);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Couldn't upload that file.");
-    } finally {
-      setUploading(false);
     }
   }
 
@@ -260,51 +232,6 @@ export function DocumentsPage() {
         {categoryFilter && (
           <Chip label={`Category: ${categoryFilter}`} onDelete={() => setCategoryFilter(null)} color="primary" />
         )}
-        {writableFamilies.length > 0 && (
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          {writableFamilies.length > 1 && (
-            <Select size="small" value={uploadFamilyId} onChange={(e) => setUploadFamilyId(e.target.value)}>
-              {writableFamilies.map((f) => (
-                <MenuItem key={f.id} value={f.id}>
-                  {f.name}
-                </MenuItem>
-              ))}
-            </Select>
-          )}
-          <Select
-            size="small"
-            value={uploadParentId}
-            onChange={(e) => setUploadParentId(e.target.value)}
-            displayEmpty
-            sx={{ minWidth: 160 }}
-          >
-            <MenuItem value="">No parent (general)</MenuItem>
-            {uploadFamilyParents.map((p) => (
-              <MenuItem key={p.id} value={p.id}>
-                {p.name}
-              </MenuItem>
-            ))}
-          </Select>
-          <Autocomplete
-            freeSolo
-            size="small"
-            options={DOCUMENT_CATEGORIES}
-            inputValue={uploadCategory}
-            onInputChange={(_, value) => setUploadCategory(value)}
-            renderInput={(params) => <TextField {...params} label="Category" />}
-            sx={{ width: 160 }}
-          />
-          <input ref={fileInputRef} type="file" hidden onChange={handleFileChosen} />
-          <Button
-            variant="contained"
-            startIcon={<UploadIcon />}
-            disabled={uploading || !uploadFamilyId}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {uploading ? "Uploading…" : "Upload"}
-          </Button>
-        </Stack>
-        )}
       </Box>
 
       {error && (
@@ -332,6 +259,14 @@ export function DocumentsPage() {
       />
 
       <Stack spacing={2}>
+        {writableFamilies.length > 0 && (
+          <Box>
+            <Button variant="contained" onClick={() => openCreate("document", {})}>
+              Upload document
+            </Button>
+          </Box>
+        )}
+
         {families.map((family) => {
           const familyDocumentsAll = documents.filter((d) => d.family_id === family.id);
           const familyDocuments = familyDocumentsAll.filter(
