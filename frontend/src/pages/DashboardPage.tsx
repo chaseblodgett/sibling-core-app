@@ -8,7 +8,6 @@ import {
   Alert,
   Box,
   Button,
-  CircularProgress,
   Divider,
   Grid,
   List,
@@ -16,6 +15,7 @@ import {
   ListItemIcon,
   ListItemText,
   Paper,
+  Skeleton,
   Stack,
   TextField,
   Typography,
@@ -34,6 +34,7 @@ import { tasksApi } from "../api/tasks";
 import { ActivityFeed } from "../components/ActivityFeed";
 import { ContributionLeaderboard } from "../components/ContributionLeaderboard";
 import { FamilySection } from "../components/FamilySection";
+import { SkeletonFamilyBlock } from "../components/SkeletonFamilyBlock";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
@@ -160,9 +161,14 @@ export function DashboardPage() {
 
   if (familiesLoading || loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
-        <CircularProgress sx={{ color: "primary.main" }} />
-      </Box>
+      <>
+        <Skeleton variant="text" width={220} height={40} />
+        <Stack spacing={2} sx={{ mt: 1 }}>
+          {Array.from({ length: Math.max(families.length, 1) }, (_, i) => (
+            <SkeletonFamilyBlock key={i} />
+          ))}
+        </Stack>
+      </>
     );
   }
 

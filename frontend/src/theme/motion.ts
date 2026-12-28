@@ -30,6 +30,22 @@ export const fadeRise: Variants = {
   },
 };
 
+// Pure opacity, no `y` translate — unlike fadeRise, this never changes an
+// element's box size/position mid-transition, so swapping route content
+// under it can't introduce layout shift.
+export const routeFade: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+  visible: {
+    opacity: 1,
+    transition: {
+      duration: motionDuration.base,
+      ease: motionEase.out,
+    },
+  },
+};
+
 export const scaleIn: Variants = {
   hidden: {
     opacity: 0,

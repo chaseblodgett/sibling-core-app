@@ -54,3 +54,17 @@ export function familyColorMap(families: Family[], mode: "light" | "dark"): Map<
 export function defaultBorderColor(mode: "light" | "dark"): string {
   return (mode === "dark" ? DARK_PALETTE : LIGHT_PALETTE)[0].border;
 }
+
+/**
+ * A stable garden-palette color for a person (the sidebar user menu's
+ * avatar), hashed from their id rather than a list position — unlike
+ * families, a single user has no natural index into the palette.
+ */
+export function userColor(id: string, mode: "light" | "dark"): FamilyColor {
+  const palette = mode === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  }
+  return palette[Math.abs(hash) % palette.length];
+}

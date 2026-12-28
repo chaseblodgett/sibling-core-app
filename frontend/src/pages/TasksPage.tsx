@@ -10,7 +10,6 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
   Collapse,
   IconButton,
   InputAdornment,
@@ -20,6 +19,7 @@ import {
   MenuItem,
   Paper,
   Select,
+  Skeleton,
   Stack,
   TextField,
   Tooltip,
@@ -37,6 +37,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { FamilySection } from "../components/FamilySection";
 import { FormDialog } from "../components/FormDialog";
+import { SkeletonTaskRow } from "../components/SkeletonTaskRow";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
@@ -44,6 +45,7 @@ import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
 import { TaskIcon } from "../theme/icons";
 import { tabularNums } from "../theme/theme";
+import { isOverdue } from "../utils/dates";
 import { familyColorMap } from "../utils/familyColor";
 import { matchesSearch } from "../utils/search";
 import type { Family, Member, Parent, RecurrenceRule, Task, TaskNote, TaskStatus } from "../types";
@@ -60,15 +62,6 @@ const RECURRENCE_LABEL: Record<RecurrenceRule, string> = {
   weekly: "Repeats weekly",
   monthly: "Repeats monthly",
 };
-
-function todayISODate() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function isOverdue(dueDate: string) {
-  return dueDate.slice(0, 10) < todayISODate();
-}
 
 function formatDueDate(dueDate: string) {
   return new Date(dueDate).toLocaleDateString(undefined, { timeZone: "UTC", month: "short", day: "numeric" });
@@ -308,9 +301,27 @@ export function TasksPage() {
 
   if (familiesLoading || loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
-        <CircularProgress sx={{ color: "primary.main" }} />
-      </Box>
+      <>
+        <Skeleton variant="text" width={120} height={40} />
+        <Skeleton variant="rounded" width="100%" height={40} sx={{ my: 2 }} />
+        <Stack spacing={2}>
+          {[0, 1].map((i) => (
+            <Paper key={i} sx={{ overflow: "hidden" }}>
+              <Box sx={{ px: 3, py: 1.5 }}>
+                <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+                  <Skeleton variant="circular" width={28} height={28} />
+                  <Skeleton variant="text" width={160} height={24} />
+                </Stack>
+              </Box>
+              <List disablePadding>
+                {[0, 1, 2].map((j) => (
+                  <SkeletonTaskRow key={j} />
+                ))}
+              </List>
+            </Paper>
+          ))}
+        </Stack>
+      </>
     );
   }
 

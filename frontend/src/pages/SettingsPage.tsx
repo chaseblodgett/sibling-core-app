@@ -1,6 +1,4 @@
 import {
-  Box,
-  CircularProgress,
   Divider,
   FormControlLabel,
   MenuItem,
@@ -13,6 +11,7 @@ import {
 import { useEffect, useState } from "react";
 import { notificationPreferencesApi } from "../api/notificationPreferences";
 import { ApiError } from "../api/client";
+import { SkeletonSettingsForm } from "../components/SkeletonSettingsForm";
 import { useNotify } from "../context/NotificationContext";
 import type { DigestCadence } from "../types";
 
@@ -74,11 +73,7 @@ export function SettingsPage() {
   }
 
   if (loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
-        <CircularProgress sx={{ color: "primary.main" }} />
-      </Box>
-    );
+    return <SkeletonSettingsForm />;
   }
 
   return (

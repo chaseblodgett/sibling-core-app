@@ -12,7 +12,6 @@ import {
   Button,
   Checkbox,
   Chip,
-  CircularProgress,
   Collapse,
   Divider,
   FormControlLabel,
@@ -24,6 +23,7 @@ import {
   MenuItem,
   Paper,
   Select,
+  Skeleton,
   Stack,
   TextField,
   Tooltip,
@@ -41,6 +41,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { FamilySection } from "../components/FamilySection";
 import { FormDialog } from "../components/FormDialog";
+import { SkeletonTaskRow } from "../components/SkeletonTaskRow";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
@@ -274,9 +275,41 @@ export function ExpensesPage() {
 
   if (familiesLoading || loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
-        <CircularProgress sx={{ color: "primary.main" }} />
-      </Box>
+      <>
+        <Skeleton variant="text" width={140} height={40} />
+        <Skeleton variant="rounded" width="100%" height={40} sx={{ my: 2 }} />
+        <Stack spacing={2}>
+          {[0, 1].map((i) => (
+            <Paper key={i} sx={{ overflow: "hidden" }}>
+              <Box sx={{ px: 3, py: 1.5 }}>
+                <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+                  <Skeleton variant="circular" width={28} height={28} />
+                  <Skeleton variant="text" width={160} height={24} />
+                </Stack>
+              </Box>
+              <List disablePadding sx={{ px: 2 }}>
+                {[0, 1, 2].map((j) => (
+                  <ListItem key={j} disableGutters>
+                    <Stack direction="row" sx={{ width: "100%", justifyContent: "space-between" }}>
+                      <Skeleton variant="text" width="50%" height={22} />
+                      <Skeleton variant="rounded" width={64} height={22} />
+                    </Stack>
+                  </ListItem>
+                ))}
+              </List>
+              <Stack direction="row" spacing={1} sx={{ px: 2, pb: 1.5 }}>
+                <Skeleton variant="rounded" width={70} height={24} />
+                <Skeleton variant="rounded" width={70} height={24} />
+              </Stack>
+              <List disablePadding>
+                {[0, 1, 2].map((j) => (
+                  <SkeletonTaskRow key={j} />
+                ))}
+              </List>
+            </Paper>
+          ))}
+        </Stack>
+      </>
     );
   }
 

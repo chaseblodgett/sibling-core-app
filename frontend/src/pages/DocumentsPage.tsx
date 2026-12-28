@@ -9,14 +9,15 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
   IconButton,
   InputAdornment,
   List,
   ListItem,
   ListItemText,
   MenuItem,
+  Paper,
   Select,
+  Skeleton,
   Stack,
   TextField,
   Tooltip,
@@ -32,6 +33,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { FamilySection } from "../components/FamilySection";
 import { FormDialog } from "../components/FormDialog";
+import { SkeletonDocumentCard } from "../components/SkeletonDocumentCard";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
@@ -206,9 +208,34 @@ export function DocumentsPage() {
 
   if (familiesLoading || loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
-        <CircularProgress sx={{ color: "primary.main" }} />
-      </Box>
+      <>
+        <Skeleton variant="text" width={160} height={40} />
+        <Skeleton variant="rounded" width="100%" height={40} sx={{ my: 2 }} />
+        <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+          <Skeleton variant="rounded" width={70} height={24} />
+          <Skeleton variant="rounded" width={70} height={24} />
+          <Skeleton variant="rounded" width={70} height={24} />
+        </Stack>
+        <Stack spacing={2}>
+          {[0, 1].map((i) => (
+            <Paper key={i} sx={{ overflow: "hidden" }}>
+              <Box sx={{ px: 3, py: 1.5 }}>
+                <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+                  <Skeleton variant="circular" width={28} height={28} />
+                  <Skeleton variant="text" width={160} height={24} />
+                </Stack>
+              </Box>
+              <List disablePadding>
+                {[0, 1, 2].map((j) => (
+                  <ListItem key={j} disablePadding>
+                    <SkeletonDocumentCard />
+                  </ListItem>
+                ))}
+              </List>
+            </Paper>
+          ))}
+        </Stack>
+      </>
     );
   }
 

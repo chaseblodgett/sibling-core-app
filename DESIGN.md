@@ -480,6 +480,11 @@ these rather than hand-rolling a duration or easing curve.
 `theme/motion.ts`):
 - `fadeRise` — opacity 0→1 with a 12px rise; the default "something new
   appeared" entrance.
+- `routeFade` — pure opacity 0→1, no `y` rise. Used only for the app
+  shell's route transition (`Layout.tsx`, wrapping `<Outlet/>` in
+  `AnimatePresence mode="wait"`) — a route swap can't use `fadeRise`'s
+  rise without risking layout shift between two pages of different
+  height, so it gets its own shift-free variant instead.
 - `scaleIn` — opacity + scale 0.96→1; for a surface that should feel
   like it's "popping in" (a dialog, a tooltip-like panel).
 - `staggerChildren` / `listItem` — a container/child pair: wrap a list
@@ -531,6 +536,7 @@ their own, more specific icon.
 
 | Resource | Icon |
 |---|---|
+| Dashboard | `DashboardOutlined` |
 | Tasks | `AssignmentOutlined` |
 | Expenses | `AttachMoneyOutlined` |
 | Documents | `DescriptionOutlined` |
@@ -538,6 +544,7 @@ their own, more specific icon.
 | Calendar | `CalendarMonthOutlined` |
 | Family | `GroupsOutlined` |
 | Activity | `TimelineOutlined` |
+| Settings | `SettingsOutlined` |
 
 ## Components
 
@@ -589,10 +596,19 @@ for a sighted mouse user to know what an icon does before clicking it.
 
 ### Navigation
 
-**Top Navigation (App)** — Sticky bar, `{colors.canvas}`
-background, bottom border `{colors.hairline}`, ~64px height. Active
-route is bold; browser tab title updates per route
-(`"<Page> · Caretree"`) via `Layout.tsx`'s own effect.
+**Sidebar (App, desktop)** — `components/Sidebar.tsx`, a permanent
+left `Drawer`, 240px expanded / 72px as an icon rail, collapse state
+persisted to `localStorage`. Active route: 4px left bar in
+`{colors.primary}` + `{colors.primary-tint}` background + pine icon —
+label text stays `{colors.ink}` at weight 600, never pine (pine is
+never body text, per "Don't" above). Tooltips on every item when
+collapsed. See "Responsive nav" below for the full spec.
+
+**Bottom tab bar (App, mobile)** — `components/MobileTabBar.tsx`, a
+fixed `BottomNavigation` with the 4 highest-frequency destinations plus
+a "More" entry opening `components/MoreSheet.tsx`. Browser tab title
+updates per route (`"<Page> · Caretree"`) via `Layout.tsx`'s own effect,
+driven by `components/nav/navConfig.ts`'s `allNavItems`.
 
 ### Logo & Brand Mark
 
@@ -673,8 +689,10 @@ chrome, which the bare pine-on-transparent mark alone would not.
 - Form inputs render at 44px height.
 
 ### Collapsing Strategy
-- **App nav**: inline buttons on `md`+, hamburger → `Drawer` below —
-  one route list (`navItems` in `Layout.tsx`), two renderings.
+- **App nav**: a left sidebar (expanded or icon-rail) on `md`+, a fixed
+  bottom tab bar + "More" sheet below — one shared nav config
+  (`components/nav/navConfig.ts`), rendered three ways (sidebar, bottom
+  tabs, More sheet).
 - **Marketing hero**: product-preview card moves below the text/CTA
   column on mobile.
 - **Feature/stat grids**: multi-column desktop → 1–2 column mobile.
@@ -805,6 +823,31 @@ button. Used both for "no family yet" (page-level, with a CTA back to
 `/family`) and "no parents/tasks/documents yet within this family"
 (section-level, pointing at the create form already on the page).
 
+### Loading skeletons (`components/Skeleton*`)
+
+Replaces a bare full-page `CircularProgress` anywhere a page's first
+render waits on data — every page in the app now gates on a skeleton
+that mirrors its own real layout rather than a generic spinner.
+Four general-purpose primitives, reused across several pages:
+`SkeletonFamilyBlock` (a `FamilySection`-shaped header + stat grid, for
+Dashboard), `SkeletonTaskRow` (a task-list row, reused as a stand-in for
+expense rows and family-member rows where the fidelity gap is
+acceptable), `SkeletonDocumentCard` (a document-list row), and
+`SkeletonStatTile`. Four page-specific primitives, for layouts none of
+those four fit: `SkeletonCalendarGrid` (the month grid), `SkeletonParentRow`
+(a Parents/Family member row — no leading avatar, unlike
+`SkeletonTaskRow`), `SkeletonSettingsForm`, and `SkeletonEmergencyCard`.
+Every one reads `hooks/usePrefersReducedMotion.ts` and sets MUI's
+`Skeleton` `animation` prop to `"wave"` normally, `false` under reduced
+motion — the one exception to "nothing loops" in the Motion section
+above, since a shimmer sweep is one-way per cycle and still freezes to a
+static panel rather than looping indefinitely when reduced motion is on.
+Where a page already knows its real item count before the rest of its
+data loads (Dashboard knows `families.length` via `useFamilies()` well
+before its per-family stats resolve), the skeleton renders that many
+repeats; where it doesn't (most per-family list pages), it falls back to
+a fixed, representative count (currently 2) rather than guessing.
+
 ### Family color + avatar (`utils/familyColor.ts`, `components/FamilyAvatar.tsx`)
 
 Each family gets a stable color from the six-entry "garden" palette
@@ -850,13 +893,71 @@ in an effect keyed on `location.pathname`, matched against its own
 there's nothing to keep in sync by hand. Pages outside `Layout` (Login,
 Signup) use the small `hooks/useDocumentTitle.ts` hook instead.
 
-### Responsive nav (`components/Layout.tsx`)
+### Responsive nav (`components/Layout.tsx`, `components/Sidebar.tsx`, `components/MobileTabBar.tsx`, `components/MoreSheet.tsx`)
 
-Desktop (`md` and up): inline `Stack` of nav buttons in the app bar,
-bold when `location.pathname` matches. Mobile (below `md`): nav buttons
-hidden (`sx={{display:{xs:'none', md:'flex'}}}`), replaced by a hamburger
-`IconButton` that opens a temporary MUI `Drawer` with the same links as a
-`List`. One route list, two renderings — don't duplicate the link array.
+A sidebar app shell (Linear/Notion-style), not the original top app bar.
+One shared config, `components/nav/navConfig.ts`, drives every rendering
+— `navSections` (desktop), `mobileTabs` (the 4 bottom-bar destinations),
+`moreItems` (everything else), and `allNavItems` (the flattened list the
+tab-title effect below still reads).
+
+**Desktop (`md` and up)** — `components/Sidebar.tsx`, a permanent left
+`Drawer`. Logo at top (`variant="full"` expanded, `variant="mark"`
+collapsed, linking to `/app`), a collapse toggle (chevron `IconButton`,
+`aria-label` + `Tooltip`), a disabled "+ New" button reserved for Phase
+3b's quick-add (intentionally inert — a wrapped `<span>` + `Tooltip`
+over a `disabled` native `<button>`, the same disabled-icon-button
+pattern documented under "Icon-button tooltips" below; a disabled
+control correctly drops out of the Tab order), then the nav grouped
+into 3 sections — "Overview" (Dashboard, Calendar), "Care" (Parents,
+Tasks, Expenses, Documents), "Family" (Family, Settings) — and
+`components/SidebarUserMenu.tsx` pinned to the bottom. Collapsed to a
+72px icon rail (from 240px expanded), state persisted to `localStorage`
+(`caretree-sidebar-collapsed`, same try/catch-guarded lazy-initializer
+pattern as `context/ThemeModeContext.tsx`); every item gets a `Tooltip`
+with its label when collapsed, since the text disappears. The active
+item shows a 4px left bar in `{colors.primary}` plus a
+`{colors.primary-tint}` background and a pine-colored icon — the label
+text itself stays `{colors.ink}` at weight 600 rather than pine, so the
+"pine is never body text" rule (see "Don't" above) never has to make an
+exception; contrast is carried entirely by the existing ink-on-surface
+guarantee instead of a new pine-on-tint text pairing. Tasks additionally
+carries a small overdue-count `Badge`, fed by `hooks/useOverdueTaskCount.ts`.
+
+**`SidebarUserMenu`** — avatar (colored initials; the color comes from
+`utils/familyColor.ts`'s `userColor(id, mode)`, a hash into the same
+garden palette `familyColorMap` uses for families, since a single user
+has no natural list position to key off), name, email (both hidden on
+the collapsed rail, avatar only), opening a `Menu` with the theme
+toggle, Settings, and Log out — replacing the old top bar's standalone
+theme-toggle and Log out buttons.
+
+**Mobile (below `md`)** — `components/MobileTabBar.tsx`, a fixed
+`BottomNavigation` with `mobileTabs`' 4 entries (Dashboard, Tasks,
+Calendar, Expenses — the screens a sibling actually opens day to day:
+what needs me now, today's actions, upcoming appointments, money owed/
+owing) plus a 5th "More" entry. `env(safe-area-inset-bottom)` padding
+(the viewport meta tag carries `viewport-fit=cover` for this). Fully
+replaces the old hamburger `Drawer` — there's no separate mobile menu
+button anymore. "More" opens `components/MoreSheet.tsx`, a bottom
+`Drawer` listing `moreItems` (Parents, Documents, Family, Settings)
+plus the same theme-toggle/Log out pair `SidebarUserMenu` carries on
+desktop — mobile's only home for those two actions.
+
+**Overdue badge data source** — `hooks/useOverdueTaskCount.ts` reuses
+the family list `context/FamilyContext.tsx`'s `useFamilies()` already
+fetched (no duplicate families call) but still issues one
+`tasksApi.list()` per family, once when `Layout` mounts (it doesn't
+remount on in-app navigation, so this is a one-time cost per session,
+not a new per-navigation waterfall). This is the same per-family-call
+shape the Phase 0 audit flagged on the dashboard; a real fix is the
+aggregated dashboard endpoint from a later phase, and this badge should
+move onto it once that lands.
+
+**Tab title effect** — unchanged in spirit: an effect in `Layout.tsx`
+keyed on `location.pathname`, matched against `navConfig.ts`'s
+`allNavItems` (previously a private array local to `Layout.tsx`), sets
+`document.title` to `"<Page> · Caretree"`.
 
 ### Getting-started checklist (Dashboard)
 

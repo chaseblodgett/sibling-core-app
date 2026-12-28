@@ -7,7 +7,6 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
   Divider,
   Grid,
   IconButton,
@@ -19,6 +18,7 @@ import {
   MenuItem,
   Paper,
   Select,
+  Skeleton,
   Stack,
   TextField,
   Tooltip,
@@ -31,6 +31,7 @@ import { familyApi } from "../api/family";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FamilySection } from "../components/FamilySection";
 import { FormDialog } from "../components/FormDialog";
+import { SkeletonTaskRow } from "../components/SkeletonTaskRow";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
@@ -84,9 +85,38 @@ export function FamilyPage() {
 
   if (familiesLoading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
-        <CircularProgress sx={{ color: "primary.main" }} />
-      </Box>
+      <>
+        <Skeleton variant="text" width={120} height={40} />
+        <Grid container spacing={2} sx={{ mb: 2, mt: 0.5 }}>
+          {[0, 1].map((i) => (
+            <Grid key={i} size={{ xs: 12, sm: 6 }}>
+              <Paper sx={{ p: 3 }}>
+                <Stack spacing={2}>
+                  <Box>
+                    <Skeleton variant="text" width={140} height={28} />
+                    <Skeleton variant="text" width="80%" height={20} />
+                  </Box>
+                  <Skeleton variant="rounded" width="100%" height={56} />
+                  <Skeleton variant="rounded" width={140} height={36} />
+                </Stack>
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
+        <Paper sx={{ overflow: "hidden" }}>
+          <Box sx={{ px: 3, py: 1.5 }}>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+              <Skeleton variant="circular" width={28} height={28} />
+              <Skeleton variant="text" width={160} height={24} />
+            </Stack>
+          </Box>
+          <List disablePadding>
+            {[0, 1].map((j) => (
+              <SkeletonTaskRow key={j} />
+            ))}
+          </List>
+        </Paper>
+      </>
     );
   }
 

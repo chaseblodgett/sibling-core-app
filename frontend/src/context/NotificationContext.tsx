@@ -33,6 +33,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         autoHideDuration={3500}
         onClose={() => setOpen(false)}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        sx={{
+          // Below md, components/MobileTabBar.tsx's fixed bottom tab bar
+          // (and FAB) now occupies the region a bottom-anchored Snackbar
+          // used to have to itself — clear it instead of overlapping.
+          bottom: { xs: "calc(80px + env(safe-area-inset-bottom))", md: 24 },
+        }}
       >
         <Alert onClose={() => setOpen(false)} severity={severity} variant="filled" sx={{ width: "100%" }}>
           {message}

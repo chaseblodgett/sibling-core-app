@@ -1,127 +1,71 @@
-import MenuIcon from "@mui/icons-material/Menu";
-import {
-  AppBar,
-  Box,
-  Button,
-  Container,
-  Divider,
-  Drawer,
-  IconButton,
-  List,
-  ListItemButton,
-  ListItemText,
-  Stack,
-  Toolbar,
-} from "@mui/material";
-import { useEffect, useState } from "react";
-import { Link as RouterLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { Box, Container } from "@mui/material";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect } from "react";
+import { Link as RouterLink, useLocation } from "react-router-dom";
+import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
+import { routeFade, withReducedMotion } from "../theme/motion";
+import { AnimatedOutlet } from "./AnimatedOutlet";
 import { Logo } from "./Logo";
-import { ThemeToggleButton } from "./ThemeToggleButton";
-
-const navItems = [
-  { label: "Dashboard", to: "/app" },
-  { label: "Family", to: "/family" },
-  { label: "Parents", to: "/parents" },
-  { label: "Tasks", to: "/tasks" },
-  { label: "Calendar", to: "/calendar" },
-  { label: "Expenses", to: "/expenses" },
-  { label: "Documents", to: "/documents" },
-  { label: "Settings", to: "/settings" },
-];
+import { MobileTabBar } from "./MobileTabBar";
+import { Sidebar } from "./Sidebar";
+import { allNavItems } from "./nav/navConfig";
 
 export function Layout() {
-  const { logout } = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const reduced = usePrefersReducedMotion();
 
   // Keeps the browser tab readable with several Caretree tabs open,
   // instead of every authenticated page saying just "Caretree".
   useEffect(() => {
-    const current = navItems.find((item) => item.to === location.pathname);
+    const current = allNavItems.find((item) => item.to === location.pathname);
     document.title = current ? `${current.label} · Caretree` : "Caretree";
   }, [location.pathname]);
 
-  function handleLogout() {
-    logout();
-    navigate("/login", { replace: true });
-  }
-
   return (
-    <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      <AppBar position="static" color="transparent" elevation={0} className="no-print">
-        <Toolbar>
-          <IconButton
-            edge="start"
-            color="inherit"
-            aria-label="Open navigation"
-            onClick={() => setDrawerOpen(true)}
-            sx={{ display: { xs: "inline-flex", md: "none" }, mr: 1 }}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Box
-            component={RouterLink}
-            to="/app"
-            sx={{ flexGrow: 1, color: "inherit", textDecoration: "none", display: "inline-flex" }}
-          >
-            <Logo size={26} />
-          </Box>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center", display: { xs: "none", md: "flex" } }}>
-            {navItems.map((item) => (
-              <Button
-                key={item.to}
-                color="inherit"
-                component={RouterLink}
-                to={item.to}
-                sx={{ fontWeight: location.pathname === item.to ? 700 : 500 }}
-              >
-                {item.label}
-              </Button>
-            ))}
-            <ThemeToggleButton />
-            <Button variant="outlined" onClick={handleLogout}>
-              Log out
-            </Button>
-          </Stack>
-          <ThemeToggleButton sx={{ display: { xs: "inline-flex", md: "none" } }} />
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={handleLogout}
-            sx={{ display: { xs: "inline-flex", md: "none" } }}
-          >
-            Log out
-          </Button>
-        </Toolbar>
-      </AppBar>
+    <Box sx={{ minHeight: "100vh", display: "flex" }}>
+      <Sidebar />
 
-      <Drawer anchor="left" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
-        <Box sx={{ width: 240 }} role="presentation">
-          <Box sx={{ px: 2, py: 2 }}>
-            <Logo size={26} />
+      <Box sx={{ flexGrow: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+        <Box
+          className="no-print"
+          sx={{
+            display: { xs: "flex", md: "none" },
+            alignItems: "center",
+            minHeight: 56,
+            px: 2,
+            pt: "env(safe-area-inset-top)",
+            borderBottom: "1px solid",
+            borderColor: "divider",
+          }}
+        >
+          <Box component={RouterLink} to="/app" sx={{ display: "inline-flex", color: "inherit", textDecoration: "none" }}>
+            <Logo variant="mark" size={24} />
           </Box>
-          <Divider />
-          <List>
-            {navItems.map((item) => (
-              <ListItemButton
-                key={item.to}
-                component={RouterLink}
-                to={item.to}
-                selected={location.pathname === item.to}
-                onClick={() => setDrawerOpen(false)}
-              >
-                <ListItemText primary={item.label} />
-              </ListItemButton>
-            ))}
-          </List>
         </Box>
-      </Drawer>
 
-      <Container component="main" sx={{ flexGrow: 1, py: 4 }}>
-        <Outlet />
-      </Container>
+        <Container
+          component="main"
+          sx={{
+            flexGrow: 1,
+            py: 4,
+            pb: { xs: "calc(72px + env(safe-area-inset-bottom))", md: 4 },
+          }}
+        >
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              variants={withReducedMotion(routeFade, reduced)}
+              initial="hidden"
+              animate="visible"
+              exit="hidden"
+            >
+              <AnimatedOutlet />
+            </motion.div>
+          </AnimatePresence>
+        </Container>
+
+        <MobileTabBar />
+      </Box>
     </Box>
   );
 }

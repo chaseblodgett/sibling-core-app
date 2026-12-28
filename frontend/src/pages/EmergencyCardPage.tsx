@@ -1,11 +1,12 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import PrintIcon from "@mui/icons-material/Print";
-import { Alert, Box, Button, CircularProgress, Divider, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Divider, Stack, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { parentsApi } from "../api/parents";
 import { Logo } from "../components/Logo";
+import { SkeletonEmergencyCard } from "../components/SkeletonEmergencyCard";
 import type { Parent } from "../types";
 
 function Field({ label, value }: { label: string; value?: string }) {
@@ -45,11 +46,7 @@ export function EmergencyCardPage() {
   }, [id]);
 
   if (loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
-        <CircularProgress sx={{ color: "primary.main" }} />
-      </Box>
-    );
+    return <SkeletonEmergencyCard />;
   }
 
   if (error || !parent) {

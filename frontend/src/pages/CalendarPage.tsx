@@ -1,13 +1,14 @@
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import TodayIcon from "@mui/icons-material/Today";
-import { Box, Button, CircularProgress, IconButton, Paper, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, IconButton, Paper, Stack, Tooltip, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { tasksApi } from "../api/tasks";
 import { EmptyState } from "../components/EmptyState";
+import { SkeletonCalendarGrid } from "../components/SkeletonCalendarGrid";
 import { useFamilies } from "../context/FamilyContext";
 import { CalendarIcon } from "../theme/icons";
 import { tabularNums } from "../theme/theme";
@@ -119,11 +120,7 @@ export function CalendarPage() {
   }
 
   if (familiesLoading || loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
-        <CircularProgress sx={{ color: "primary.main" }} />
-      </Box>
-    );
+    return <SkeletonCalendarGrid />;
   }
 
   if (families.length === 0) {
