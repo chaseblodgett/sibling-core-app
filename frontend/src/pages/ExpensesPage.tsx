@@ -1,4 +1,3 @@
-import AddIcon from "@mui/icons-material/Add";
 import AttachFileIcon from "@mui/icons-material/AttachFile";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -10,11 +9,9 @@ import {
   Autocomplete,
   Box,
   Button,
-  Checkbox,
   Chip,
   Collapse,
   Divider,
-  FormControlLabel,
   IconButton,
   InputAdornment,
   List,
@@ -30,7 +27,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import { documentsApi } from "../api/documents";
 import { expensesApi } from "../api/expenses";
@@ -45,6 +42,8 @@ import { SkeletonTaskRow } from "../components/SkeletonTaskRow";
 import { useAuth } from "../context/AuthContext";
 import { useFamilies } from "../context/FamilyContext";
 import { useNotify } from "../context/NotificationContext";
+import { useQuickAdd } from "../context/QuickAddContext";
+import { useOnResourceCreated } from "../context/resourceEvents";
 import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
 import { ExpenseIcon } from "../theme/icons";
@@ -73,6 +72,7 @@ export function ExpensesPage() {
   const notify = useNotify();
   const { state: confirmState, confirm, close: closeConfirm, handleConfirm } = useConfirm();
   const { editing: editingExpense, openEdit: openEditExpense, close: closeEditExpense } = useEditDialog<Expense>();
+  const { openCreate } = useQuickAdd();
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [parents, setParents] = useState<Parent[]>([]);
@@ -85,15 +85,6 @@ export function ExpensesPage() {
   // all families at once (same single-filter shape as searchQuery above) —
   // there's no deep-link need here, unlike Tasks' parent_id filter.
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-
-  const [description, setDescription] = useState("");
-  const [amountDollars, setAmountDollars] = useState("");
-  const [category, setCategory] = useState("");
-  const [createFamilyId, setCreateFamilyId] = useState("");
-  const [parentId, setParentId] = useState("");
-  const [paidBy, setPaidBy] = useState("");
-  const [splitMemberIds, setSplitMemberIds] = useState<string[]>([]);
-  const [submitting, setSubmitting] = useState(false);
 
   const [editDescription, setEditDescription] = useState("");
   const [editCategory, setEditCategory] = useState("");
@@ -145,80 +136,15 @@ export function ExpensesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familiesLoading, families]);
 
+  // Refreshes the list when an expense is created from anywhere — not
+  // just this page's own "+ Add expense" button, but also a future global
+  // quick-add/command palette trigger.
+  useOnResourceCreated("expense", () => load(families));
+
   function isViewerOf(familyId: string) {
     return members.some((m) => m.user_id === user?.id && m.family_id === familyId && m.role === "viewer");
   }
   const writableFamilies = families.filter((f) => !isViewerOf(f.id));
-
-  useEffect(() => {
-    setCreateFamilyId((prev) => prev || writableFamilies[0]?.id || "");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [families, members]);
-
-  const createFamilyParents = parents.filter((p) => p.family_id === createFamilyId);
-  const createFamilyMembers = members.filter((m) => m.family_id === createFamilyId);
-
-  useEffect(() => {
-    // Default: split evenly among everyone in the chosen family, and pay
-    // as yourself — the common case for logging your own expense.
-    // Depend on `members` (stable until actually reloaded) and filter
-    // inside the effect — depending on `createFamilyMembers` directly
-    // would re-run every render, since .filter() returns a new array
-    // reference each time, causing an infinite render loop.
-    const nextMembers = members.filter((m) => m.family_id === createFamilyId);
-    setSplitMemberIds(nextMembers.map((m) => m.id));
-    setPaidBy(nextMembers.find((m) => m.user_id === user?.id)?.id ?? "");
-  }, [createFamilyId, members, user?.id]);
-
-  function toggleSplitMember(memberId: string) {
-    setSplitMemberIds((prev) => (prev.includes(memberId) ? prev.filter((id) => id !== memberId) : [...prev, memberId]));
-  }
-
-  async function handleCreate(e: FormEvent) {
-    e.preventDefault();
-    if (!createFamilyId) return;
-    const amountCents = Math.round(parseFloat(amountDollars) * 100);
-    if (!Number.isFinite(amountCents) || amountCents <= 0) {
-      setError("Enter a valid amount greater than zero.");
-      return;
-    }
-
-    setError(null);
-    setSubmitting(true);
-    try {
-      const splits =
-        splitMemberIds.length === 0
-          ? []
-          : (() => {
-              const share = Math.floor(amountCents / splitMemberIds.length);
-              const remainder = amountCents - share * splitMemberIds.length;
-              return splitMemberIds.map((memberId, i) => ({
-                member_id: memberId,
-                share_cents: i === 0 ? share + remainder : share,
-              }));
-            })();
-
-      await expensesApi.create(createFamilyId, {
-        description,
-        amount_cents: amountCents,
-        currency: "USD",
-        category,
-        parent_id: parentId || undefined,
-        paid_by: paidBy || undefined,
-        splits,
-      });
-      setDescription("");
-      setAmountDollars("");
-      setCategory("");
-      setParentId("");
-      notify("Expense logged.");
-      await load(families);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Couldn't log that expense.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   function confirmDelete(expense: Expense) {
     confirm({
@@ -362,99 +288,11 @@ export function ExpensesPage() {
 
       <Stack spacing={2}>
         {writableFamilies.length > 0 && (
-        <Paper sx={{ p: 3 }}>
-          <Stack spacing={2} component="form" onSubmit={handleCreate}>
-            <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap" }}>
-              <TextField
-                label="Description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                required
-                size="small"
-                sx={{ flex: 1, minWidth: 180 }}
-              />
-              <TextField
-                label="Amount"
-                type="number"
-                slotProps={{ htmlInput: { step: "0.01", min: "0" } }}
-                value={amountDollars}
-                onChange={(e) => setAmountDollars(e.target.value)}
-                required
-                size="small"
-                sx={{ width: 140 }}
-              />
-              <Autocomplete
-                freeSolo
-                size="small"
-                options={EXPENSE_CATEGORIES}
-                inputValue={category}
-                onInputChange={(_, value) => setCategory(value)}
-                renderInput={(params) => <TextField {...params} label="Category" />}
-                sx={{ width: 160 }}
-              />
-            </Stack>
-            <Stack direction="row" spacing={2} sx={{ flexWrap: "wrap", alignItems: "center" }}>
-              {writableFamilies.length > 1 && (
-                <Select size="small" value={createFamilyId} onChange={(e) => setCreateFamilyId(e.target.value)}>
-                  {writableFamilies.map((f) => (
-                    <MenuItem key={f.id} value={f.id}>
-                      {f.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              )}
-              <Select
-                size="small"
-                value={parentId}
-                onChange={(e) => setParentId(e.target.value)}
-                displayEmpty
-                sx={{ minWidth: 160 }}
-              >
-                <MenuItem value="">No parent (general)</MenuItem>
-                {createFamilyParents.map((p) => (
-                  <MenuItem key={p.id} value={p.id}>
-                    {p.name}
-                  </MenuItem>
-                ))}
-              </Select>
-              <Select size="small" value={paidBy} onChange={(e) => setPaidBy(e.target.value)} sx={{ minWidth: 160 }}>
-                <MenuItem value="" disabled>
-                  Paid by…
-                </MenuItem>
-                {createFamilyMembers.map((m) => (
-                  <MenuItem key={m.id} value={m.id}>
-                    {m.full_name || m.email}
-                  </MenuItem>
-                ))}
-              </Select>
-            </Stack>
-            <Box>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-                Split evenly between:
-              </Typography>
-              <Stack direction="row" sx={{ flexWrap: "wrap" }}>
-                {createFamilyMembers.map((m) => (
-                  <FormControlLabel
-                    key={m.id}
-                    control={
-                      <Checkbox
-                        size="small"
-                        checked={splitMemberIds.includes(m.id)}
-                        onChange={() => toggleSplitMember(m.id)}
-                      />
-                    }
-                    label={m.full_name || m.email}
-                  />
-                ))}
-              </Stack>
-            </Box>
-            <Box>
-              <Button type="submit" variant="contained" startIcon={<AddIcon />} disabled={submitting}>
-                Log expense
-              </Button>
-            </Box>
-          </Stack>
-        </Paper>
+          <Box>
+            <Button variant="contained" onClick={() => openCreate("expense", {})}>
+              + Add expense
+            </Button>
+          </Box>
         )}
 
         {families.map((family) => {
