@@ -12,6 +12,22 @@
 // BuildPlan is deterministic given `now` and allocates everything fresh on
 // every call: no package-level slices or arrays are shared or mutated, so
 // two calls never interfere with each other.
+//
+// apply.go writes a Plan to the database directly through the existing
+// repository Create/Update calls (UserRepository, FamilyRepository,
+// MemberRepository, ParentRepository, TaskRepository, TaskNoteRepository,
+// ExpenseRepository, DocumentRepository, ActivityRepository), NOT through
+// the service layer (FamilyService.CreateFamily, TaskService.Create, etc).
+// This is deliberate, not an oversight a future reader should "fix": the
+// services exist to enforce live-user-input validation and to trigger
+// side effects — most notably mailer calls (invite emails, digest emails)
+// — that make no sense for a programmatic seeder writing a backdated,
+// already-complete demo household. Going through the repositories instead
+// keeps seeding fast, side-effect-free, and able to write explicit
+// historical timestamps (CreatedAt/IncurredAt in the past) that the
+// services' create paths don't expose. The one piece of service logic
+// seeding does still need — invite code generation — is reused via the
+// exported service.GenerateInviteCode, not duplicated; see apply.go.
 package demoseed
 
 import "time"

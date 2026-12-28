@@ -81,7 +81,7 @@ func (s *familyService) CreateFamily(ctx context.Context, input models.CreateFam
 
 	var family *models.Family
 	for attempt := 0; attempt < maxInviteCodeAttempts; attempt++ {
-		code, err := generateInviteCode()
+		code, err := GenerateInviteCode()
 		if err != nil {
 			return nil, err
 		}
@@ -324,7 +324,12 @@ func (s *familyService) RequireMembership(ctx context.Context, userID, familyID 
 	return member, nil
 }
 
-func generateInviteCode() (string, error) {
+// GenerateInviteCode returns a random 8-character invite code drawn from
+// inviteCodeAlphabet. It is exported so demoseed.Apply can generate real,
+// collision-checked invite codes for the demo family without duplicating
+// this logic or going through FamilyService.CreateFamily (which pulls in
+// side effects seeding doesn't want).
+func GenerateInviteCode() (string, error) {
 	buf := make([]byte, inviteCodeLength)
 	if _, err := rand.Read(buf); err != nil {
 		return "", err
