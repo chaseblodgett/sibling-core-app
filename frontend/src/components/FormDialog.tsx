@@ -7,6 +7,11 @@ interface FormDialogProps {
   onClose: () => void;
   onSave: () => void | Promise<void>;
   saving?: boolean;
+  // Lets a caller keep the save button disabled for reasons beyond "a save
+  // is in flight" — e.g. CreateDocumentDialog disabling "Upload" until a
+  // file has actually been chosen. Combined with `saving` in the button's
+  // own disabled check; omitting it changes nothing for existing callers.
+  saveDisabled?: boolean;
   saveLabel?: string;
   children: ReactNode;
 }
@@ -15,7 +20,16 @@ interface FormDialogProps {
 // useConfirm — a shared edit-modal shell so every resource's "edit"
 // affordance looks and behaves the same way, instead of each page
 // building its own Dialog from scratch.
-export function FormDialog({ open, title, onClose, onSave, saving, saveLabel = "Save", children }: FormDialogProps) {
+export function FormDialog({
+  open,
+  title,
+  onClose,
+  onSave,
+  saving,
+  saveDisabled,
+  saveLabel = "Save",
+  children,
+}: FormDialogProps) {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     onSave();
@@ -34,7 +48,7 @@ export function FormDialog({ open, title, onClose, onSave, saving, saveLabel = "
           <Button onClick={onClose} color="inherit" disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" variant="contained" disabled={saving}>
+          <Button type="submit" variant="contained" disabled={saving || saveDisabled}>
             {saving ? "Saving…" : saveLabel}
           </Button>
         </DialogActions>

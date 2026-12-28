@@ -85,7 +85,15 @@ export function CreateDocumentDialog({
   }
 
   return (
-    <FormDialog open={open} title="Upload document" onClose={onClose} onSave={handleSave} saving={submitting} saveLabel="Upload">
+    <FormDialog
+      open={open}
+      title="Upload document"
+      onClose={onClose}
+      onSave={handleSave}
+      saving={submitting}
+      saveDisabled={!file || !familyId}
+      saveLabel="Upload"
+    >
       {error && <Alert severity="error">{error}</Alert>}
       {writableFamilies.length > 1 && (
         <Select size="small" value={familyId} onChange={(e) => handleFamilyChange(e.target.value)} fullWidth>
