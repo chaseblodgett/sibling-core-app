@@ -184,7 +184,16 @@ export function ShortcutsSheet({ open, onClose }: ShortcutsSheetProps) {
                   <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
                     Keyboard shortcuts
                   </Typography>
-                  <IconButton size="small" aria-label="Close" onClick={onClose}>
+                  {/* autoFocus matters beyond the obvious a11y win: MUI Modal's
+                      default FocusTrap (unlike CommandPalette, this sheet
+                      doesn't disable it) otherwise parks focus on the Modal's
+                      own outer wrapper, outside this role="dialog" element —
+                      useGlobalShortcuts' suppression check walks up from
+                      document.activeElement via .closest('[role="dialog"]'),
+                      so without a focused descendant inside the dialog, it
+                      never matches and g/n/? leak through to the global
+                      listener while this sheet is open. */}
+                  <IconButton size="small" aria-label="Close" onClick={onClose} autoFocus>
                     <CloseOutlinedIcon fontSize="small" />
                   </IconButton>
                 </Stack>
