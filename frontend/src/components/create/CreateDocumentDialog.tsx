@@ -42,19 +42,43 @@ export function CreateDocumentDialog({
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const wasOpenRef = useRef(false);
 
   // Reset to the dialog's default scope each time it opens, mirroring
   // CreateTaskDialog/CreateExpenseDialog's reset effect but seeded from
   // defaultFamilyId/defaultParentId when the caller provided them.
+  //
+  // Also covers a load-race: this dialog can be opened (from a global
+  // trigger) before useFamilyRoster's writableFamilies has finished
+  // loading, in which case familyId would otherwise latch to "" forever.
+  // Depending on writableFamilies too — not just open — lets this effect
+  // re-seed familyId once the roster actually arrives, without clobbering a
+  // family the user already picked (only acts when familyId is empty or no
+  // longer a valid writable family).
   useEffect(() => {
-    if (!open) return;
-    setFamilyId(defaultFamilyId || writableFamilies[0]?.id || "");
-    setParentId(defaultParentId || "");
-    setCategory("");
-    setFile(null);
-    setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
+    const justOpened = !wasOpenRef.current;
+    wasOpenRef.current = true;
+
+    if (justOpened) {
+      setParentId(defaultParentId || "");
+      setCategory("");
+      setFile(null);
+      setError(null);
+    }
+
+    setFamilyId((current) => {
+      if (justOpened) return defaultFamilyId || writableFamilies[0]?.id || "";
+      const stillValid = current && writableFamilies.some((f) => f.id === current);
+      if (!stillValid && writableFamilies.length > 0) {
+        return defaultFamilyId || writableFamilies[0]?.id || "";
+      }
+      return current;
+    });
+  }, [open, writableFamilies, defaultFamilyId, defaultParentId]);
 
   const familyParents = parentsByFamily.get(familyId) ?? [];
 
@@ -96,7 +120,13 @@ export function CreateDocumentDialog({
     >
       {error && <Alert severity="error">{error}</Alert>}
       {writableFamilies.length > 1 && (
-        <Select size="small" value={familyId} onChange={(e) => handleFamilyChange(e.target.value)} fullWidth>
+        <Select
+          size="small"
+          value={familyId}
+          onChange={(e) => handleFamilyChange(e.target.value)}
+          fullWidth
+          aria-label="Family"
+        >
           {writableFamilies.map((f) => (
             <MenuItem key={f.id} value={f.id}>
               {f.name}
@@ -104,7 +134,14 @@ export function CreateDocumentDialog({
           ))}
         </Select>
       )}
-      <Select size="small" value={parentId} onChange={(e) => setParentId(e.target.value)} displayEmpty fullWidth>
+      <Select
+        size="small"
+        value={parentId}
+        onChange={(e) => setParentId(e.target.value)}
+        displayEmpty
+        fullWidth
+        aria-label="Parent"
+      >
         <MenuItem value="">No parent (general)</MenuItem>
         {familyParents.map((p) => (
           <MenuItem key={p.id} value={p.id}>

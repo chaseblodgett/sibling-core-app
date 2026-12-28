@@ -343,6 +343,14 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                                 borderRadius: 1.5,
                                 cursor: "pointer",
                                 bgcolor: highlighted ? "action.selected" : "transparent",
+                                // action.selected's ~8% overlay alone is too
+                                // low-contrast against the glass surface to be
+                                // the only cue a keyboard user gets for which
+                                // row is current — add the same left-accent
+                                // bar Sidebar.tsx uses for its active nav item,
+                                // on top of (not instead of) that background.
+                                borderLeft: "4px solid",
+                                borderLeftColor: highlighted ? "primary.main" : "transparent",
                               }}
                             >
                               <Icon fontSize="small" sx={{ color: "text.secondary" }} />

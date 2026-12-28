@@ -1,5 +1,5 @@
 import { Alert, Autocomplete, Box, Checkbox, FormControlLabel, MenuItem, Select, Stack, TextField, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import { expensesApi } from "../../api/expenses";
 import { useAuth } from "../../context/AuthContext";
@@ -44,20 +44,44 @@ export function CreateExpenseDialog({
   const [splitMemberIds, setSplitMemberIds] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const wasOpenRef = useRef(false);
 
   // Reset to the dialog's default scope each time it opens, mirroring
   // ExpensesPage's old createFamilyId-default effect but seeded from
   // defaultFamilyId/defaultParentId when the caller provided them.
+  //
+  // Also covers a load-race: this dialog can be opened (from a global
+  // trigger) before useFamilyRoster's writableFamilies has finished
+  // loading, in which case familyId would otherwise latch to "" forever.
+  // Depending on writableFamilies too — not just open — lets this effect
+  // re-seed familyId once the roster actually arrives, without clobbering a
+  // family the user already picked (only acts when familyId is empty or no
+  // longer a valid writable family).
   useEffect(() => {
-    if (!open) return;
-    setDescription("");
-    setAmountDollars("");
-    setCategory("");
-    setFamilyId(defaultFamilyId || writableFamilies[0]?.id || "");
-    setParentId(defaultParentId || "");
-    setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
+    const justOpened = !wasOpenRef.current;
+    wasOpenRef.current = true;
+
+    if (justOpened) {
+      setDescription("");
+      setAmountDollars("");
+      setCategory("");
+      setParentId(defaultParentId || "");
+      setError(null);
+    }
+
+    setFamilyId((current) => {
+      if (justOpened) return defaultFamilyId || writableFamilies[0]?.id || "";
+      const stillValid = current && writableFamilies.some((f) => f.id === current);
+      if (!stillValid && writableFamilies.length > 0) {
+        return defaultFamilyId || writableFamilies[0]?.id || "";
+      }
+      return current;
+    });
+  }, [open, writableFamilies, defaultFamilyId, defaultParentId]);
 
   const familyParents = parentsByFamily.get(familyId) ?? [];
   const familyMembers = membersByFamily.get(familyId) ?? [];
@@ -147,7 +171,13 @@ export function CreateExpenseDialog({
         fullWidth
       />
       {writableFamilies.length > 1 && (
-        <Select size="small" value={familyId} onChange={(e) => setFamilyId(e.target.value)} fullWidth>
+        <Select
+          size="small"
+          value={familyId}
+          onChange={(e) => setFamilyId(e.target.value)}
+          fullWidth
+          aria-label="Family"
+        >
           {writableFamilies.map((f) => (
             <MenuItem key={f.id} value={f.id}>
               {f.name}
@@ -155,7 +185,14 @@ export function CreateExpenseDialog({
           ))}
         </Select>
       )}
-      <Select size="small" value={parentId} onChange={(e) => setParentId(e.target.value)} displayEmpty fullWidth>
+      <Select
+        size="small"
+        value={parentId}
+        onChange={(e) => setParentId(e.target.value)}
+        displayEmpty
+        fullWidth
+        aria-label="Parent"
+      >
         <MenuItem value="">No parent (general)</MenuItem>
         {familyParents.map((p) => (
           <MenuItem key={p.id} value={p.id}>
@@ -163,7 +200,7 @@ export function CreateExpenseDialog({
           </MenuItem>
         ))}
       </Select>
-      <Select size="small" value={paidBy} onChange={(e) => setPaidBy(e.target.value)} fullWidth>
+      <Select size="small" value={paidBy} onChange={(e) => setPaidBy(e.target.value)} fullWidth aria-label="Paid by">
         <MenuItem value="" disabled>
           Paid by…
         </MenuItem>
