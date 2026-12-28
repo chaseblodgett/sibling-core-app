@@ -18,9 +18,9 @@ export const SIDEBAR_WIDTH_EXPANDED = 240;
 export const SIDEBAR_WIDTH_COLLAPSED = 72;
 
 interface SidebarProps {
-  // Optional until Task 7 builds the command palette: Layout.tsx will
-  // then pass its palette's "open" setter down so this row actually
-  // opens something. No-op for now if omitted.
+  // Opens the global command palette, which Layout.tsx owns (it's an
+  // app-shell overlay, not sidebar state). Optional so the Sidebar still
+  // renders standalone — e.g. in isolation — with the row as a no-op.
   onOpenPalette?: () => void;
 }
 
@@ -96,9 +96,8 @@ export function Sidebar({ onOpenPalette }: SidebarProps = {}) {
       )}
 
       <Box sx={{ px: collapsed ? 1 : 2, pb: 1 }}>
-        {/* Search / command palette row. onOpenPalette is wired up for
-            real in Task 7 (Layout.tsx will pass its palette's open
-            setter down) — until then this is a harmless no-op. */}
+        {/* Search / command palette row — the mouse-driven way into the
+            same palette the ⌘K shortcut opens. */}
         <Tooltip title="Search">
           <span>
             <Box

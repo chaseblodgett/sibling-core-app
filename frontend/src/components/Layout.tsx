@@ -1,11 +1,12 @@
 import { Box, Container } from "@mui/material";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { QuickAddProvider } from "../context/QuickAddContext";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { routeFade, withReducedMotion } from "../theme/motion";
 import { AnimatedOutlet } from "./AnimatedOutlet";
+import { CommandPalette } from "./command-palette/CommandPalette";
 import { CreateDialogs } from "./create/CreateDialogs";
 import { Logo } from "./Logo";
 import { MobileTabBar } from "./MobileTabBar";
@@ -15,6 +16,10 @@ import { allNavItems } from "./nav/navConfig";
 export function Layout() {
   const location = useLocation();
   const reduced = usePrefersReducedMotion();
+  // Owned here rather than inside Sidebar: the palette is a global overlay
+  // (the sidebar's Search row opens it today, the global ⌘K shortcut will
+  // too), so it lives alongside CreateDialogs at the app-shell level.
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   // Keeps the browser tab readable with several Caretree tabs open,
   // instead of every authenticated page saying just "Caretree".
@@ -26,7 +31,7 @@ export function Layout() {
   return (
     <QuickAddProvider>
       <Box sx={{ minHeight: "100vh", display: "flex" }}>
-        <Sidebar />
+        <Sidebar onOpenPalette={() => setPaletteOpen(true)} />
 
         <Box sx={{ flexGrow: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
           <Box
@@ -71,6 +76,7 @@ export function Layout() {
         </Box>
 
         <CreateDialogs />
+        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       </Box>
     </QuickAddProvider>
   );
