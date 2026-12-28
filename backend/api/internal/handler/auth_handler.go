@@ -104,6 +104,8 @@ func mapAuthError(err error) (int, string) {
 		return http.StatusUnauthorized, err.Error()
 	case errors.Is(err, service.ErrGoogleEmailUnverified):
 		return http.StatusBadRequest, err.Error()
+	case errors.Is(err, service.ErrNotDemo):
+		return http.StatusBadRequest, err.Error()
 	default:
 		return http.StatusInternalServerError, "internal server error"
 	}

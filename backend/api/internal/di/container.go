@@ -72,6 +72,7 @@ func Build(ctx context.Context) (*Container, error) {
 	exportService := service.NewExportService(expenseRepo, taskRepo, memberRepo, parentRepo)
 	notificationPrefsService := service.NewNotificationPreferencesService(notificationPrefsRepo)
 	digestService := service.NewDigestService(notificationPrefsRepo, memberRepo, familyRepo, activityRepo, mailService)
+	demoService := service.NewDemoService(userRepo, familyRepo, memberRepo, parentRepo, taskRepo, taskNoteRepo, expenseRepo, documentRepo, activityRepo, fileStorage, authService)
 
 	// Handlers
 	handlers := &handler.Handlers{
@@ -85,6 +86,7 @@ func Build(ctx context.Context) (*Container, error) {
 		Contribution:            handler.NewContributionHandler(contributionService, familyService, authService),
 		Export:                  handler.NewExportHandler(exportService, familyService, authService),
 		NotificationPreferences: handler.NewNotificationPreferencesHandler(notificationPrefsService, authService),
+		Demo:                    handler.NewDemoHandler(demoService, authService),
 	}
 
 	return &Container{

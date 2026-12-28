@@ -20,6 +20,17 @@ type GoogleSignInRequest struct {
 	IDToken string `json:"id_token"`
 }
 
+// ConvertDemoRequest is the JSON body for POST /auth/demo/convert. It
+// supplies the real credentials a demo visitor wants to use going forward;
+// the account being converted comes from the authenticated request context,
+// not this body.
+type ConvertDemoRequest struct {
+	Email     string `json:"email"`
+	Password  string `json:"password"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+}
+
 // SignUpInput carries the fields needed to register a new user.
 type SignUpInput struct {
 	Email     string

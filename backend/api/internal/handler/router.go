@@ -19,6 +19,7 @@ type Handlers struct {
 	Contribution            *ContributionHandler
 	Export                  *ExportHandler
 	NotificationPreferences *NotificationPreferencesHandler
+	Demo                    *DemoHandler
 }
 
 // RegisterRoutes mounts all API routes under /api/v1, plus a top-level
@@ -40,4 +41,5 @@ func RegisterRoutes(e *echo.Echo, h *Handlers) {
 	h.Contribution.RegisterRoutes(v1)
 	h.Export.RegisterRoutes(v1)
 	h.NotificationPreferences.RegisterRoutes(v1)
+	h.Demo.RegisterRoutes(v1)
 }
