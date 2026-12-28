@@ -157,7 +157,7 @@ export function Sidebar({ onOpenPalette }: SidebarProps = {}) {
                 alignItems: "center",
                 justifyContent: collapsed ? "center" : "flex-start",
                 gap: 1,
-                border: "1px dashed",
+                border: "1px solid",
                 borderColor: "divider",
                 borderRadius: (theme) => `${theme.shape.borderRadius}px`,
                 bgcolor: "transparent",
