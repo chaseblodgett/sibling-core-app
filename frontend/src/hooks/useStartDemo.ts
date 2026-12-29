@@ -16,7 +16,12 @@ export function useStartDemo() {
     setLoading(true);
     try {
       await startDemo();
-      navigate("/app", { replace: true });
+      // A push, not a replace: this hook is called directly from pages
+      // (the marketing hero, /login) rather than from an intermediate
+      // route, so replacing would clobber the caller's own history entry
+      // — back-button-from-/app would skip right past it. A push keeps
+      // "back" landing on wherever the demo button was clicked.
+      navigate("/app");
     } catch {
       notify("That didn't load. Try again.", "error");
     } finally {
