@@ -964,6 +964,64 @@ keyed on `location.pathname`, matched against `navConfig.ts`'s
 `allNavItems` (previously a private array local to `Layout.tsx`), sets
 `document.title` to `"<Page> · Caretree"`.
 
+**`Sidebar`'s `topOffset` prop** — MUI's permanent `Drawer` renders its
+`Paper` with `position: fixed; top: 0; height: 100%` regardless of where
+the `Drawer` sits in the surrounding flex layout, so it pins to the
+literal viewport top rather than to its flex container's start. Demo
+mode's `DemoBanner` (see "Demo mode chrome" below) sits above the
+sidebar/content row and needs the sidebar to start below it instead of
+fighting it for that strip, so `Layout.tsx` measures the banner's
+rendered height with a `ResizeObserver` and passes it down as
+`topOffset`; `Sidebar` applies it to its Paper's `top`/`height`. Defaults
+to `0` (full-height, viewport-pinned — the original behavior) when
+nothing sits above it, so this costs nothing for a non-demo user.
+
+### Demo mode chrome (`DemoBanner.tsx`, `demo-tour/`, `data-tour` anchors)
+
+Three conventions introduced for the time-limited demo account, each
+reusable the next time the app needs similar app-wide chrome.
+
+**Persistent non-dismissible banner (`components/DemoBanner.tsx`)** — a
+full-width strip rendered by `Layout.tsx` above the sidebar/content row,
+shown only while `user.is_demo` (renders `null` otherwise, so it costs a
+non-demo user nothing). `role="status"`, `warning`-tinted (a light alpha
+wash over the page background, not `error` red — this isn't a problem to
+react to), and deliberately has no close affordance: it goes away only
+when the account is converted or the demo expires, never from the user
+dismissing it. Use this pattern for any future "the user needs to keep
+seeing this on every page" message — never add a dismiss button to it,
+or it stops doing its job.
+
+**Guided-tour overlay (`components/demo-tour/`)** — a one-time spotlight
+tour (`DemoTour.tsx`, gated on `user.is_demo` and a `localStorage` "seen"
+flag) that highlights one `data-tour` anchor per step with a callout
+beside it. The spotlight is a transparent `Box` whose huge `boxShadow`
+spread (`0 0 0 9999px <scrim>`) dims everything except a cutout over the
+target — deliberately not an MUI `Modal`/`Backdrop`, so the underlying
+page has `pointerEvents` intact and stays genuinely usable while the
+tour is up (the step that asks the visitor to use the real status
+dropdown depends on this). Both the spotlight and its callout render at
+`theme.zIndex.modal - 2` / `- 1`, one band below MUI's own modal
+z-index — low enough that a real dialog (e.g. a create dialog opened
+mid-tour) still stacks above the tour, high enough to sit above ordinary
+page content. Reach for this pattern instead of a `Modal`-based walkthrough
+whenever the tour needs the page to stay interactive underneath it.
+
+**`data-tour` anchor convention** — a `data-tour="<name>"` attribute is
+the only contract between a tour step (`demo-tour/tourSteps.ts`) and the
+page it points at; `useTourTarget.ts` finds it with
+`[data-tour="<name>"]`. Anchors live on ordinary page elements —
+`Sidebar.tsx` (`command-palette`), `DashboardPage.tsx` (`priorities`),
+`TasksPage.tsx` (`complete-task`), `ExpensesPage.tsx`
+(`expense-balances`), `EmergencyCardPage.tsx` (`emergency-card`). Adding
+a new tour step means adding one new `data-tour` attribute, not touching
+the tour's own code. The one rule worth preserving: a name must resolve
+to **at most one** rendered anchor at a time — `TasksPage.tsx` tracks
+"the first not-yet-done task in render order" with a closure flag and
+only puts `data-tour="complete-task"` on that one row, specifically so a
+list render never produces a duplicate anchor for the tour to land on
+ambiguously.
+
 ### Quick add (`context/QuickAddContext.tsx`, `components/create/`)
 
 `QuickAddContext` is state-only — `active: { kind, options } | null`
