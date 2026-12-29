@@ -333,7 +333,7 @@ export function ExpensesPage() {
             >
               {familyBalances.length > 0 && (
                 <>
-                  <List dense sx={{ px: 1 }}>
+                  <List dense sx={{ px: 1 }} data-tour="expense-balances">
                     {familyBalances.map((b) => (
                       <ListItem key={b.member_id} disableGutters sx={{ px: 2 }}>
                         <ListItemText primary={memberName(b.member_id)} secondary={b.net_cents > 0 ? "is owed" : "owes"} />

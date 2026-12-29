@@ -335,7 +335,7 @@ function FamilyDashboardBlock({
         </List>
       ) : (
         <>
-        <Grid container spacing={0} sx={{ p: 2 }}>
+        <Grid container spacing={0} sx={{ p: 2 }} data-tour="priorities">
           <Grid size={{ xs: 6, sm: 3 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
               <TaskIcon fontSize="small" sx={{ color: "text.disabled" }} />

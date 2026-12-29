@@ -121,6 +121,7 @@ export function Sidebar({ onOpenPalette, topOffset = 0 }: SidebarProps = {}) {
               type="button"
               onClick={() => onOpenPalette?.()}
               aria-label="Search"
+              data-tour="command-palette"
               sx={{
                 width: "100%",
                 display: "flex",

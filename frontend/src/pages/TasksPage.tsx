@@ -295,6 +295,20 @@ export function TasksPage() {
   const colors = familyColorMap(families, theme.palette.mode);
   const filteredParentName = parentFilter ? parentName(parentFilter) : undefined;
 
+  // Tracks which task row is the first not-yet-done one across the whole
+  // rendered list (in the same order families/tasks render below), so the
+  // guided tour (Task 24) has exactly one `data-tour="complete-task"`
+  // anchor rather than one per row. Plain closure variable, not state —
+  // it only needs to live for this one render pass.
+  let firstIncompleteTaskMarked = false;
+  function isFirstIncompleteTask(task: Task) {
+    if (task.status !== "done" && !firstIncompleteTaskMarked) {
+      firstIncompleteTaskMarked = true;
+      return true;
+    }
+    return false;
+  }
+
   return (
     <>
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2, flexWrap: "wrap", gap: 2 }}>
@@ -398,6 +412,7 @@ export function TasksPage() {
                         isViewer={isViewerOf(task.family_id)}
                         parentLabel={parentName(task.parent_id)}
                         assigneeLabel={memberName(task.assignee_id)}
+                        isFirstIncompleteTask={isFirstIncompleteTask(task)}
                         onStatusChange={(status) => handleStatusChange(task, status)}
                         onEdit={() => openEditTask(task)}
                         onDelete={() => confirmDelete(task)}
@@ -504,6 +519,7 @@ function TaskRow({
   isViewer,
   parentLabel,
   assigneeLabel,
+  isFirstIncompleteTask,
   onStatusChange,
   onEdit,
   onDelete,
@@ -512,6 +528,7 @@ function TaskRow({
   isViewer: boolean;
   parentLabel?: string;
   assigneeLabel?: string;
+  isFirstIncompleteTask?: boolean;
   onStatusChange: (status: TaskStatus) => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -561,6 +578,7 @@ function TaskRow({
               onChange={(e) => onStatusChange(e.target.value as TaskStatus)}
               disabled={isViewer}
               sx={{ minWidth: 140 }}
+              data-tour={isFirstIncompleteTask ? "complete-task" : undefined}
             >
               {Object.entries(STATUS_LABEL).map(([value, label]) => (
                 <MenuItem key={value} value={value}>

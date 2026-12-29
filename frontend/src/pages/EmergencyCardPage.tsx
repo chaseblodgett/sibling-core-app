@@ -77,6 +77,7 @@ export function EmergencyCardPage() {
 
       <Box
         className="print-card"
+        data-tour="emergency-card"
         sx={{
           maxWidth: 560,
           mx: "auto",
