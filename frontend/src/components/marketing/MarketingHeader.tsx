@@ -61,12 +61,13 @@ function fade(...properties: string[]) {
 }
 
 interface MarketingHeaderProps {
+  signedIn: boolean;
   primaryCta: { label: string; to: string };
 }
 
-export function MarketingHeader({ primaryCta }: MarketingHeaderProps) {
+export function MarketingHeader({ signedIn, primaryCta }: MarketingHeaderProps) {
   const theme = useTheme();
-  const { user, loading } = useAuth();
+  const { loading } = useAuth();
   const scrolled = useScrollTrigger({ disableHysteresis: true, threshold: 8 });
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [menuOpen, setMenuOpen] = useState(false);
@@ -148,7 +149,7 @@ export function MarketingHeader({ primaryCta }: MarketingHeaderProps) {
           ))}
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, ml: "auto" }}>
-          {!user && (
+          {!signedIn && (
             <Button
               component={RouterLink}
               to="/login"
@@ -166,7 +167,7 @@ export function MarketingHeader({ primaryCta }: MarketingHeaderProps) {
               visibility: authVisibility,
               // At 320px "Go to Dashboard" would push the menu button off
               // the screen.
-              ...(user && { "@media (max-width: 359.95px)": { px: 1 } }),
+              ...(signedIn && { "@media (max-width: 359.95px)": { px: 1 } }),
             }}
           >
             {primaryCta.label}
@@ -222,7 +223,7 @@ export function MarketingHeader({ primaryCta }: MarketingHeaderProps) {
             {link.label}
           </Button>
         ))}
-        {!user && (
+        {!signedIn && (
           <Box sx={{ visibility: authVisibility }}>
             <Divider sx={{ my: 1 }} />
             <Button component={RouterLink} to="/login" color="inherit" sx={menuItemSx}>

@@ -140,7 +140,9 @@ export function LoginPage() {
               user away, so without this check a signed-in real user who
               lands here could click this and get silently logged out of
               their real account into a demo. Only show the demo CTA when
-              there's no signed-in user, same as MarketingPage.tsx. */}
+              there's no signed-in user. MarketingPage.tsx is stricter: it
+              also hides the demo while a token is stored but the user
+              couldn't be loaded, as in an API outage. */}
           {!user && (
             <>
               <Divider>or</Divider>

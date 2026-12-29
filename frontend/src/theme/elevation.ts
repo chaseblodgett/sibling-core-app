@@ -73,10 +73,10 @@ export function glassHeaderSx(mode: Mode): SxProps<Theme> {
 // (tier-1 shadow appears), settling back flat on press. Timed off the
 // shared motion tokens so it matches the rest of the app's feedback
 // timing instead of an ad-hoc duration. The shadow change is feedback
-// (always on); the lift itself is movement, so — same pattern as
-// MarketingPage.tsx's heroReveal — the transform/transition are gated
-// under a CSS media query rather than a JS hook, since this is a plain
-// sx object with no component of its own to call usePrefersReducedMotion in.
+// (always on); the lift itself is movement, so the transform/transition
+// are gated under a CSS media query rather than a JS hook, since this is
+// a plain sx object with no component of its own to call
+// usePrefersReducedMotion in.
 export function interactiveCardSx(mode: Mode): SxProps<Theme> {
   return {
     "@media (prefers-reduced-motion: no-preference)": {

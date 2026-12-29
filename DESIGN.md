@@ -37,6 +37,12 @@ colors:
   semantic-error: "#e0695c"
 
 typography:
+  display:
+    fontFamily: Fraunces
+    fontSize: 64px
+    fontWeight: 600
+    lineHeight: 1.05
+    letterSpacing: -0.5px
   heading-1:
     fontFamily: Fraunces
     fontSize: 48px
@@ -242,6 +248,19 @@ components:
     backdropFilter: "blur(16px) saturate(140%)"
     backgroundColor: "rgba(24,28,21,0.72)"
     borderBottom: "1px solid rgba(255,255,255,0.08)"
+  hero-backdrop:
+    backgroundColor: transparent
+    pineGlow: "{colors.primary} at 12% (light) / 13% (dark)"
+    clayGlow: "{colors.clay} at 4% (light) / 5% (dark)"
+    contourLines: "{colors.hairline-strong} at up to 70% (light) / 50% (dark), md and up"
+  vignette-frame:
+    backgroundColor: "{colors.surface}"
+    titleBarBackgroundColor: "{colors.canvas}"
+    titleBarHeight: 2.75rem
+    rounded: "{rounded.lg}"
+    border: "1px solid {colors.hairline}"
+    height: 35rem
+    heightMobile: 40rem
 ---
 
 ## Overview
@@ -404,7 +423,8 @@ third face in.
 
 | Token | Size | Weight | Family | Use |
 |---|---|---|---|---|
-| `{typography.heading-1}` | 48px | 600 | Fraunces | Marketing hero |
+| `{typography.display}` | 64px | 600 | Fraunces | Marketing hero's headline: this size from `lg` up, then 48px at `md`, 56px at `sm` and 40px at `xs`, always at line height 1.05 |
+| `{typography.heading-1}` | 48px | 600 | Fraunces | MUI's `h1` default. Not used as is: only the marketing hero uses that variant, with the `display` sizes and line height |
 | `{typography.heading-2}` | 36px | 600 | Fraunces | Marketing section openers |
 | `{typography.page-title}` | 30px | 600 | Fraunces | Every page's own title (MUI `h4`) |
 | `{typography.heading-3}` | 28px | 600 | Inter | (reserved; unused in-app today) |
@@ -444,9 +464,9 @@ third face in.
 
 ### Grid & Container
 - 1200px max-width for marketing and the authenticated app alike.
-- Marketing hero: left-aligned headline + CTA column paired with a
-  real-product-preview card, not a centered layout — this is a working
-  tool, not a brand-film landing page.
+- Marketing hero: two equal columns, left-aligned headline and CTAs
+  beside a small app window (`vignette-frame`), not a centered layout —
+  this is a working tool, not a brand-film landing page.
 
 ## Elevation & Depth
 
@@ -461,7 +481,7 @@ against a dark background.
 |---|---|---|---|
 | 0 (flat) | No shadow; `{colors.hairline}` border | No shadow; light `hairline` border | Default cards, list rows |
 | 1 (card) | `inset 0 1px 0 0 rgba(255,255,255,0.05), rgba(0,0,0,0.45) 0px 4px 14px 0px` | `inset 0 1px 0 0 rgba(255,255,255,0.6), rgba(32,23,12,0.10) 0px 4px 14px 0px` | Floated surfaces (login card, interactive-card hover) |
-| 2 (floated) | `inset 0 1px 0 0 rgba(255,255,255,0.06), rgba(0,0,0,0.5) 0px 20px 44px -12px` | `inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px` | Marketing hero's product preview, marketing header's mobile panel |
+| 2 (floated) | `inset 0 1px 0 0 rgba(255,255,255,0.06), rgba(0,0,0,0.5) 0px 20px 44px -12px` | `inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px` | Marketing hero's app window (`vignette-frame`), marketing header's mobile panel |
 | Glass | `backdropFilter: blur(16px) saturate(140%)`, `rgba(24,28,21,0.72)` bg, `rgba(255,255,255,0.08)` border | same blur/saturate, `rgba(255,255,255,0.72)` bg, `rgba(0,0,0,0.06)` border | Overlays, command palette |
 | Glass header | Same blur/saturate/tint as Glass, but border only on the bottom edge | same | Marketing header, once scrolled |
 
@@ -627,6 +647,32 @@ for the parent "key info" card (`components/ParentKeyInfo.tsx`) —
 emergency-relevant info should look different from everything around
 it.
 
+**`vignette-frame`** — `components/marketing/VignetteFrame.tsx`, the
+marketing hero's mini app window: `{colors.canvas}` title bar over a
+`{colors.surface}` body, hairline border, `{rounded.lg}`, tier 2 shadow.
+The title bar holds the brand mark (decorative, hidden from screen
+readers) and an optional right-aligned `action`. No traffic-light dots:
+it should read as Caretree, not as a screenshot of a Mac. Its height is
+fixed, 35rem and 40rem below `sm`, so the preview can load inside it
+without moving the page. In rem, so it grows with the reader's text size.
+Without children it shows a still placeholder in the preview's own layout,
+also hidden from screen readers.
+
+**`hero-backdrop`** — `components/marketing/HeroBackdrop.tsx`, the ground
+behind the marketing hero and its transparent header. Three quiet layers,
+all static CSS and inline SVG: a pine glow behind the app window, a
+fainter clay glow low on the left, and thin contour lines like the grain
+around a fork in a piece of wood. The lines follow the logo's own trunk
+and three branches, so the pattern belongs to this product; they fade out
+before they reach the text or the header. The clay glow and the lines are
+for `md` and up; below that, too little of them shows around the app
+window. The pine glow and the lines are sized from the app window, so
+they follow its height. A fine static grain runs through both glows, because Firefox and
+Safari would otherwise show them as rings; the strengths in the front
+matter are averages over it. Light and dark are tuned separately. It's
+the only decorative background in the system: don't reuse it behind app
+screens, and if it's ever the first thing you notice, turn it down.
+
 ### Inputs & Forms
 
 **`text-input`** — Background `{colors.canvas}`, border
@@ -732,7 +778,8 @@ chrome, which the bare pine-on-transparent mark alone would not.
 - Don't mix link-blue with pine — one navigates, one acts
 - Don't introduce a third typeface beyond Fraunces + Inter
 - Don't add scattered hover/entrance animation on every card — one
-  deliberate moment (the marketing hero) beats effects everywhere
+  deliberate moment (the marketing hero's vignette) beats effects
+  everywhere, and nothing around it, headline included, animates in
 
 ## Responsive Behavior
 
@@ -758,8 +805,9 @@ chrome, which the bare pine-on-transparent mark alone would not.
   link row that scrolls sideways hides some of its options. Below 360px
   "Go to Dashboard" drops to 8px side padding so the menu button stays
   on screen.
-- **Marketing hero**: product-preview card moves below the text/CTA
-  column on mobile.
+- **Marketing hero**: below `md` the app window moves under the text. The
+  headline is 56px on tablets and 40px on phones, where the CTAs also
+  stack at full width.
 - **Feature/stat grids**: multi-column desktop → 1–2 column mobile.
 
 ## Brand Voice
@@ -1224,16 +1272,11 @@ Lives at `/`, outside `ProtectedRoute` and outside the authenticated
 `Layout` — its own sticky header (below), not the app nav bar.
 Deliberately built on the same MUI + this spec's tokens as
 the authenticated app, not a separate visual system: this app's own
-garden tag palette (`utils/familyColor.ts`'s `PALETTE`, re-declared
-locally here rather than exported/imported, matching how other pages
-already duplicate small single-use constants) *is* the product's visual
-identity, so the sign-up moment shouldn't feel like landing in a
-different product. The hero's "product preview" card is a faithful
-mini-recreation of a real `FamilySection` + task row (same chip styling,
-same tinted header) rather than a generic mockup graphic, and carries
-the one deliberate entrance animation in the app (a single fade +
-slight rise on load, guarded by `prefers-reduced-motion`) — not
-repeated on every section below it. Content follows the
+garden tag palette *is* the product's visual identity, so the sign-up
+moment shouldn't feel like landing in a different product. The page and
+its hero share `components/marketing/marketingPalette.ts`, which repeats
+the values of `utils/familyColor.ts`'s `PALETTE` because here each hue is
+tied to a feature, not to a family. Content follows the
 `frontend-design` skill's anti-generic-tell checklist: every section
 names a specific, recognizable caregiving moment instead of an abstract
 feature label, each one mapping to an actually-shipped feature; the
@@ -1241,7 +1284,29 @@ feature label, each one mapping to an actually-shipped feature; the
 the four scenario cards are not (2×2 grid, no numbering) because they
 aren't. The primary CTA is `useAuth()`-aware — "Sign up free" when
 logged out, "Go to Dashboard" when already signed in — in the header
-and every CTA button on the page, not just once.
+and every CTA button on the page, not just once. `MarketingPage.tsx`
+decides this once and passes it down. A stored session token counts as
+signed in even when auth settles without a user: that means the server
+couldn't be reached, and the session may still be good. An expired token
+is cleared before auth settles. Only the hero leads with
+something else (below).
+
+**Hero** (`components/marketing/MarketingHero.tsx`; backdrop and app
+window under "Cards & Containers", mobile layout under "Collapsing
+Strategy"):
+- Signed out, "Try the live demo" is the contained button and "Sign up
+  free" the outlined one, because the demo asks for nothing. Log in stays
+  in the header. Signed in, "Go to Dashboard" is the only button:
+  starting a demo would replace the visitor's session.
+- The headline and subhead are in the first render and never fade in.
+- While `useAuth().loading` is true, the buttons and the line under them
+  keep their space but are hidden, so the app window doesn't move once
+  auth settles.
+- The demo button is always as wide as its loading label, "Setting up
+  your sample family…", so starting a demo moves nothing. While
+  loading it looks disabled and ignores clicks, but uses `aria-disabled`,
+  because `disabled` would drop keyboard focus. The label is
+  `{colors.ink}`, not the disabled grey, because it's still worth reading.
 
 **Header** (`components/marketing/MarketingHeader.tsx`; look and states
 under "Navigation", mobile layout under "Collapsing Strategy"):
