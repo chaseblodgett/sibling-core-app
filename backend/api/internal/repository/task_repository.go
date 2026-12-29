@@ -24,6 +24,14 @@ type TaskRepository interface {
 	ListByFamily(ctx context.Context, familyID string, parentID *string) ([]*models.Task, error)
 	Update(ctx context.Context, task *models.Task) error
 	Delete(ctx context.Context, id string) error
+	// ReassignCreatedBy repoints every task whose created_by is fromMemberID
+	// onto toMemberID. tasks.created_by is NOT NULL with ON DELETE RESTRICT,
+	// so a member's membership row cannot be deleted while any task still
+	// references it as creator (see DemoService.ConvertDemo, which calls
+	// this before removing a converting demo member's membership). A
+	// multi-row update: zero affected rows is a normal outcome (the member
+	// never created a task), not an error.
+	ReassignCreatedBy(ctx context.Context, fromMemberID, toMemberID string) error
 }
 
 // postgresTaskRepository is the Postgres-backed implementation of TaskRepository.
@@ -133,6 +141,19 @@ func (r *postgresTaskRepository) Delete(ctx context.Context, id string) error {
 		return ErrTaskNotFound
 	}
 	return nil
+}
+
+func (r *postgresTaskRepository) ReassignCreatedBy(ctx context.Context, fromMemberID, toMemberID string) error {
+	query, args, err := dialect.Update(tasksTable).
+		Set(goqu.Record{"created_by": toMemberID}).
+		Where(goqu.Ex{"created_by": fromMemberID}).
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Exec(ctx, query, args...)
+	return err
 }
 
 func taskSelectDataset() *goqu.SelectDataset {

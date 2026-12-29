@@ -38,6 +38,14 @@ type ExpenseRepository interface {
 	// SetDocumentID attaches (or, with a nil documentID, detaches) a
 	// receipt document to an expense.
 	SetDocumentID(ctx context.Context, expenseID string, documentID *string) error
+	// ReassignPaidBy repoints every expense whose paid_by is fromMemberID
+	// onto toMemberID. expenses.paid_by is NOT NULL with ON DELETE RESTRICT,
+	// so a member's membership row cannot be deleted while any expense
+	// still references it as payer (see DemoService.ConvertDemo, which
+	// calls this before removing a converting demo member's membership). A
+	// multi-row update: zero affected rows is a normal outcome (the member
+	// never paid an expense), not an error.
+	ReassignPaidBy(ctx context.Context, fromMemberID, toMemberID string) error
 
 	ListSplitsByExpense(ctx context.Context, expenseID string) ([]*models.ExpenseSplit, error)
 	// ListSplitsByFamily returns every split across every expense in a
@@ -261,6 +269,19 @@ func (r *postgresExpenseRepository) SetSplitSettled(ctx context.Context, splitID
 		return ErrSplitNotFound
 	}
 	return nil
+}
+
+func (r *postgresExpenseRepository) ReassignPaidBy(ctx context.Context, fromMemberID, toMemberID string) error {
+	query, args, err := dialect.Update(expensesTable).
+		Set(goqu.Record{"paid_by": toMemberID}).
+		Where(goqu.Ex{"paid_by": fromMemberID}).
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Exec(ctx, query, args...)
+	return err
 }
 
 func expenseSelectDataset() *goqu.SelectDataset {

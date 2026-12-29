@@ -28,6 +28,9 @@ func newTestDemoServiceDeps(t *testing.T) (
 	service.DemoService,
 	*mockrepository.MockUserRepository,
 	*mockrepository.MockMemberRepository,
+	*mockrepository.MockTaskRepository,
+	*mockrepository.MockExpenseRepository,
+	*mockrepository.MockDocumentRepository,
 ) {
 	t.Helper()
 
@@ -107,11 +110,11 @@ func newTestDemoServiceDeps(t *testing.T) (
 		taskRepo, taskNoteRepo, expenseRepo, documentRepo, activityRepo,
 		fileStorage, authService,
 	)
-	return svc, userRepo, memberRepo
+	return svc, userRepo, memberRepo, taskRepo, expenseRepo, documentRepo
 }
 
 func TestStartDemoSuccess(t *testing.T) {
-	svc, _, _ := newTestDemoServiceDeps(t)
+	svc, _, _, _, _, _ := newTestDemoServiceDeps(t)
 	ctx := context.Background()
 
 	resp, err := svc.StartDemo(ctx)
@@ -129,7 +132,7 @@ func TestStartDemoSuccess(t *testing.T) {
 }
 
 func TestConvertDemoRejectsNonDemoUser(t *testing.T) {
-	svc, userRepo, memberRepo := newTestDemoServiceDeps(t)
+	svc, userRepo, memberRepo, _, _, _ := newTestDemoServiceDeps(t)
 	ctx := context.Background()
 
 	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
@@ -161,7 +164,7 @@ func TestConvertDemoRejectsNonDemoUser(t *testing.T) {
 }
 
 func TestConvertDemoRejectsTakenEmail(t *testing.T) {
-	svc, userRepo, memberRepo := newTestDemoServiceDeps(t)
+	svc, userRepo, memberRepo, _, _, _ := newTestDemoServiceDeps(t)
 	ctx := context.Background()
 
 	demoUser := &models.User{ID: "user-1", Email: "demo-daniel-abc123@demo.caretree.app", FirstName: "Daniel", LastName: "Marsh", IsDemo: true}
@@ -195,7 +198,7 @@ func TestConvertDemoRejectsTakenEmail(t *testing.T) {
 }
 
 func TestConvertDemoSuccess(t *testing.T) {
-	svc, userRepo, memberRepo := newTestDemoServiceDeps(t)
+	svc, userRepo, memberRepo, taskRepo, expenseRepo, documentRepo := newTestDemoServiceDeps(t)
 	ctx := context.Background()
 
 	demoUser := &models.User{ID: "user-1", Email: "demo-daniel-abc123@demo.caretree.app", FirstName: "Daniel", LastName: "Marsh", IsDemo: true}
@@ -222,6 +225,33 @@ func TestConvertDemoSuccess(t *testing.T) {
 	memberRepo.ListByUserFunc = func(ctx context.Context, userID string) ([]*models.Member, error) {
 		assert.Equal(t, "user-1", userID)
 		return memberships, nil
+	}
+	// Each membership's family has exactly one other member to reassign
+	// content to — family-1 -> member-1-sibling, family-2 -> member-2-sibling.
+	memberRepo.ListByFamilyFunc = func(ctx context.Context, familyID string) ([]*models.Member, error) {
+		switch familyID {
+		case "family-1":
+			return []*models.Member{
+				{ID: "member-1", FamilyID: "family-1", UserID: "user-1"},
+				{ID: "member-1-sibling", FamilyID: "family-1", UserID: "user-sibling-1"},
+			}, nil
+		case "family-2":
+			return []*models.Member{
+				{ID: "member-2", FamilyID: "family-2", UserID: "user-1"},
+				{ID: "member-2-sibling", FamilyID: "family-2", UserID: "user-sibling-2"},
+			}, nil
+		}
+		t.Fatalf("ListByFamily called with unexpected family id %q", familyID)
+		return nil, nil
+	}
+	taskRepo.ReassignCreatedByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		return nil
+	}
+	expenseRepo.ReassignPaidByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		return nil
+	}
+	documentRepo.ReassignUploadedByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		return nil
 	}
 	var deletedIDs []string
 	memberRepo.DeleteFunc = func(ctx context.Context, id string) error {
@@ -253,4 +283,121 @@ func TestConvertDemoSuccess(t *testing.T) {
 	assert.False(t, resp.User.IsDemo)
 	assert.Nil(t, resp.User.DemoExpiresAt)
 	assert.Equal(t, "jane@example.com", resp.User.Email)
+}
+
+// TestConvertDemoReassignsContentBeforeDeletingMembership covers the bug
+// found during Task 25's live Playwright verification: tasks.created_by,
+// expenses.paid_by, and documents.uploaded_by all reference members(id) with
+// NOT NULL + ON DELETE RESTRICT, so deleting the converting member's
+// membership before reassigning its content 500s with a foreign-key
+// violation in production (mocks never caught this because they don't
+// enforce real constraints). A callOrder recorder — shared across every
+// mock closure, the same technique demo_cleanup_service_test.go uses — lets
+// this test assert the three reassignment calls happen, with the correct
+// from/to member IDs, strictly before MemberRepository.Delete is called for
+// the converting membership. A reordering regression (delete-then-reassign)
+// would fail this test even though every call still "happens eventually".
+func TestConvertDemoReassignsContentBeforeDeletingMembership(t *testing.T) {
+	svc, userRepo, memberRepo, taskRepo, expenseRepo, documentRepo := newTestDemoServiceDeps(t)
+	ctx := context.Background()
+
+	demoUser := &models.User{ID: "user-1", Email: "demo-daniel-abc123@demo.caretree.app", FirstName: "Daniel", LastName: "Marsh", IsDemo: true}
+
+	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
+		return demoUser, nil
+	}
+	userRepo.FindByEmailFunc = func(ctx context.Context, email string) (*models.User, error) {
+		return nil, repository.ErrUserNotFound
+	}
+	userRepo.ConvertFromDemoFunc = func(ctx context.Context, id, email, passwordHash, firstName, lastName string) error {
+		return nil
+	}
+
+	const (
+		familyID      = "family-1"
+		convertingID  = "member-1"
+		otherMemberID = "member-2"
+	)
+	memberRepo.ListByUserFunc = func(ctx context.Context, userID string) ([]*models.Member, error) {
+		return []*models.Member{{ID: convertingID, FamilyID: familyID, UserID: "user-1"}}, nil
+	}
+	// otherMemberID is listed first here specifically so a naive "always
+	// pick family members[0]" implementation that forgot to skip the
+	// converting member itself would still be exercised correctly — the
+	// production code must skip convertingID regardless of position.
+	memberRepo.ListByFamilyFunc = func(ctx context.Context, fid string) ([]*models.Member, error) {
+		assert.Equal(t, familyID, fid)
+		return []*models.Member{
+			{ID: otherMemberID, FamilyID: familyID, UserID: "user-sibling"},
+			{ID: convertingID, FamilyID: familyID, UserID: "user-1"},
+		}, nil
+	}
+
+	var callOrder []string
+	var reassignCreatedByFrom, reassignCreatedByTo string
+	var reassignPaidByFrom, reassignPaidByTo string
+	var reassignUploadedByFrom, reassignUploadedByTo string
+
+	taskRepo.ReassignCreatedByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		callOrder = append(callOrder, "reassign_created_by")
+		reassignCreatedByFrom, reassignCreatedByTo = fromMemberID, toMemberID
+		return nil
+	}
+	expenseRepo.ReassignPaidByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		callOrder = append(callOrder, "reassign_paid_by")
+		reassignPaidByFrom, reassignPaidByTo = fromMemberID, toMemberID
+		return nil
+	}
+	documentRepo.ReassignUploadedByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		callOrder = append(callOrder, "reassign_uploaded_by")
+		reassignUploadedByFrom, reassignUploadedByTo = fromMemberID, toMemberID
+		return nil
+	}
+	memberRepo.DeleteFunc = func(ctx context.Context, id string) error {
+		assert.Equal(t, convertingID, id)
+		callOrder = append(callOrder, "delete_membership:"+id)
+		return nil
+	}
+
+	resp, err := svc.ConvertDemo(ctx, "user-1", service.ConvertDemoInput{
+		Email:     "jane@example.com",
+		Password:  "supersecret123",
+		FirstName: "Jane",
+		LastName:  "Doe",
+	})
+
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+
+	// All three reassignments ran from the converting member onto the other
+	// (surviving) member of the same family.
+	assert.Equal(t, convertingID, reassignCreatedByFrom)
+	assert.Equal(t, otherMemberID, reassignCreatedByTo)
+	assert.Equal(t, convertingID, reassignPaidByFrom)
+	assert.Equal(t, otherMemberID, reassignPaidByTo)
+	assert.Equal(t, convertingID, reassignUploadedByFrom)
+	assert.Equal(t, otherMemberID, reassignUploadedByTo)
+
+	// Ordering: every reassignment call must appear strictly before the
+	// Delete call for the converting membership — the entire point of the
+	// fix. Find each milestone's index and compare directly rather than
+	// trusting a hand-rolled state machine.
+	indexOf := func(target string) int {
+		for i, c := range callOrder {
+			if c == target {
+				return i
+			}
+		}
+		t.Fatalf("expected call %q not found in callOrder %v", target, callOrder)
+		return -1
+	}
+	deleteIdx := indexOf("delete_membership:" + convertingID)
+	reassignIdxs := []int{
+		indexOf("reassign_created_by"),
+		indexOf("reassign_paid_by"),
+		indexOf("reassign_uploaded_by"),
+	}
+	for _, idx := range reassignIdxs {
+		assert.Less(t, idx, deleteIdx, "expected every reassignment call to happen before Delete; callOrder=%v", callOrder)
+	}
 }

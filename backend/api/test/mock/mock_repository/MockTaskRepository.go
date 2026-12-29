@@ -9,11 +9,12 @@ import (
 // MockTaskRepository is a test double for repository.TaskRepository. Assign
 // the *Func fields your test exercises; unset ones return zero values.
 type MockTaskRepository struct {
-	CreateFunc       func(ctx context.Context, task *models.Task) error
-	GetByIDFunc      func(ctx context.Context, id string) (*models.Task, error)
-	ListByFamilyFunc func(ctx context.Context, familyID string, parentID *string) ([]*models.Task, error)
-	UpdateFunc       func(ctx context.Context, task *models.Task) error
-	DeleteFunc       func(ctx context.Context, id string) error
+	CreateFunc            func(ctx context.Context, task *models.Task) error
+	GetByIDFunc           func(ctx context.Context, id string) (*models.Task, error)
+	ListByFamilyFunc      func(ctx context.Context, familyID string, parentID *string) ([]*models.Task, error)
+	UpdateFunc            func(ctx context.Context, task *models.Task) error
+	DeleteFunc            func(ctx context.Context, id string) error
+	ReassignCreatedByFunc func(ctx context.Context, fromMemberID, toMemberID string) error
 }
 
 func (m *MockTaskRepository) Create(ctx context.Context, task *models.Task) error {
@@ -49,4 +50,11 @@ func (m *MockTaskRepository) Delete(ctx context.Context, id string) error {
 		return nil
 	}
 	return m.DeleteFunc(ctx, id)
+}
+
+func (m *MockTaskRepository) ReassignCreatedBy(ctx context.Context, fromMemberID, toMemberID string) error {
+	if m.ReassignCreatedByFunc == nil {
+		return nil
+	}
+	return m.ReassignCreatedByFunc(ctx, fromMemberID, toMemberID)
 }

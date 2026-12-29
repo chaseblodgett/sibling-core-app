@@ -9,12 +9,13 @@ import (
 // MockDocumentRepository is a test double for repository.DocumentRepository.
 // Assign the *Func fields your test exercises; unset ones return zero values.
 type MockDocumentRepository struct {
-	CreateFunc       func(ctx context.Context, document *models.Document) error
-	GetByIDFunc      func(ctx context.Context, id string) (*models.Document, error)
-	ListByFamilyFunc func(ctx context.Context, familyID string, parentID *string) ([]*models.Document, error)
-	DeleteFunc       func(ctx context.Context, id string) error
-	SetFileNameFunc  func(ctx context.Context, id, fileName string) error
-	SetCategoryFunc  func(ctx context.Context, id, category string) error
+	CreateFunc             func(ctx context.Context, document *models.Document) error
+	GetByIDFunc            func(ctx context.Context, id string) (*models.Document, error)
+	ListByFamilyFunc       func(ctx context.Context, familyID string, parentID *string) ([]*models.Document, error)
+	DeleteFunc             func(ctx context.Context, id string) error
+	SetFileNameFunc        func(ctx context.Context, id, fileName string) error
+	SetCategoryFunc        func(ctx context.Context, id, category string) error
+	ReassignUploadedByFunc func(ctx context.Context, fromMemberID, toMemberID string) error
 }
 
 func (m *MockDocumentRepository) Create(ctx context.Context, document *models.Document) error {
@@ -57,4 +58,11 @@ func (m *MockDocumentRepository) SetCategory(ctx context.Context, id, category s
 		return nil
 	}
 	return m.SetCategoryFunc(ctx, id, category)
+}
+
+func (m *MockDocumentRepository) ReassignUploadedBy(ctx context.Context, fromMemberID, toMemberID string) error {
+	if m.ReassignUploadedByFunc == nil {
+		return nil
+	}
+	return m.ReassignUploadedByFunc(ctx, fromMemberID, toMemberID)
 }

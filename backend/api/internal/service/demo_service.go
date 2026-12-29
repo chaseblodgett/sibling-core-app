@@ -160,6 +160,42 @@ func (s *demoService) ConvertDemo(ctx context.Context, userID string, input Conv
 		return nil, err
 	}
 	for _, m := range memberships {
+		// tasks.created_by, expenses.paid_by, and documents.uploaded_by all
+		// reference members(id) ON DELETE RESTRICT (not null). The seeded
+		// demo primary sibling (the only demo user who ever reaches this
+		// code path) typically created most of the family's seeded content,
+		// so deleting this membership outright 500s with a foreign-key
+		// violation. Reassign that content to another member of the same
+		// family first, then delete — leaving the seeded family's data
+		// intact for the still-active demo siblings (up to 24h left before
+		// the cleanup job removes the whole family).
+		familyMembers, err := s.memberRepo.ListByFamily(ctx, m.FamilyID)
+		if err != nil {
+			return nil, err
+		}
+		var otherMemberID string
+		for _, fm := range familyMembers {
+			if fm.ID != m.ID {
+				otherMemberID = fm.ID
+				break
+			}
+		}
+		if otherMemberID == "" {
+			// No other member exists to reassign this content to. Deleting
+			// the membership would still fail on the FK violation, so fail
+			// loudly here instead of silently leaving the membership (and
+			// the eventual Delete call) in a broken state.
+			return nil, errors.New("cannot convert demo account: no other family member exists to reassign content to")
+		}
+		if err := s.taskRepo.ReassignCreatedBy(ctx, m.ID, otherMemberID); err != nil {
+			return nil, err
+		}
+		if err := s.expenseRepo.ReassignPaidBy(ctx, m.ID, otherMemberID); err != nil {
+			return nil, err
+		}
+		if err := s.documentRepo.ReassignUploadedBy(ctx, m.ID, otherMemberID); err != nil {
+			return nil, err
+		}
 		if err := s.memberRepo.Delete(ctx, m.ID); err != nil {
 			return nil, err
 		}

@@ -19,6 +19,7 @@ type MockExpenseRepository struct {
 	ListSplitsByFamilyFunc  func(ctx context.Context, familyID string) ([]*models.ExpenseSplit, error)
 	GetSplitByIDFunc        func(ctx context.Context, id string) (*models.ExpenseSplit, error)
 	SetSplitSettledFunc     func(ctx context.Context, splitID string, settled bool) error
+	ReassignPaidByFunc      func(ctx context.Context, fromMemberID, toMemberID string) error
 }
 
 func (m *MockExpenseRepository) Create(ctx context.Context, expense *models.Expense, splits []*models.ExpenseSplit) error {
@@ -89,4 +90,11 @@ func (m *MockExpenseRepository) SetSplitSettled(ctx context.Context, splitID str
 		return nil
 	}
 	return m.SetSplitSettledFunc(ctx, splitID, settled)
+}
+
+func (m *MockExpenseRepository) ReassignPaidBy(ctx context.Context, fromMemberID, toMemberID string) error {
+	if m.ReassignPaidByFunc == nil {
+		return nil
+	}
+	return m.ReassignPaidByFunc(ctx, fromMemberID, toMemberID)
 }

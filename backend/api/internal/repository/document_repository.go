@@ -30,6 +30,15 @@ type DocumentRepository interface {
 	SetFileName(ctx context.Context, id, fileName string) error
 	// SetCategory changes a document's free-text category.
 	SetCategory(ctx context.Context, id, category string) error
+	// ReassignUploadedBy repoints every document whose uploaded_by is
+	// fromMemberID onto toMemberID. documents.uploaded_by is NOT NULL with
+	// ON DELETE RESTRICT, so a member's membership row cannot be deleted
+	// while any document still references it as uploader (see
+	// DemoService.ConvertDemo, which calls this before removing a
+	// converting demo member's membership). A multi-row update: zero
+	// affected rows is a normal outcome (the member never uploaded a
+	// document), not an error.
+	ReassignUploadedBy(ctx context.Context, fromMemberID, toMemberID string) error
 }
 
 // postgresDocumentRepository is the Postgres-backed implementation of DocumentRepository.
@@ -149,6 +158,19 @@ func (r *postgresDocumentRepository) SetCategory(ctx context.Context, id, catego
 		return ErrDocumentNotFound
 	}
 	return nil
+}
+
+func (r *postgresDocumentRepository) ReassignUploadedBy(ctx context.Context, fromMemberID, toMemberID string) error {
+	query, args, err := dialect.Update(documentsTable).
+		Set(goqu.Record{"uploaded_by": toMemberID}).
+		Where(goqu.Ex{"uploaded_by": fromMemberID}).
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return err
+	}
+	_, err = r.db.Exec(ctx, query, args...)
+	return err
 }
 
 func documentSelectDataset() *goqu.SelectDataset {
