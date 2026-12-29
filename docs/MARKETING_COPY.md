@@ -1,0 +1,435 @@
+# Marketing Copy — Phase 5a
+
+Strategy and final copy for `MarketingPage.tsx`, written before any design work (per
+`POLISH_PLAN.md` Phase 5a). This document is the single source of truth for 5b–5d;
+don't improvise new copy in those phases without updating this doc first.
+
+**Audience:** adult siblings (30–60) who just realized a parent needs ongoing help,
+currently coordinating through a group chat that's turned into noise. Secondary
+audience: recruiters giving the live site ~60 seconds.
+
+**Verified-shipped features this copy is allowed to claim** (checked against the
+codebase, not assumed): tasks with assignment, due dates, recurrence, and an
+optional link to a specific parent; expense logging with splits (even or uneven),
+categories, an optional parent link, and running balances; a private document
+vault (Supabase Storage, proxied through the API, never a public URL), organized
+by category, with a document attachable to an expense as its receipt; an activity
+feed; a daily/weekly/off email digest (`Settings` page, per-user, one email covers
+every family a user belongs to); a contribution leaderboard counting tasks
+*completed* (not just assigned) and expenses *fronted* (not just logged), which
+lists every member including at zero; an emergency/key-info card per parent
+(allergies, meds, doctor, insurance, emergency contact, freeform, explicitly not a
+structured medical record); three membership roles, owner, member, and a
+fully-enforced viewer (read-only, blocked at the API from creating, editing, or
+deleting anything in a family); joining a family via a 6–8 character invite code,
+**which requires creating or already having a Caretree account, and which admits
+anyone who has the code instantly as a full "member," with no owner approval
+step** (a new joiner's role can be downgraded to viewer afterward, by an owner,
+from the Family page); CSV export of tasks and expenses (not a full-account
+export); a one-click, no-signup live demo (isolated, seeded, auto-expires in 24h,
+no real emails sent, converts to a real account without losing data); custom JWT
+auth (no third-party auth vendor holding the family's data); no ads, no
+analytics/tracking scripts in the codebase at all, no pricing/billing code
+anywhere (free, today, with no paid tier to compare it against).
+
+**Explicitly NOT claimable yet** (don't let 5b–5d copy imply these): a native
+mobile app or installable PWA (it's a responsive web app only); an invite *link*
+(code only); debt-simplifying "who pays whom" optimization (balances are shown,
+not minimized); HIPAA/SOC 2/encryption-at-rest specifics (unverified, so
+unclaimed); a full "export everything" button (only tasks/expenses CSV); any kind
+of approval or vetting step before someone with the code is in.
+
+---
+
+## 1. Positioning
+
+**Positioning statement:**
+
+> For adult siblings who've just realized a parent needs real, ongoing help, and
+> who are currently coordinating it through a group chat that's turned into
+> noise, Caretree is the shared space where tasks, money, and paperwork live
+> together, and where it's visible who's actually carrying the load. Unlike a
+> group chat, a shared spreadsheet, or a generic family-organizer app, Caretree
+> is built specifically for sibling caregiving. It assumes there's more than
+> one of you, that someone is quietly doing more than their share, and that the
+> moment you need this most (an ER visit, a sudden diagnosis) is not the moment
+> to be searching a text thread for an insurance card.
+
+This is the thesis the whole page argues: not "a to-do app for families," but
+the specific, lopsided, three-siblings-and-a-group-chat problem. The fairness
+angle is the one claim no competitor, Cozi, a shared Google Doc, a generic task
+app, can make, because none of them track who did the work.
+
+### Hero headline
+
+Keeping the H1 as instructed: **"The group chat isn't working."**
+
+**Why this one stays:** it names an actual object (the group chat) instead of an
+abstract outcome, which is harder to write and more valuable than it looks. It
+also hands the very next section its premise for free, "Sound familiar?" only
+works if the hero has already put a concrete, recognizable thing on screen for
+the visitor to measure their own chat against. A more abstract or more
+emotionally loaded headline would have to do that work itself, one line later,
+with less room.
+
+### Subhead options
+
+All three name the audience (siblings), the situation (caring for a parent),
+and the differentiator (visibility into who's carrying what) in one sentence.
+
+**Option 1 (recommended):**
+> For siblings sharing care for a parent, Caretree puts tasks, expenses, and
+> documents in one shared place everyone can see, so it's never a mystery who's
+> actually carrying what.
+
+**Option 2:**
+> Caretree is where siblings coordinate caring for a parent: tasks assigned,
+> expenses split, and visible to the whole family, so it's clear who's actually
+> doing what.
+
+**Option 3:**
+> Caretree gives siblings caring for a parent a shared view of who's handling
+> what, who's paid for what, and what's still left.
+
+**Recommendation: Option 1.** It's the only one of the three that states the
+actual mechanism (tasks, expenses, documents) and the actual payoff (no mystery
+about who's carrying what) in the same breath, without leaning on a second
+sentence to connect them.
+
+---
+
+## 2. Section order
+
+| # | Section | Job |
+|---|---|---|
+| 0 | Sticky header | Orientation, logo, anchor nav, Log in, primary CTA always reachable |
+| 1 | Hero (live interactive preview) | **Hook.** Say what it is and who it's for in one glance; first CTA |
+| 2 | "Sound familiar?" | **Pain, only.** Messy, unexplained group-chat chaos. No feature talk here, that's the tour's job next |
+| 3 | Product tour (4 deep dives) | **Proof / depth.** The product is real and answers the chaos just shown |
+| 3b | Demo CTA break | A second, warmer invitation to try it, right after the visitor has seen what it does |
+| 4 | Fairness spotlight | **Differentiation.** The one claim no competitor can make, gets its own stage and answers its own objection |
+| 5 | Emergency card spotlight | **Proof, concrete & emotional.** A single feature a visitor can picture using at 2am |
+| 6 | How it works (3 steps) | **Remove friction.** Starting looks fast, right before the trust gauntlet begins |
+| 7 | Privacy & trust | **Objection handling, the big one.** This app holds medical/financial data, address it head-on |
+| 8 | FAQ | **Objection handling, the long tail.** Short answers; anything already covered in Trust just points back there |
+| 9 | Final CTA | **Conversion.** Close, demo-first, signup still visible |
+| 10 | Footer | **Orientation + credibility.** Nav, legal, and the recruiter-facing "built by" line |
+
+No reordering from the original brief beyond adding 3b. One deliberate, flagged
+repetition: the tagline ("So no one sibling carries it all") is reused verbatim
+as the Fairness headline and again in the footer. That's intentional, not an
+oversight, see the self-review in §7 for the honest tradeoff.
+
+---
+
+## 3. Full copy
+
+### Header
+- Logo (wordmark)
+- Anchor links: `Features` · `How it works` · `Privacy` · `FAQ`
+- `Log in` (hidden when signed in)
+- Primary CTA: **Sign up free** / **Go to Dashboard** (unchanged, already
+  auth-aware, keep this pattern)
+
+### 1. Hero
+
+> **The group chat isn't working.**
+>
+> For siblings sharing care for a parent, Caretree puts tasks, expenses, and
+> documents in one shared place everyone can see, so it's never a mystery
+> who's actually carrying what.
+
+- Primary CTA: **Try the live demo**
+- Secondary CTA: **Sign up free** (or **Go to Dashboard** if signed in)
+- Reassurance line: *No signup for the demo. It drops you straight into a
+  sample family already mid-caregiving.*
+- Feature chips (unchanged): Tasks · Expenses · Documents · Calendar ·
+  Activity feed
+
+### 2. "Sound familiar?"
+
+> ## Sound familiar?
+> A real group chat, on a bad week.
+
+Five messages, no names the visitor is meant to track, no explanation attached
+to any of them, the point is the chaos itself:
+
+- **Maya, 9:14 PM:** "can someone call the pharmacy, the refill didn't go
+  through again"
+- **Daniel, 11:52 PM:** "sorry just saw this, long day"
+- **Sam, 7:03 AM:** "wait i thought you had the insurance card"
+- **Maya, 7:05 AM:** "no that was you in march lol"
+- **Daniel, 6:40 PM:** "did we ever figure out who's paying the copay back"
+
+*(Design note for 5c, not copy: this is the set that scroll-resolves into a
+clean Caretree task list, the "before" half of the before/after beat. No
+resolution sentence belongs in this section; the tour answers it.)*
+
+### 3. Product tour
+
+> ## The four things you'll use every week
+
+**Assigned, not asked about.**
+Every task has an owner and a due date. Recurring ones too, for things that
+repeat: a weekly check-in call, a monthly refill. Overdue, today, and this
+week sort themselves automatically, so nobody has to ask what's left.
+- Tie a task to a specific parent, if your family is coordinating care for
+  more than one.
+- Add notes directly on the task, so the context doesn't live in a separate
+  text thread.
+
+**Split it, track it, settle it.**
+Log an expense once and Caretree splits it, evenly or by exact amount, and
+keeps a running balance of who owes what. Attach the receipt right then,
+so it's never a separate step later.
+- Categorize by type (copay, pharmacy, groceries), so a month's spending
+  actually means something.
+- Tie an expense to a specific parent too, same as tasks.
+
+**Find it before you need it.**
+Insurance cards, discharge paperwork, the power of attorney: upload it once
+and any sibling can pull it up later, instead of digging through old texts
+and email.
+- Organize by category (insurance, medical, legal), so searching isn't
+  necessary.
+- Attach any document directly to an expense as its receipt.
+
+**Catch up without six phone calls.**
+A feed shows what's been done, and by whom, across tasks, expenses, and
+documents. Turn on a daily or weekly digest email in Settings, and it
+comes to you instead.
+- If you're in more than one family, one digest covers all of them.
+- Turn it off completely whenever you want, right from Settings.
+
+### 3b. Demo CTA break
+
+> ## See it with a family already using it
+> The live demo drops you into a sample family mid-caregiving: tasks already
+> assigned, an expense already split, a parent's emergency card already
+> filled in. Look around, click things. Changes reset in 24 hours and never
+> touch a real family's data.
+
+- CTA: **Try the live demo**
+
+### 4. Fairness spotlight
+
+> ## So no one sibling carries it all.
+
+The honest worry here is that tracking who's doing what turns caregiving
+into a competition. Caretree's version works the other way. Every sibling
+shows up on the list, including the one who hasn't done anything yet,
+ranked by tasks actually finished and money actually fronted. Nobody's
+singled out, and nobody's hidden either.
+
+It won't count everything that matters. The phone calls, the driving, the
+worrying that never becomes a task, those still live with whoever's
+carrying them, invisible as ever. But the parts that can be counted, who
+actually finished a task, who actually paid, stop being invisible too. That's
+usually enough to turn "I feel like I'm doing everything" into something you
+can bring up directly, instead of something you just carry quietly.
+
+*(Visual: the contribution leaderboard, one row per sibling, ranked by tasks
+completed then dollars fronted, zero-contribution siblings included rather
+than hidden.)*
+
+### 5. Emergency card spotlight
+
+> ## Hand it to the ER nurse.
+
+Every parent in Caretree gets an emergency card: allergies, current
+medications, doctor and insurance info, who to call. The handful of facts
+that matter most if something goes wrong and your parent can't answer for
+themselves. It isn't a medical record. It's the short list you'd want
+someone else to have in that moment.
+
+### 6. How it works
+
+> ## Getting started takes minutes
+
+1. **Create your family.** Start a family in Caretree and get a short
+   invite code to share.
+2. **Invite your siblings.** Share the code. Each sibling signs up and
+   joins with it in under a minute.
+3. **Coordinate for real.** Tasks, expenses, and documents live together,
+   instead of spread across three group chats.
+
+### 7. Privacy & trust
+
+> ## Your family's information, handled like it matters
+
+- **Private by default.** Documents live in private storage. There are no
+  public links, every download is checked and served through Caretree's own
+  server first.
+- **Access follows family membership.** Only people you've shared your
+  invite code with can ever see anything inside it.
+- **A read-only option.** Add someone as a viewer, a spouse, an
+  out-of-the-loop sibling, and they can see everything without being able
+  to change anything.
+- **Your data is yours.** Export your tasks and expenses as a CSV whenever
+  you want. No ads, and nothing about your family is ever sold.
+
+### 8. FAQ
+
+See §5 below for full Q&A copy.
+
+### 9. Final CTA
+
+> ## Your siblings are one code away.
+> Create your family's space, and invite whichever sibling is already
+> keeping track in their head.
+
+- Primary: **Try the live demo**
+- Secondary: **Sign up free** (or **Go to Dashboard**)
+- Reassurance line: *Two minutes to set up. Your siblings can join as soon
+  as you share the code.*
+
+### 10. Footer
+
+- Logo + tagline: *So no one sibling carries it all.*
+- **Product:** Features · Try the demo · FAQ
+- **Company:** About · Built by Chase Blodgett (links to GitHub, LinkedIn)
+- **Legal:** Privacy · Terms
+- © 2026 Caretree
+
+---
+
+## 4. Claim → feature mapping
+
+| Claim in copy | Shipping feature | Verified at |
+|---|---|---|
+| "Every task has an owner and a due date... recurring ones too" | Task CRUD with `assignee_id`, due dates, recurrence | `models/task.go`, demo seed includes a weekly-recurring task |
+| "Tie a task to a specific parent" | `Task.ParentID` (optional) | `models/task.go` |
+| "Add notes directly on the task" | `Task.Description` | `models/task.go` |
+| "splits it, evenly or by exact amount" | Expense splits (even + custom) | `service/expense_service.go`, audit-confirmed "mixed/uneven splits" in seed data |
+| "keeps a running balance of who owes what" | `GetBalances` | `expense_service.go:209` |
+| "Categorize by type" | `Expense.Category` | `models/expense.go` |
+| "Tie an expense to a specific parent too" | `Expense.ParentID` (optional) | `models/expense.go` |
+| "Organize by category" (documents) | `Document.Category` | `models/document.go` |
+| "Attach any document directly to an expense as its receipt" | `Expense.DocumentID`, `AttachReceiptRequest` | `models/expense.go` |
+| "any sibling can pull it up later... private storage, no public link" | Private Supabase bucket, no public URLs, download proxied through API | `storage/storage.go`, `storage/supabase.go`, `DocumentHandler.DownloadDocument` |
+| "one digest covers all of them" / "daily, weekly, or off" | Per-user digest cadence, one email spanning every family the user is in | `models/notification_preferences.go`, `mailer/mailer.go` (`DigestEmail.Sections`), `SettingsPage.tsx` |
+| "every sibling shows up... including at zero... ranked by tasks finished and money fronted" | `ContributionService` (completed tasks + fronted expenses, zero-entries included, ranked by tasks then cents) | `service/contribution_service.go`, `ContributionLeaderboard.tsx` |
+| "emergency card... allergies, meds, doctor, insurance, who to call" | `Parent` key-info fields + `EmergencyCardPage` | `models/parent.go` |
+| "it isn't a medical record" | `Parent` fields are explicitly freeform, not a structured EHR | `models/parent.go` doc comment |
+| "add someone as a viewer... can see everything without changing anything" | Enforced `viewer` role, blocked from all writes | `family_service.go` (`validMemberRoles`), `activity_helpers.go` (`requireNotViewer`), `FamilyPage.tsx` role picker |
+| "they join the same way anyone does, with your invite code, and then an owner switches their role to viewer" | Join always creates a `member`; `UpdateMemberRole` is the only path to `viewer`, owner-only | `family_service.go` (`JoinFamily` sets `Role: "member"`), `family_handler.go` (`UpdateMemberRole`, owner-gated) |
+| "share the code... each sibling signs up and joins with it" | `JoinFamily` is behind `RequireAuth`; an account must exist first | `family_handler.go` (`fg := g.Group("/families", middleware.RequireAuth(...))`) |
+| "no owner approval step" (anyone with the code is in instantly) | `JoinFamily` adds the requester immediately, no pending-acceptance state for code joins | `family_service.go` `JoinFamily` |
+| "export your tasks and expenses as a CSV" | `/export/tasks.csv`, `/export/expenses.csv` | `handler/export_handler.go` |
+| "no ads, and nothing about your family is ever sold" | No analytics/ad scripts anywhere in the codebase | repo-wide search, no hits |
+| "free... no paid tier today" | No billing/pricing/Stripe code at all | repo-wide search, no hits |
+| "Try the live demo" / no signup / "resets in 24 hours" | `POST /auth/demo`, isolated seeded family, 24h auto-expiry, no real emails | `service/demo_service.go`, `mailer` no-op guards |
+
+---
+
+## 5. FAQ
+
+**Is it free?**
+Yes. Caretree is free to use, with no credit card required and no paid tier
+today.
+
+**Does my parent need an account?**
+No. A parent is a profile your family keeps: their name, key info, tasks,
+and documents. They never need an email or a password to be part of it.
+
+**What about privacy for medical info?**
+Covered above, under Privacy & trust: documents are private to your family,
+and nothing is ever posted publicly.
+
+**Can my spouse see it but not edit?**
+Yes, with the viewer role. They join the same way anyone does, with your
+invite code, and then an owner switches their role to viewer from the
+Family page. After that, they can see every task, expense, and document,
+but Caretree blocks them from changing any of it.
+
+**Can I export my data?**
+Yes. Export your family's tasks and expenses as a CSV any time, from the
+Expenses and Tasks pages.
+
+**What if a sibling won't use it?**
+Caretree still works if it's just you keeping track, not the whole family
+signed up on day one. When someone's ready, joining takes one invite code.
+
+**Is this a medical record?**
+No. The emergency card is a quick reference: allergies, medications, who to
+call. Keep using your parent's actual doctors and medical records the way
+you do today.
+
+**Does it work on my phone?**
+Yes. Caretree is a responsive web app, so it works right in your phone's
+browser. A dedicated installable app isn't here yet.
+
+---
+
+## 6. CTA microcopy
+
+**Primary, hero and final CTA (demo-first, per revision):**
+- **Try the live demo.** No signup, drops a visitor straight into a seeded
+  family. This is now the louder of the two buttons in both the hero and
+  the final CTA band; render it as the contained/filled button, with
+  signup as the outlined one beside it.
+
+**Secondary, visible but quieter:**
+- **Sign up free** (or **Go to Dashboard** when signed in, unchanged
+  auth-aware swap)
+
+**Loading state (unchanged, keep):**
+- *Setting up your sample family…*
+
+**Hero reassurance:**
+- *No signup for the demo. It drops you straight into a sample family
+  already mid-caregiving.*
+
+**Final CTA:**
+- Headline: **Your siblings are one code away.**
+- Body: *Create your family's space, and invite whichever sibling is
+  already keeping track in their head.*
+- Reassurance: *Two minutes to set up. Your siblings can join as soon as
+  you share the code.*
+
+---
+
+## 7. Self-review
+
+**As a skeptical sibling who's never heard of Caretree:** the hero still reads
+as about my actual situation, not workflow software, and now "Sound
+familiar?" has nothing explaining itself either, it's just the chat, which
+is a stronger beat than the earlier draft's half-explained quotes. Making
+the demo the louder button matters more than it sounds: a sibling this
+exhausted is not going to type in a credit card or even a password before
+deciding whether this is worth their time, letting them touch the product
+with zero commitment is the actual answer to their skepticism, not more
+copy.
+
+**As a recruiter skimming for 10 seconds:** the fairness section is still
+the thing a generic "family organizer" clone wouldn't bother building, and
+it's now the page's most honest section too, since it says up front what
+the feature can't do (the invisible work) instead of overselling it. That
+kind of self-aware restraint reads as engineering/product maturity, not just
+copywriting.
+
+**Three weakest lines remaining, and why (not invented, these made the final
+cut and still have a flaw worth naming):**
+
+1. "Each sibling signs up and joins with it in under a minute" (How it
+   works, step 2). "Under a minute" is accurate for a fast typist with no
+   typos, but it's still a small, breezy time-promise of exactly the kind
+   cut everywhere else on this page. Left in because the alternative
+   (dropping the time claim) makes the step read slower than it is.
+2. The fairness section's last line ("that's usually enough to turn 'I feel
+   like I'm doing everything' into something you can bring up directly")
+   promises a social outcome Caretree's feature can't actually guarantee,
+   only the visibility into it. It's honest about what the leaderboard
+   shows, less honest about what fixes the actual family dynamic.
+3. Reusing the tagline verbatim in both the Fairness headline and the
+   footer is a deliberate choice (see §2), not a clean one. A visitor who
+   reads the entire page start to finish, unlikely, but the kind of person
+   who does this review, will notice the repetition before they notice it
+   was intentional.
+
+**Reread top to bottom, aloud:** nothing landed as a template line on this
+pass. The closest calls were "Find it before you need it" (documents) and
+"Catch up without six phone calls" (activity) — both kept because they name
+a specific moment (needing a document in a hurry; being behind after a day
+at work) rather than a generic benefit ("stay organized," "never miss an
+update").
