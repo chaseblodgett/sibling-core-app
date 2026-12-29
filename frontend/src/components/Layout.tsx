@@ -1,6 +1,6 @@
 import { Box, Container } from "@mui/material";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 import { QuickAddProvider, useQuickAdd } from "../context/QuickAddContext";
 import { useGlobalShortcuts } from "../hooks/useGlobalShortcuts";
@@ -9,6 +9,7 @@ import { routeFade, withReducedMotion } from "../theme/motion";
 import { AnimatedOutlet } from "./AnimatedOutlet";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { CreateDialogs } from "./create/CreateDialogs";
+import { DemoBanner } from "./DemoBanner";
 import { Logo } from "./Logo";
 import { MobileTabBar } from "./MobileTabBar";
 import { Sidebar } from "./Sidebar";
@@ -45,6 +46,30 @@ function LayoutShell() {
   // shortcut), so it lives alongside CreateDialogs at the app-shell level.
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // Task 21 builds the actual conversion dialog and reads this; for now
+  // DemoBanner's CTA just flips it, with nothing yet listening.
+  const [convertDialogOpen, setConvertDialogOpen] = useState(false);
+
+  // Sidebar's permanent Drawer renders its Paper `position: fixed; top: 0`
+  // regardless of this flex layout, so it pins to the literal viewport
+  // top rather than starting below DemoBanner. Measure the banner's
+  // actual rendered height (0 when not a demo user, since DemoBanner
+  // renders null) and feed it to Sidebar so its Paper starts below the
+  // banner instead of fighting it for that strip. A ResizeObserver
+  // (rather than a hardcoded height) keeps this correct if the banner's
+  // text ever wraps to a second line at some width.
+  const bannerBoxRef = useRef<HTMLDivElement>(null);
+  const [bannerHeight, setBannerHeight] = useState(0);
+
+  useEffect(() => {
+    const el = bannerBoxRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setBannerHeight(entry.contentRect.height);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useGlobalShortcuts({
     openCreate,
@@ -54,49 +79,55 @@ function LayoutShell() {
   });
 
   return (
-    <Box sx={{ minHeight: "100vh", display: "flex" }}>
-      <Sidebar onOpenPalette={() => setPaletteOpen(true)} />
+    <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <Box ref={bannerBoxRef}>
+        <DemoBanner onConvertClick={() => setConvertDialogOpen(true)} />
+      </Box>
 
-      <Box sx={{ flexGrow: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-        <Box
-          className="no-print"
-          sx={{
-            display: { xs: "flex", md: "none" },
-            alignItems: "center",
-            minHeight: 56,
-            px: 2,
-            pt: "env(safe-area-inset-top)",
-            borderBottom: "1px solid",
-            borderColor: "divider",
-          }}
-        >
-          <Box component={RouterLink} to="/app" sx={{ display: "inline-flex", color: "inherit", textDecoration: "none" }}>
-            <Logo variant="mark" size={24} />
+      <Box sx={{ flexGrow: 1, display: "flex", minHeight: 0 }}>
+        <Sidebar onOpenPalette={() => setPaletteOpen(true)} topOffset={bannerHeight} />
+
+        <Box sx={{ flexGrow: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <Box
+            className="no-print"
+            sx={{
+              display: { xs: "flex", md: "none" },
+              alignItems: "center",
+              minHeight: 56,
+              px: 2,
+              pt: "env(safe-area-inset-top)",
+              borderBottom: "1px solid",
+              borderColor: "divider",
+            }}
+          >
+            <Box component={RouterLink} to="/app" sx={{ display: "inline-flex", color: "inherit", textDecoration: "none" }}>
+              <Logo variant="mark" size={24} />
+            </Box>
           </Box>
+
+          <Container
+            component="main"
+            sx={{
+              flexGrow: 1,
+              py: 4,
+              pb: { xs: "calc(72px + env(safe-area-inset-bottom))", md: 4 },
+            }}
+          >
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={location.pathname}
+                variants={withReducedMotion(routeFade, reduced)}
+                initial="hidden"
+                animate="visible"
+                exit="hidden"
+              >
+                <AnimatedOutlet />
+              </motion.div>
+            </AnimatePresence>
+          </Container>
+
+          <MobileTabBar />
         </Box>
-
-        <Container
-          component="main"
-          sx={{
-            flexGrow: 1,
-            py: 4,
-            pb: { xs: "calc(72px + env(safe-area-inset-bottom))", md: 4 },
-          }}
-        >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              variants={withReducedMotion(routeFade, reduced)}
-              initial="hidden"
-              animate="visible"
-              exit="hidden"
-            >
-              <AnimatedOutlet />
-            </motion.div>
-          </AnimatePresence>
-        </Container>
-
-        <MobileTabBar />
       </Box>
 
       <CreateDialogs />

@@ -23,12 +23,22 @@ interface SidebarProps {
   // app-shell overlay, not sidebar state). Optional so the Sidebar still
   // renders standalone — e.g. in isolation — with the row as a no-op.
   onOpenPalette?: () => void;
+  // Pixels of app-wide chrome rendered above the app shell row this
+  // Sidebar lives in (currently: DemoBanner). MUI's permanent Drawer
+  // renders its Paper with `position: fixed; top: 0; height: 100%`
+  // regardless of where it sits in the surrounding flex layout — it
+  // pins to the literal viewport top, not to its flex container's start.
+  // Without this offset, a banner placed above the sidebar/content row
+  // would end up fighting the sidebar for that top strip instead of
+  // pushing it down. Defaults to 0 (full-height, viewport-pinned, the
+  // original behavior) when nothing sits above it.
+  topOffset?: number;
 }
 
 // Desktop (md+) app shell nav — DESIGN.md "Responsive nav". A permanent
 // Drawer rather than a temporary/overlay one, since on desktop it's
 // always part of the layout, not something that opens and closes.
-export function Sidebar({ onOpenPalette }: SidebarProps = {}) {
+export function Sidebar({ onOpenPalette, topOffset = 0 }: SidebarProps = {}) {
   const location = useLocation();
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const overdueCount = useOverdueTaskCount();
@@ -59,6 +69,8 @@ export function Sidebar({ onOpenPalette }: SidebarProps = {}) {
           overflowX: "hidden",
           display: "flex",
           flexDirection: "column",
+          top: `${topOffset}px`,
+          height: `calc(100% - ${topOffset}px)`,
           "@media (prefers-reduced-motion: no-preference)": {
             transition: (theme) => theme.transitions.create("width", { duration: 200 }),
           },
