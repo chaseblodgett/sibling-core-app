@@ -19,21 +19,48 @@ export function elevationShadow(mode: Mode, tier: 1 | 2): string {
     : "inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px";
 }
 
-// Glass/blur surface for overlays (command palette, modal scrims) — a
-// translucent tint of the mode's own canvas rather than a generic white/
-// black blur, so it still reads as Caretree underneath the blur.
-export function glassSurfaceSx(mode: Mode): SxProps<Theme> {
+// Shared by glassSurfaceSx and glassHeaderSx below so the two never drift
+// apart — a translucent tint of the mode's own canvas rather than a
+// generic white/black blur, so it still reads as Caretree underneath the
+// blur.
+function glassTokens(mode: Mode): {
+  backdropFilter: string;
+  backgroundColor: string;
+  borderColor: string;
+} {
   if (mode === "dark") {
     return {
       backdropFilter: "blur(16px) saturate(140%)",
       backgroundColor: "rgba(24,28,21,0.72)",
-      border: "1px solid rgba(255,255,255,0.08)",
+      borderColor: "rgba(255,255,255,0.08)",
     };
   }
   return {
     backdropFilter: "blur(16px) saturate(140%)",
     backgroundColor: "rgba(255,255,255,0.72)",
-    border: "1px solid rgba(0,0,0,0.06)",
+    borderColor: "rgba(0,0,0,0.06)",
+  };
+}
+
+// Glass/blur surface for overlays (command palette, modal scrims).
+export function glassSurfaceSx(mode: Mode): SxProps<Theme> {
+  const { backdropFilter, backgroundColor, borderColor } = glassTokens(mode);
+  return {
+    backdropFilter,
+    backgroundColor,
+    border: `1px solid ${borderColor}`,
+  };
+}
+
+// Same blur/saturate/tint as glassSurfaceSx, but only a bottom border —
+// the header spans the full viewport width, so a border on every edge
+// would draw a seam down the sides of the screen as well.
+export function glassHeaderSx(mode: Mode): SxProps<Theme> {
+  const { backdropFilter, backgroundColor, borderColor } = glassTokens(mode);
+  return {
+    backdropFilter,
+    backgroundColor,
+    borderBottom: `1px solid ${borderColor}`,
   };
 }
 

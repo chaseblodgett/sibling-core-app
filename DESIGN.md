@@ -235,6 +235,13 @@ components:
     typography: "{typography.body-sm}"
     padding: "{spacing.section} {spacing.xxl}"
     border: "1px solid {colors.hairline}"
+  marketing-header:
+    backgroundColor: transparent
+    height: 64px
+  marketing-header-scrolled:
+    backdropFilter: "blur(16px) saturate(140%)"
+    backgroundColor: "rgba(24,28,21,0.72)"
+    borderBottom: "1px solid rgba(255,255,255,0.08)"
 ---
 
 ## Overview
@@ -456,11 +463,16 @@ against a dark background.
 | 1 (card) | `inset 0 1px 0 0 rgba(255,255,255,0.05), rgba(0,0,0,0.45) 0px 4px 14px 0px` | `inset 0 1px 0 0 rgba(255,255,255,0.6), rgba(32,23,12,0.10) 0px 4px 14px 0px` | Floated surfaces (login card, interactive-card hover) |
 | 2 (floated) | `inset 0 1px 0 0 rgba(255,255,255,0.06), rgba(0,0,0,0.5) 0px 20px 44px -12px` | `inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px` | Marketing hero's product preview |
 | Glass | `backdropFilter: blur(16px) saturate(140%)`, `rgba(24,28,21,0.72)` bg, `rgba(255,255,255,0.08)` border | same blur/saturate, `rgba(255,255,255,0.72)` bg, `rgba(0,0,0,0.06)` border | Overlays, command palette |
+| Glass header | Same blur/saturate/tint as Glass, but border only on the bottom edge | same | Marketing header, once scrolled |
 
 As of Phase 3b, `CommandPalette.tsx` and `ShortcutsSheet.tsx` are Glass's
 first real consumers (`glassSurfaceSx(mode)`) rather than only a
 `/styleguide` demo — see "Command palette" and "Keyboard shortcuts"
-under "App UX Patterns" below.
+under "App UX Patterns" below. Glass header (`theme/elevation.ts`'s
+`glassHeaderSx(mode)`) shares its blur/saturate/tint values with
+`glassSurfaceSx` rather than redeclaring them, and drops the side/top
+border Glass uses — the header spans the full viewport width, so a
+border on every edge would draw a seam down the sides of the screen too.
 
 **Interactive cards** (`theme/elevation.ts`'s `interactiveCardSx(mode)`):
 hover lifts the card 1px and brings in the tier-1 shadow, timed off
@@ -478,6 +490,7 @@ these rather than hand-rolling a duration or easing curve.
 | `{motion.duration-fast}` | 120ms | Press/active feedback, list-item entrance |
 | `{motion.duration-base}` | 200ms | Hover feedback, fade/scale entrances |
 | `{motion.duration-slow}` | 360ms | Reserved for larger, slower transitions |
+| `{motion.duration-count}` | 800ms | A number counting up to its value (hero vignette's expense total and its shares) |
 | `{motion.ease-out}` | `cubic-bezier(0.4, 0, 0.2, 1)` | The default easing for every variant below |
 | `{motion.ease-spring}` | `{ type: "spring", stiffness: 300, damping: 30 }` | Available for a bouncier feel; not used by the current variants |
 
@@ -495,6 +508,14 @@ these rather than hand-rolling a duration or easing curve.
 - `staggerChildren` / `listItem` — a container/child pair: wrap a list
   in `staggerChildren`, each row in `listItem`, and rows cascade in with
   a 60ms stagger instead of all appearing at once.
+- `pop` — scale 1→1.15→1, opacity untouched. Feedback on something
+  already visible (the hero vignette's avatar confirming a task was just
+  checked off) rather than an entrance, which is why — unlike every
+  variant above — it never touches opacity. Its states are named
+  `rest`/`active`, not `hidden`/`visible`, since the element never
+  leaves the screen; switching `animate` from `"rest"` to `"active"`
+  plays the pulse once, and switching back to `"rest"` re-arms it for
+  the next replay.
 - `withReducedMotion(variants, reduced)` — wraps any of the above;
   under `prefers-reduced-motion: reduce` it collapses every variant to
   an instant opacity-only transition (no position/scale change, no
@@ -502,14 +523,24 @@ these rather than hand-rolling a duration or easing curve.
   — motion is additive polish, never a dependency for understanding the
   UI.
 
+`vignetteTimeline` (`theme/motion.ts`) is a plain object, not a
+`Variants` — `{ taskDone: 1.5, expense: 4, activity: 7.5, end: 12 }`,
+seconds from loop start to each beat of the marketing hero vignette. It
+is that one component's own schedule, not a reusable token.
+
 **When motion is allowed:** a state change (a tab switching, a status
 updating), the entrance of genuinely new content (a list loading in, a
 dialog opening), or feedback confirming an action worked (a checkbox
 completing, a skeleton resolving to real content). **When it isn't:**
-pure decoration, or anything that loops or plays continuously — the one
-exception is a loading skeleton's shimmer sweep, which is one-way and
-still freezes to a static panel under reduced motion rather than
-looping indefinitely.
+pure decoration, or anything that loops or plays continuously — there
+are two named exceptions. The first is a loading skeleton's shimmer
+sweep, which is one-way and still freezes to a static panel under
+reduced motion rather than looping indefinitely. The second is the
+marketing hero vignette (`vignetteTimeline` above): it loops only
+because it has a visible pause control, it pauses itself on hover,
+keyboard focus, when scrolled off-screen, and when the tab is hidden,
+and under reduced motion it never animates at all, showing its final
+state statically from first render.
 
 ## Shapes
 
@@ -550,6 +581,16 @@ their own, more specific icon.
 | Family | `GroupsOutlined` |
 | Activity | `TimelineOutlined` |
 | Settings | `SettingsOutlined` |
+
+`theme/icons.ts` also defines a second group — shared UI-control icons,
+not tied to any resource, used wherever that control itself appears:
+
+| Control | Icon |
+|---|---|
+| Menu (nav toggle) | `MenuOutlined` |
+| Close | `CloseOutlined` |
+| Pause | `PauseOutlined` |
+| Play | `PlayArrowOutlined` |
 
 ## Components
 
@@ -844,9 +885,10 @@ those four fit: `SkeletonCalendarGrid` (the month grid), `SkeletonParentRow`
 `SkeletonTaskRow`), `SkeletonSettingsForm`, and `SkeletonEmergencyCard`.
 Every one reads `hooks/usePrefersReducedMotion.ts` and sets MUI's
 `Skeleton` `animation` prop to `"wave"` normally, `false` under reduced
-motion — the one exception to "nothing loops" in the Motion section
-above, since a shimmer sweep is one-way per cycle and still freezes to a
-static panel rather than looping indefinitely when reduced motion is on.
+motion — one of the two named exceptions to "nothing loops" in the
+Motion section above, since a shimmer sweep is one-way per cycle and
+still freezes to a static panel rather than looping indefinitely when
+reduced motion is on.
 Where a page already knows its real item count before the rest of its
 data loads (Dashboard knows `families.length` via `useFamilies()` well
 before its per-family stats resolve), the skeleton renders that many

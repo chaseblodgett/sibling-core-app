@@ -4,6 +4,20 @@ export const motionDuration = {
   fast: 0.12,
   base: 0.2,
   slow: 0.36,
+  // A number counting up to its value (the hero vignette's expense total
+  // and its per-sibling shares).
+  count: 0.8,
+};
+
+// Seconds from the marketing hero vignette's loop start to each beat it
+// scripts. The vignette is the Motion section's second sanctioned
+// exception to "nothing loops" (after the skeleton shimmer) — this is
+// its one timeline, not a pattern to reuse for other loops.
+export const vignetteTimeline = {
+  taskDone: 1.5,
+  expense: 4,
+  activity: 7.5,
+  end: 12,
 };
 
 export const motionEase = {
@@ -56,6 +70,28 @@ export const scaleIn: Variants = {
     scale: 1,
     transition: {
       duration: motionDuration.base,
+      ease: motionEase.out,
+    },
+  },
+};
+
+// Feedback on something already visible (the hero vignette's avatar
+// confirming a task was just checked off) rather than an entrance —
+// unlike fadeRise/scaleIn, it never changes opacity, just a quick scale
+// pulse up and back. States are named rest/active, not hidden/visible,
+// because the element is on screen the whole time; withReducedMotion's
+// fallback branch (any key other than "hidden"/"visible") gives both a
+// steady opacity: 1 rather than making "rest" invisible. Switching
+// `animate` from "rest" to "active" plays the pulse once; switching back
+// to "rest" re-arms it for the next replay.
+export const pop: Variants = {
+  rest: {
+    scale: 1,
+  },
+  active: {
+    scale: [1, 1.15, 1],
+    transition: {
+      duration: motionDuration.slow,
       ease: motionEase.out,
     },
   },
