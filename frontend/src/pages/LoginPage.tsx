@@ -8,6 +8,7 @@ import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useStartDemo } from "../hooks/useStartDemo";
 import { elevationShadow } from "../theme/elevation";
 import { cardRadius } from "../theme/theme";
 
@@ -24,6 +25,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
+  const { start: startDemo, loading: demoLoading } = useStartDemo();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -133,6 +135,12 @@ export function LoginPage() {
           <Typography variant="body2">
             Don&apos;t have an account? <Link component={RouterLink} to="/signup">Sign up</Link>
           </Typography>
+
+          <Divider>or</Divider>
+
+          <Button variant="text" onClick={startDemo} disabled={demoLoading} fullWidth>
+            {demoLoading ? "Setting up your sample family…" : "Try the live demo"}
+          </Button>
         </Stack>
       </Paper>
     </Box>
