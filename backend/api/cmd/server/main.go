@@ -32,6 +32,12 @@ func main() {
 	scheduler.StartDemoCleanupScheduler(ctx, container.DemoCleanupService)
 
 	e := echo.New()
+	// NOTE: no e.IPExtractor is configured here. That's fine for local/
+	// staging use with no reverse proxy in front, but demo_handler.go's
+	// per-IP rate limit on POST /auth/demo relies on RealIP() correctly
+	// identifying each client — see the deployment warning at that route's
+	// registration for what must be configured before this goes live
+	// behind a reverse proxy or load balancer.
 	e.Use(middleware.RequestLogger())
 	e.Use(middleware.Recover())
 	e.Use(middleware.CORS("*"))
