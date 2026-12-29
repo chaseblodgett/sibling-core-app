@@ -48,14 +48,11 @@ import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
 import { ExpenseIcon } from "../theme/icons";
 import { tabularNums } from "../theme/theme";
+import { formatCents } from "../utils/currency";
 import { EXPENSE_CATEGORIES } from "../utils/expenseCategories";
 import { familyColorMap } from "../utils/familyColor";
 import { matchesSearch } from "../utils/search";
 import type { Balance, Document, Expense, ExpenseSplit, Family, Member, Parent } from "../types";
-
-function formatCents(cents: number, currency = "USD") {
-  return (cents / 100).toLocaleString(undefined, { style: "currency", currency });
-}
 
 // For pre-filling a native <input type="date"> from a stored timestamp —
 // must go through a real Date object, not a raw string slice, so it

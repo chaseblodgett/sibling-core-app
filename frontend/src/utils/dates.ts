@@ -6,6 +6,10 @@ export function todayISODate() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+export function formatDueDate(dueDate: string) {
+  return new Date(dueDate).toLocaleDateString(undefined, { timeZone: "UTC", month: "short", day: "numeric" });
+}
+
 export function isOverdue(dueDate: string) {
   return dueDate.slice(0, 10) < todayISODate();
 }

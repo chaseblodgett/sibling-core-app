@@ -46,7 +46,7 @@ import { useConfirm } from "../hooks/useConfirm";
 import { useEditDialog } from "../hooks/useEditDialog";
 import { TaskIcon } from "../theme/icons";
 import { tabularNums } from "../theme/theme";
-import { isOverdue } from "../utils/dates";
+import { formatDueDate, isOverdue } from "../utils/dates";
 import { familyColorMap } from "../utils/familyColor";
 import { matchesSearch } from "../utils/search";
 import type { Family, Member, Parent, RecurrenceRule, Task, TaskNote, TaskStatus } from "../types";
@@ -63,10 +63,6 @@ const RECURRENCE_LABEL: Record<RecurrenceRule, string> = {
   weekly: "Repeats weekly",
   monthly: "Repeats monthly",
 };
-
-function formatDueDate(dueDate: string) {
-  return new Date(dueDate).toLocaleDateString(undefined, { timeZone: "UTC", month: "short", day: "numeric" });
-}
 
 // Same relative-time formatting as ActivityFeed.tsx's own local timeAgo —
 // duplicated here rather than shared, matching how this app already
