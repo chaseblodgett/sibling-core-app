@@ -362,7 +362,7 @@ export function MarketingPage() {
         </Container>
       </Box>
 
-      {/* The one other loud gradient on the page — a two-tone pine
+      {/* The one loud gradient on the page — a two-tone pine
           diagonal with a soft highlight, instead of the flat brand-green
           band this section used to be. */}
       <Box

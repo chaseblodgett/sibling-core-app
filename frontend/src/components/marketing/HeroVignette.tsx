@@ -6,7 +6,7 @@ import { useEffect, useId, useState } from "react";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { elevationShadow } from "../../theme/elevation";
 import { PauseIcon, PlayIcon } from "../../theme/icons";
-import { motionDuration, motionEase, pop, withReducedMotion } from "../../theme/motion";
+import { cssTransition, motionDuration, motionEase, pop, withReducedMotion } from "../../theme/motion";
 import { cardRadius, tabularNums } from "../../theme/theme";
 import type { ActivityEntry, Task } from "../../types";
 import { formatCents } from "../../utils/currency";
@@ -25,22 +25,12 @@ interface PreviewSibling extends MarshSibling {
   color: FamilyColor;
 }
 
-// CSS transitions rather than variants for the moves that go both ways, so
-// a change of the reduced-motion setting takes effect at once.
-function transition(properties: Record<string, [seconds: number, delay?: number]>) {
-  const ease = `cubic-bezier(${motionEase.out.join(", ")})`;
-  return {
-    "@media (prefers-reduced-motion: no-preference)": {
-      transition: Object.entries(properties)
-        .map(([property, [seconds, delay = 0]]) => `${property} ${seconds}s ${ease} ${delay}s`)
-        .join(", "),
-    },
-  };
-}
-
 /**
  * The marketing hero's preview: the demo's Marsh family, playing one short
  * loop. Visitors can check tasks themselves at any point.
+ *
+ * The moves that go both ways are CSS transitions rather than variants, so
+ * a change of the reduced-motion setting takes effect at once.
  */
 export function HeroVignette() {
   const theme = useTheme();
@@ -165,7 +155,7 @@ function TaskRow({ task, assignee, done, popped, onToggle, reducedMotion }: Task
             color: done ? "text.secondary" : "text.primary",
             background: "linear-gradient(currentColor, currentColor) no-repeat 0 55%",
             backgroundSize: done ? "100% 1px" : "0% 1px",
-            ...transition({ color: [motionDuration.slow], "background-size": [motionDuration.slow] }),
+            ...cssTransition({ color: [motionDuration.slow], "background-size": [motionDuration.slow] }),
           }}
         >
           {task.title}
@@ -256,7 +246,7 @@ function ExpenseSlot({ initial, incoming, siblings, showIncoming, reducedMotion 
           boxShadow: showIncoming ? "none" : `0 0 0 1px ${theme.palette.divider}, ${elevationShadow(theme.palette.mode, 1)}`,
           // The edge would show at the bottom of the slot otherwise.
           opacity: showIncoming ? 1 : 0,
-          ...transition(
+          ...cssTransition(
             showIncoming
               ? { transform: [motionDuration.slow], "box-shadow": [motionDuration.base, motionDuration.slow] }
               : { transform: [motionDuration.slow], opacity: [0, motionDuration.slow] },
@@ -360,7 +350,7 @@ function ActivitySlot({ incoming, earlier, showIncoming }: ActivitySlotProps) {
         disablePadding
         sx={{
           transform: showIncoming ? "none" : "translateY(-100%)",
-          ...transition({ transform: showIncoming ? [slow] : [slow, fast] }),
+          ...cssTransition({ transform: showIncoming ? [slow] : [slow, fast] }),
         }}
       >
         {/* The top edge would cut through this line as it moves, so it
@@ -368,13 +358,13 @@ function ActivitySlot({ incoming, earlier, showIncoming }: ActivitySlotProps) {
         <ActivityItem
           entry={incoming}
           aria-hidden={!showIncoming}
-          sx={{ opacity: showIncoming ? 1 : 0, ...transition({ opacity: showIncoming ? [base, base] : [fast] }) }}
+          sx={{ opacity: showIncoming ? 1 : 0, ...cssTransition({ opacity: showIncoming ? [base, base] : [fast] }) }}
         />
         <ActivityItem entry={previous} sx={float} />
         <ActivityItem
           entry={oldest}
           aria-hidden={showIncoming}
-          sx={{ ...float, opacity: showIncoming ? 0 : 1, ...transition({ opacity: showIncoming ? [fast] : [base, base] }) }}
+          sx={{ ...float, opacity: showIncoming ? 0 : 1, ...cssTransition({ opacity: showIncoming ? [fast] : [base, base] }) }}
         />
       </List>
     </Box>

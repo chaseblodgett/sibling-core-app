@@ -25,9 +25,9 @@ export function VignetteFrame({ action, children }: VignetteFrameProps) {
       sx={{
         // Taller where the window is narrow and text wraps; md is split
         // because most of its text fits on one line from 1000px.
-        height: { xs: "38rem", sm: "34.25rem", md: "38rem", lg: "34.25rem" },
-        [smallPhone]: { height: "39.5rem" },
-        "@media (min-width: 1000px) and (max-width: 1199.95px)": { height: "35.5rem" },
+        height: { xs: 608, sm: 548, md: 608, lg: 548 },
+        [smallPhone]: { height: 632 },
+        "@media (min-width: 1000px) and (max-width: 1199.95px)": { height: 568 },
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
@@ -43,7 +43,7 @@ export function VignetteFrame({ action, children }: VignetteFrameProps) {
           alignItems: "center",
           flexShrink: 0,
           // Leaves room for the focus ring around a 36px button.
-          height: "3rem",
+          height: 48,
           pl: 2,
           pr: 1,
           borderBottom: 1,
@@ -67,6 +67,11 @@ export function VignetteFrame({ action, children }: VignetteFrameProps) {
           px: { xs: 1.5, sm: 2 },
           pt: { xs: 1.5, sm: 2 },
           [smallPhone]: { px: 1 },
+          // MUI sizes these in rem. The rest of the text is in px, like the
+          // frame, which would cut them off at a larger browser font size.
+          "& .MuiTypography-subtitle1": { fontSize: 16 },
+          "& .MuiChip-root": { fontSize: 13 },
+          "& .MuiSvgIcon-root": { fontSize: 24 },
           bgcolor: "background.default",
         }}
       >

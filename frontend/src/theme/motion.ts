@@ -14,7 +14,7 @@ export const motionDuration = {
 // exception to "nothing loops" (after the skeleton shimmer) — this is
 // its one timeline, not a pattern to reuse for other loops.
 export const vignetteTimeline = {
-  taskDone: 1.5,
+  avatarPop: 1.5,
   expense: 4,
   activity: 7.5,
   end: 12,
@@ -75,8 +75,8 @@ export const scaleIn: Variants = {
   },
 };
 
-// Feedback on something already visible (the hero vignette's avatar
-// confirming a task was just checked off) rather than an entrance —
+// Draws attention to something already visible (the hero vignette's avatar,
+// just before that person's task is checked off) rather than an entrance —
 // unlike fadeRise/scaleIn, it never changes opacity, just a quick scale
 // pulse up and back. States are named rest/active, not hidden/visible,
 // because the element is on screen the whole time; withReducedMotion's
@@ -122,6 +122,23 @@ export const listItem: Variants = {
     },
   },
 };
+
+/**
+ * CSS transitions on the shared easing, for `sx`. Each property gets its
+ * duration and, optionally, a delay, in seconds. Under reduced motion there
+ * is no transition at all, including any the component came with.
+ */
+export function cssTransition(properties: Record<string, [seconds: number, delay?: number]>) {
+  const ease = `cubic-bezier(${motionEase.out.join(", ")})`;
+  return {
+    transition: "none",
+    "@media (prefers-reduced-motion: no-preference)": {
+      transition: Object.entries(properties)
+        .map(([property, [seconds, delay = 0]]) => `${property} ${seconds}s ${ease} ${delay}s`)
+        .join(", "),
+    },
+  };
+}
 
 /** Returns a variant object where animations are stripped to opacity-only transitions when reduced is true. */
 export function withReducedMotion(

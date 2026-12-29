@@ -5,7 +5,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { elevationShadow, glassHeaderSx } from "../../theme/elevation";
 import { CloseIcon, MenuIcon } from "../../theme/icons";
-import { motionDuration, motionEase } from "../../theme/motion";
+import { cssTransition, motionDuration } from "../../theme/motion";
 import { Logo } from "../Logo";
 
 const NAV_LINKS = [
@@ -50,16 +50,6 @@ const menuItemSx = {
   "&.Mui-focusVisible": { outlineOffset: -2 },
 };
 
-function fade(...properties: string[]) {
-  const timing = `${motionDuration.base}s cubic-bezier(${motionEase.out.join(", ")})`;
-  return {
-    transition: "none",
-    "@media (prefers-reduced-motion: no-preference)": {
-      transition: properties.map((property) => `${property} ${timing}`).join(", "),
-    },
-  };
-}
-
 interface MarketingHeaderProps {
   signedIn: boolean;
   primaryCta: { label: string; to: string };
@@ -80,22 +70,26 @@ export function MarketingHeader({ signedIn, primaryCta }: MarketingHeaderProps) 
 
   useEffect(() => {
     if (!menuOpen) return;
-    // Both on the document, because focus may not be in the header: Safari
+    // All on the document, because focus may not be in the header: Safari
     // doesn't focus a clicked button, and a click on the page clears focus.
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       setMenuOpen(false);
       menuButtonRef.current?.focus();
     }
-    // The open panel could otherwise cover the control that has focus.
-    function handleFocusIn(event: FocusEvent) {
+    // On a press outside, and when focus moves outside: the open panel could
+    // otherwise cover the control that has it. The menu button is inside, so
+    // pressing it is left to its own toggle.
+    function closeIfOutside(event: Event) {
       if (!headerRef.current?.contains(event.target as Node)) setMenuOpen(false);
     }
     document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusin", closeIfOutside);
+    document.addEventListener("pointerdown", closeIfOutside);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("focusin", closeIfOutside);
+      document.removeEventListener("pointerdown", closeIfOutside);
     };
   }, [menuOpen]);
 
@@ -118,7 +112,12 @@ export function MarketingHeader({ signedIn, primaryCta }: MarketingHeaderProps) 
         // Opaque to match the panel, which can't be glass itself: a
         // backdrop-filter nested in another one doesn't see the page.
         ...(menuOpen && { backgroundColor: "background.paper" }),
-        ...fade("background-color", "border-color", "backdrop-filter", "-webkit-backdrop-filter"),
+        ...cssTransition({
+          "background-color": [motionDuration.base],
+          "border-color": [motionDuration.base],
+          "backdrop-filter": [motionDuration.base],
+          "-webkit-backdrop-filter": [motionDuration.base],
+        }),
       }}
     >
       {scrollStyles}
@@ -216,7 +215,7 @@ export function MarketingHeader({ signedIn, primaryCta }: MarketingHeaderProps) 
           boxShadow: elevationShadow(theme.palette.mode, 2),
           opacity: menuOpen ? 1 : 0,
           visibility: menuOpen ? "visible" : "hidden",
-          ...fade("opacity", "visibility"),
+          ...cssTransition({ opacity: [motionDuration.base], visibility: [motionDuration.base] }),
         }}
       >
         {NAV_LINKS.map((link) => (

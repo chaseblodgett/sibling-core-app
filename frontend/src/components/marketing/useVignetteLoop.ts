@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, SyntheticEvent } from "react";
 import { motionDuration, vignetteTimeline } from "../../theme/motion";
 
-const { taskDone, expense, activity, end } = vignetteTimeline;
+const { avatarPop, expense, activity, end } = vignetteTimeline;
 
 // The loop in order, and how long each step is held. Daniel's avatar pops
 // just before his task is checked, so it's clear who did it.
 const STEPS = [
-  { name: "rest", ms: taskDone * 1000 },
+  { name: "rest", ms: avatarPop * 1000 },
   { name: "avatarPop", ms: motionDuration.slow * 1000 },
-  { name: "taskDone", ms: (expense - taskDone - motionDuration.slow) * 1000 },
+  { name: "taskDone", ms: (expense - avatarPop - motionDuration.slow) * 1000 },
   { name: "expense", ms: (activity - expense) * 1000 },
   { name: "activity", ms: (end - activity) * 1000 },
 ] as const;

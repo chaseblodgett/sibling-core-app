@@ -256,14 +256,14 @@ components:
   vignette-frame:
     backgroundColor: "{colors.surface}"
     titleBarBackgroundColor: "{colors.canvas}"
-    titleBarHeight: 3rem
+    titleBarHeight: 48px
     rounded: "{rounded.lg}"
     border: "1px solid {colors.hairline}"
-    height: 34.25rem
-    heightMd: 38rem
-    heightMdWide: "35.5rem (from 1000px)"
-    heightMobile: 38rem
-    heightSmallPhone: 39.5rem
+    height: 548px
+    heightMd: 608px
+    heightMdWide: "568px (from 1000px)"
+    heightMobile: 608px
+    heightSmallPhone: 632px
     bodyPadding: "8px below 360px, 12px below sm, 16px otherwise"
   hero-vignette:
     sectionGap: "12px below sm, 16px otherwise"
@@ -544,8 +544,8 @@ these rather than hand-rolling a duration or easing curve.
   in `staggerChildren`, each row in `listItem`, and rows cascade in with
   a 60ms stagger instead of all appearing at once.
 - `pop` — scale 1→1.15→1, opacity untouched. Feedback on something
-  already visible (the hero vignette's avatar confirming a task was just
-  checked off) rather than an entrance, which is why — unlike every
+  already visible (the hero vignette's assignee avatar, just before
+  their task is checked) rather than an entrance, which is why — unlike every
   variant above — it never touches opacity. Its states are named
   `rest`/`active`, not `hidden`/`visible`, since the element never
   leaves the screen; switching `animate` from `"rest"` to `"active"`
@@ -554,12 +554,20 @@ these rather than hand-rolling a duration or easing curve.
 - `withReducedMotion(variants, reduced)` — wraps any of the above;
   under `prefers-reduced-motion: reduce` it collapses every variant to
   an instant opacity-only transition (no position/scale change, no
-  stagger delay). Every motion usage in the app must be wrapped in this
-  — motion is additive polish, never a dependency for understanding the
-  UI.
+  stagger delay).
+- `cssTransition({ property: [seconds, delay?] })` — `sx` for a plain CSS
+  transition on `{motion.ease-out}`, which turns itself off under the same
+  setting. For a style that moves both ways between two states (the hero
+  vignette's strike and cards, the marketing header's ground); use a
+  variant for an entrance.
+
+Every motion usage in the app must respect that setting: variants through
+`withReducedMotion`, CSS transitions through `cssTransition`, and a direct
+`animate()` call (the hero vignette's counting amounts) with its own check.
+Motion is additive polish, never a dependency for understanding the UI.
 
 `vignetteTimeline` (`theme/motion.ts`) is a plain object, not a
-`Variants` — `{ taskDone: 1.5, expense: 4, activity: 7.5, end: 12 }`,
+`Variants` — `{ avatarPop: 1.5, expense: 4, activity: 7.5, end: 12 }`,
 seconds from loop start to each beat of the marketing hero vignette. It
 is that one component's own schedule, not a reusable token. Within a beat
 the vignette uses the shared durations: `{motion.duration-slow}` for its
@@ -671,11 +679,13 @@ marketing hero's mini app window: `{colors.canvas}` title bar over a
 The title bar holds the brand mark (decorative, hidden from screen
 readers) and an optional right-aligned `action`. No traffic-light dots:
 it should read as Caretree, not as a screenshot of a Mac. Its height is
-fixed per breakpoint: 34.25rem at `sm` and at `lg` and up, 38rem at `md`
-below 1000px and on phones from 360px, 35.5rem from 1000px up to just
-below `lg`, and 39.5rem below 360px (`smallPhone`), where text wraps the
+fixed per breakpoint: 548px at `sm` and at `lg` and up, 608px at `md`
+below 1000px and on phones from 360px, 568px from 1000px up to just
+below `lg`, and 632px below 360px (`smallPhone`), where text wraps the
 most. That way the preview can load inside it without moving the page. In
-rem, so it grows with the reader's text size. Without children it shows a
+px, like the theme's type sizes, so the two keep fitting at any browser
+font size. MUI sizes `subtitle1`, chip labels and icons in rem, so the
+frame sets those three in px for its content. Without children it shows a
 still placeholder in the preview's own layout, also hidden from screen
 readers.
 
@@ -806,7 +816,7 @@ instead of pine/clay, for contexts where the surrounding CSS already
 controls color — currently only the emergency card's print header, since
 `index.css`'s `.print-card` rule forces `color: #000` to save ink and a
 hardcoded pine/clay fill would ignore that. Used in the marketing header,
-the app shell (`Layout.tsx`, both the desktop bar and the mobile drawer),
+the app shell (`Layout.tsx`, both the desktop bar and the mobile top bar),
 above the login/signup card, and the emergency card's print header.
 Every one of those previously rendered the word "Caretree" as a plain
 `Typography` — replace rather than duplicate if you find another one.
@@ -856,8 +866,8 @@ chrome, which the bare pine-on-transparent mark alone would not.
 ### Breakpoints
 | Name | Width | Key Changes |
 |---|---|---|
-| Mobile | < 600px | Single column. Nav collapses to a drawer. |
-| Tablet | 600 – 899px | 2-column feature/stat grids. |
+| Mobile | < 600px | Single column. Navigation as on tablet. |
+| Tablet | 600 – 899px | 2-column feature/stat grids. The app's sidebar becomes a bottom tab bar, and the marketing header's links move into a menu panel. |
 | Desktop | ≥ 900px | Full multi-column layouts; inline nav. |
 
 ### Touch Targets

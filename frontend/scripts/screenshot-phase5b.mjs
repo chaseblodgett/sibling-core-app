@@ -92,14 +92,14 @@ async function waitForFinishedStep(page, group) {
 // so a click that lands late can miss it. Pauses, then confirms the line is
 // still showing; if the loop wrapped first, resumes and waits for the step
 // to come back around, up to MAX_PAUSE_ATTEMPTS times.
-async function pauseOnFinishedStep(page, group) {
+async function pauseOnFinishedStep(page, group, tag) {
   for (let attempt = 1; attempt <= MAX_PAUSE_ATTEMPTS; attempt++) {
     await waitForFinishedStep(page, group);
     await page.getByRole("button", { name: "Pause preview" }).click();
     if (await isFinishedStepShowing(group)) return;
     await page.getByRole("button", { name: "Play preview" }).click();
   }
-  throw new Error(`Could not pause the preview on its finished step after ${MAX_PAUSE_ATTEMPTS} attempts`);
+  throw new Error(`${tag}: could not pause the preview on its finished step after ${MAX_PAUSE_ATTEMPTS} attempts`);
 }
 
 // Moves the pointer and keyboard focus off the preview so neither shows up
@@ -173,7 +173,7 @@ async function run() {
       if (width === 390) {
         await vignetteGroup.scrollIntoViewIfNeeded();
       }
-      await pauseOnFinishedStep(page, vignetteGroup);
+      await pauseOnFinishedStep(page, vignetteGroup, tag);
       await stepAway(page);
       // The pause button's own tooltip needs a moment to fade out after
       // the pointer leaves it, or it's still visible in the capture.
