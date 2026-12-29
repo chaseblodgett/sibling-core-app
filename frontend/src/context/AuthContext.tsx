@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { authApi } from "../api/auth";
+import { demoApi, type ConvertDemoPayload } from "../api/demo";
 import { ApiError } from "../api/client";
 import { tokenStorage } from "../api/tokenStorage";
 import type { AuthUser } from "../types";
@@ -16,6 +17,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
+  startDemo: () => Promise<void>;
+  convertDemo: (payload: ConvertDemoPayload) => Promise<void>;
   logout: () => void;
 }
 
@@ -85,13 +88,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user);
   }
 
+  async function startDemo() {
+    const res = await demoApi.start();
+    tokenStorage.set(res.token);
+    setUser(res.user);
+  }
+
+  async function convertDemo(payload: ConvertDemoPayload) {
+    const res = await demoApi.convert(payload);
+    tokenStorage.set(res.token);
+    setUser(res.user);
+  }
+
   function logout() {
     tokenStorage.clear();
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signUp, loginWithGoogle, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, signUp, loginWithGoogle, startDemo, convertDemo, logout }}>
       {children}
     </AuthContext.Provider>
   );
