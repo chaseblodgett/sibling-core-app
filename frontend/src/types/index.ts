@@ -170,6 +170,8 @@ export interface AuthUser {
   first_name: string;
   last_name: string;
   created_at: string;
+  is_demo: boolean;
+  demo_expires_at: string | null;
 }
 
 export interface AuthResponse {
