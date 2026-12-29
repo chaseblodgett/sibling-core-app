@@ -21,7 +21,7 @@ interface FieldErrors {
 
 export function LoginPage() {
   useDocumentTitle("Log in");
-  const { login, loginWithGoogle } = useAuth();
+  const { login, loginWithGoogle, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
@@ -136,11 +136,20 @@ export function LoginPage() {
             Don&apos;t have an account? <Link component={RouterLink} to="/signup">Sign up</Link>
           </Typography>
 
-          <Divider>or</Divider>
+          {/* /login has no route guard redirecting an already-authenticated
+              user away, so without this check a signed-in real user who
+              lands here could click this and get silently logged out of
+              their real account into a demo. Only show the demo CTA when
+              there's no signed-in user, same as MarketingPage.tsx. */}
+          {!user && (
+            <>
+              <Divider>or</Divider>
 
-          <Button variant="text" onClick={startDemo} disabled={demoLoading} fullWidth>
-            {demoLoading ? "Setting up your sample family…" : "Try the live demo"}
-          </Button>
+              <Button variant="text" onClick={startDemo} disabled={demoLoading} fullWidth>
+                {demoLoading ? "Setting up your sample family…" : "Try the live demo"}
+              </Button>
+            </>
+          )}
         </Stack>
       </Paper>
     </Box>

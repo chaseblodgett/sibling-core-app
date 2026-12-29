@@ -137,8 +137,7 @@ export function SettingsPage() {
               Account
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              You're exploring a sample family. Create your own account to keep what matters and start fresh with
-              your own.
+              You're exploring a sample family. Create your own account and start fresh with your own family.
             </Typography>
             <Button variant="outlined" onClick={() => setConvertDialogOpen(true)}>
               Create your own account
