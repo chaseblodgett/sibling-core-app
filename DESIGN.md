@@ -265,6 +265,8 @@ components:
     heightMobile: 608px
     heightSmallPhone: 632px
     bodyPadding: "8px below 360px, 12px below sm, 16px otherwise"
+    heightOverride: "optional per-visual `height` prop, replacing the above"
+    placeholderOverride: "optional per-visual `placeholder` prop (or `null` for none), replacing the still mockup below"
   hero-vignette:
     sectionGap: "12px below sm, 16px otherwise"
     taskRowMinHeight: 44px
@@ -274,6 +276,14 @@ components:
     strike: "1px, drawn over {motion.duration-slow}"
     loopLength: 12s
     minVisibleToPlay: 30%
+  scroll-reveal:
+    variant: "{motion.fadeRise} via withReducedMotion"
+    visibleRatio: "25% (10% for a visual taller than the viewport)"
+    replays: false
+  lazy-visual:
+    mountWithin: 600px
+    placeholder: "quiet still panel, reserved height per breakpoint"
+    errorFallback: "shared PreviewBoundary"
 ---
 
 ## Overview
@@ -577,18 +587,37 @@ and `{motion.duration-base}` for the fades in the feed.
 
 **When motion is allowed:** a state change (a tab switching, a status
 updating), the entrance of genuinely new content (a list loading in, a
-dialog opening), or feedback confirming an action worked (a checkbox
-completing, a skeleton resolving to real content). **When it isn't:**
-pure decoration, or anything that loops or plays continuously — there
-are two named exceptions. The first is a loading skeleton's shimmer
-sweep, which is one-way and still freezes to a static panel under
-reduced motion rather than looping indefinitely. The second is the
-marketing hero vignette (`vignetteTimeline` above): it loops only
-because it has a visible pause control, it pauses itself on hover,
-keyboard focus, when scrolled off-screen, and when the tab is hidden,
-and under reduced motion it never animates at all, showing its final
-state statically from first render. The full rules are under
-`hero-vignette` in "Cards & Containers".
+dialog opening), feedback confirming an action worked (a checkbox
+completing, a skeleton resolving to real content), or a product
+visual's single scroll-triggered entrance on the marketing page
+(`ScrollReveal`, below). **When it isn't:** pure decoration, or anything
+that loops or plays continuously — there are two named exceptions. The
+first is a loading skeleton's shimmer sweep, which is one-way and still
+freezes to a static panel under reduced motion rather than looping
+indefinitely. The second is the marketing hero vignette
+(`vignetteTimeline` above): it loops only because it has a visible pause
+control, it pauses itself on hover, keyboard focus, when scrolled
+off-screen, and when the tab is hidden, and under reduced motion it
+never animates at all, showing its final state statically from first
+render. The full rules are under `hero-vignette` in "Cards & Containers".
+
+**Scroll reveal** (`components/marketing/ScrollReveal.tsx`): below the
+hero, the marketing page's only other sanctioned entrance — each product
+visual plays `fadeRise` (through `withReducedMotion`) once, the first
+time about 25% of it scrolls into view (a smaller share, about 10%, for
+one taller than the viewport, so it doesn't have to leave the screen
+entirely to ever cross 25%). It never replays. Headings and body text
+next to it never animate, and are in the first render like everywhere
+else on the page. An instance already on screen, or already scrolled
+past, when the page loads (a `#section` deep link) is simply shown, with
+no entrance — it's in the DOM and readable by a screen reader either
+way, since only `opacity`/`transform` are gated, never `display` or
+`visibility`. `components/marketing/LazyVisual.tsx` pairs with it for
+visuals big enough to code-split: it mounts a lazy component once it's
+within about 600px of the viewport, behind Suspense and the shared
+`PreviewBoundary` error boundary (also used by the hero's own vignette),
+showing a quiet still panel — sized to the visual's own reserved
+height, so nothing shifts — until then or if it fails to load.
 
 ## Shapes
 
@@ -687,7 +716,11 @@ px, like the theme's type sizes, so the two keep fitting at any browser
 font size. MUI sizes `subtitle1`, chip labels and icons in rem, so the
 frame sets those three in px for its content. Without children it shows a
 still placeholder in the preview's own layout, also hidden from screen
-readers.
+readers. A `height` prop replaces those breakpoints for a visual with its
+own responsive height, and a `placeholder` prop replaces the still
+mockup (or, passed `null`, leaves the body empty) — the hero itself
+doesn't use either, but another product visual built as its own mini app
+window can.
 
 **`hero-vignette`** — `components/marketing/HeroVignette.tsx`, what plays
 inside `vignette-frame`: the demo's Marsh family, on real components and
@@ -857,9 +890,11 @@ chrome, which the bare pine-on-transparent mark alone would not.
 - Don't use pill-shaped buttons — Caretree's geometry is rectangular
 - Don't mix link-blue with pine — one navigates, one acts
 - Don't introduce a third typeface beyond Fraunces + Inter
-- Don't add scattered hover/entrance animation on every card — one
-  deliberate moment (the marketing hero's vignette) beats effects
-  everywhere, and nothing around it, headline included, animates in
+- Don't add scattered hover/entrance animation on every card — the
+  marketing hero's vignette and each product visual's single
+  scroll-triggered entrance (`ScrollReveal`) are the only two motion
+  patterns on the marketing page, and headings and body text next to
+  either of them never animate in
 
 ## Responsive Behavior
 
