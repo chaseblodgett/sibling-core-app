@@ -22,10 +22,11 @@ import (
 
 // Container holds every wired dependency needed to run the API server.
 type Container struct {
-	Config        *config.Config
-	DB            *pgxpool.Pool
-	Handlers      *handler.Handlers
-	DigestService service.DigestService
+	Config               *config.Config
+	DB                  *pgxpool.Pool
+	Handlers            *handler.Handlers
+	DigestService       service.DigestService
+	DemoCleanupService  service.DemoCleanupService
 }
 
 // Build loads config, connects to the database, and constructs the full
@@ -73,6 +74,7 @@ func Build(ctx context.Context) (*Container, error) {
 	notificationPrefsService := service.NewNotificationPreferencesService(notificationPrefsRepo)
 	digestService := service.NewDigestService(notificationPrefsRepo, memberRepo, familyRepo, activityRepo, mailService)
 	demoService := service.NewDemoService(userRepo, familyRepo, memberRepo, parentRepo, taskRepo, taskNoteRepo, expenseRepo, documentRepo, activityRepo, fileStorage, authService)
+	demoCleanupService := service.NewDemoCleanupService(userRepo, memberRepo, familyRepo, documentRepo, fileStorage)
 
 	// Handlers
 	handlers := &handler.Handlers{
@@ -90,10 +92,11 @@ func Build(ctx context.Context) (*Container, error) {
 	}
 
 	return &Container{
-		Config:        cfg,
-		DB:            db,
-		Handlers:      handlers,
-		DigestService: digestService,
+		Config:              cfg,
+		DB:                 db,
+		Handlers:            handlers,
+		DigestService:       digestService,
+		DemoCleanupService:  demoCleanupService,
 	}, nil
 }
 

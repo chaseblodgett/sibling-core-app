@@ -29,6 +29,7 @@ func main() {
 	defer container.Close()
 
 	scheduler.StartDigestScheduler(ctx, container.DigestService)
+	scheduler.StartDemoCleanupScheduler(ctx, container.DemoCleanupService)
 
 	e := echo.New()
 	e.Use(middleware.RequestLogger())
