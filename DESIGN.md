@@ -461,7 +461,7 @@ against a dark background.
 |---|---|---|---|
 | 0 (flat) | No shadow; `{colors.hairline}` border | No shadow; light `hairline` border | Default cards, list rows |
 | 1 (card) | `inset 0 1px 0 0 rgba(255,255,255,0.05), rgba(0,0,0,0.45) 0px 4px 14px 0px` | `inset 0 1px 0 0 rgba(255,255,255,0.6), rgba(32,23,12,0.10) 0px 4px 14px 0px` | Floated surfaces (login card, interactive-card hover) |
-| 2 (floated) | `inset 0 1px 0 0 rgba(255,255,255,0.06), rgba(0,0,0,0.5) 0px 20px 44px -12px` | `inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px` | Marketing hero's product preview |
+| 2 (floated) | `inset 0 1px 0 0 rgba(255,255,255,0.06), rgba(0,0,0,0.5) 0px 20px 44px -12px` | `inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px` | Marketing hero's product preview, marketing header's mobile panel |
 | Glass | `backdropFilter: blur(16px) saturate(140%)`, `rgba(24,28,21,0.72)` bg, `rgba(255,255,255,0.08)` border | same blur/saturate, `rgba(255,255,255,0.72)` bg, `rgba(0,0,0,0.06)` border | Overlays, command palette |
 | Glass header | Same blur/saturate/tint as Glass, but border only on the bottom edge | same | Marketing header, once scrolled |
 
@@ -473,6 +473,8 @@ under "App UX Patterns" below. Glass header (`theme/elevation.ts`'s
 `glassSurfaceSx` rather than redeclaring them, and drops the side/top
 border Glass uses — the header spans the full viewport width, so a
 border on every edge would draw a seam down the sides of the screen too.
+Both also set the `-webkit-` prefixed filter, the only name Safari reads
+before version 18.
 
 **Interactive cards** (`theme/elevation.ts`'s `interactiveCardSx(mode)`):
 hover lifts the card 1px and brings in the tier-1 shadow, timed off
@@ -656,6 +658,17 @@ a "More" entry opening `components/MoreSheet.tsx`. Browser tab title
 updates per route (`"<Page> · Caretree"`) via `Layout.tsx`'s own effect,
 driven by `components/nav/navConfig.ts`'s `allNavItems`.
 
+**Marketing header** — `components/marketing/MarketingHeader.tsx`, a
+sticky 64px bar (`marketing-header`): logo, four section links, Log in
+(signed out only) and the primary CTA. It has two states. At the top of
+the page it is transparent with no visible border, so the hero runs up
+behind it; past 8px of scroll it takes the Glass header surface
+(`marketing-header-scrolled`), fading over `{motion.duration-base}`, or
+switching at once under reduced motion. The 1px bottom border is always
+there and only changes colour, so the bar never changes height. Links
+are `{colors.ink}`, not `{colors.slate}`: in light mode slate drops to
+about 4:1 when the glass passes over the pine band.
+
 ### Logo & Brand Mark
 
 **Mark** — one trunk forks into three branches, each ending in a small
@@ -739,6 +752,12 @@ chrome, which the bare pine-on-transparent mark alone would not.
   bottom tab bar + "More" sheet below — one shared nav config
   (`components/nav/navConfig.ts`), rendered three ways (sidebar, bottom
   tabs, More sheet).
+- **Marketing header**: below `md` the section links and Log in move
+  into a panel under the bar, opened by a menu button; the logo and the
+  primary CTA stay. Four links and two buttons don't fit at 390px, and a
+  link row that scrolls sideways hides some of its options. Below 360px
+  "Go to Dashboard" drops to 8px side padding so the menu button stays
+  on screen.
 - **Marketing hero**: product-preview card moves below the text/CTA
   column on mobile.
 - **Feature/stat grids**: multi-column desktop → 1–2 column mobile.
@@ -1202,8 +1221,8 @@ via a catch-all `<Route path="*">` as the last route.
 ### Public marketing page (`pages/MarketingPage.tsx`)
 
 Lives at `/`, outside `ProtectedRoute` and outside the authenticated
-`Layout` — its own minimal header (wordmark + Log in / Sign up), not the
-app nav bar. Deliberately built on the same MUI + this spec's tokens as
+`Layout` — its own sticky header (below), not the app nav bar.
+Deliberately built on the same MUI + this spec's tokens as
 the authenticated app, not a separate visual system: this app's own
 garden tag palette (`utils/familyColor.ts`'s `PALETTE`, re-declared
 locally here rather than exported/imported, matching how other pages
@@ -1223,3 +1242,26 @@ the four scenario cards are not (2×2 grid, no numbering) because they
 aren't. The primary CTA is `useAuth()`-aware — "Sign up free" when
 logged out, "Go to Dashboard" when already signed in — in the header
 and every CTA button on the page, not just once.
+
+**Header** (`components/marketing/MarketingHeader.tsx`; look and states
+under "Navigation", mobile layout under "Collapsing Strategy"):
+- While `useAuth().loading` is true, Log in and the CTA keep their space
+  but are hidden, so a signed-in visitor never sees "Sign up free" turn
+  into "Go to Dashboard".
+- The mobile panel is opaque `{colors.canvas}`, and the bar matches it
+  while the panel is open, even at the top of the page. The panel is a
+  disclosure, not a dialog: no focus trap and no scroll lock. It closes
+  on a link click, on Escape (focus returns to the button), when keyboard
+  focus moves out of the header (so it never covers the focused control),
+  and when the window grows past `md`. Its rows are 48px tall.
+- The section links are plain `#id` anchors. For this page only, the
+  header sets `scroll-padding-top` on `html` to its own height, so anchor
+  targets and focused controls stop below the bar, and turns on smooth
+  scrolling under `prefers-reduced-motion: no-preference`. Don't add
+  `scroll-margin-top` to a section, since the two add up. The bar's own
+  controls use a negative one to cancel the padding; without it, focusing
+  them scrolls the page.
+  `MarketingPage.tsx` scrolls to the hash itself when it mounts, because
+  the browser looks for the section before React has rendered it.
+- The page root uses `overflow-x: clip`; `hidden` would make it a scroll
+  container and stop the header from sticking.

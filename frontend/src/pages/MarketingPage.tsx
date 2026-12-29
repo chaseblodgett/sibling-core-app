@@ -1,6 +1,5 @@
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import {
-  AppBar,
   Box,
   Button,
   Chip,
@@ -8,12 +7,12 @@ import {
   Grid,
   Paper,
   Stack,
-  Toolbar,
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
+import { useEffect } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Logo } from "../components/Logo";
+import { MarketingHeader } from "../components/marketing/MarketingHeader";
 import { useAuth } from "../context/AuthContext";
 import { useStartDemo } from "../hooks/useStartDemo";
 import { elevationShadow } from "../theme/elevation";
@@ -158,25 +157,17 @@ export function MarketingPage() {
   const primaryCta = user ? { label: "Go to Dashboard", to: "/app" } : { label: "Sign up free", to: "/signup" };
   const { start: startDemo, loading: demoLoading } = useStartDemo();
 
+  // The browser looks for the hash's section before React has rendered it,
+  // so a direct load of /#features has to be scrolled here instead.
+  useEffect(() => {
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+  }, []);
+
   return (
-    <Box sx={{ bgcolor: "background.default", minHeight: "100vh", overflowX: "hidden" }}>
-      <AppBar position="static" color="transparent" elevation={0}>
-        <Toolbar sx={{ maxWidth: 1200, width: "100%", mx: "auto" }}>
-          <Box sx={{ flexGrow: 1 }}>
-            <Logo size={28} />
-          </Box>
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-            {!user && (
-              <Button component={RouterLink} to="/login" color="inherit">
-                Log in
-              </Button>
-            )}
-            <Button component={RouterLink} to={primaryCta.to} variant="contained">
-              {primaryCta.label}
-            </Button>
-          </Stack>
-        </Toolbar>
-      </AppBar>
+    // clip, not hidden: hidden makes this box a scroll container, and the
+    // sticky header would stick to it instead of the viewport.
+    <Box sx={{ bgcolor: "background.default", minHeight: "100vh", overflowX: "clip" }}>
+      <MarketingHeader primaryCta={primaryCta} />
 
       {/* Hero — the one place on the page that gets a loud gradient: a
           soft pine glow seated behind the floating widget collage, fading
@@ -332,8 +323,10 @@ export function MarketingPage() {
 
       {/* Scenarios — an asymmetric pairing instead of four identical
           tiles: one larger card carries a small embedded mockup, the
-          other three stay quieter and text-only beside it. */}
-      <Box sx={{ bgcolor: "background.paper", py: { xs: 8, md: 10 }, borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
+          other three stay quieter and text-only beside it.
+          The features, privacy and faq ids below are placeholders until
+          Phases 5c/5d build the sections those header links name. */}
+      <Box id="features" sx={{ bgcolor: "background.paper", py: { xs: 8, md: 10 }, borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
         <Container sx={{ maxWidth: 1200 }}>
           <Typography variant="h2" sx={{ fontSize: { xs: 28, md: 36 }, mb: 1 }}>
             The questions every caregiving family asks
@@ -422,7 +415,7 @@ export function MarketingPage() {
           this section is instructional, not editorial, and the
           typeface shift marks that difference instead of every section
           opening with the same serif display line. */}
-      <Container sx={{ maxWidth: 1200, py: { xs: 8, md: 10 } }}>
+      <Container id="how-it-works" sx={{ maxWidth: 1200, py: { xs: 8, md: 10 } }}>
         <Typography variant="h3" sx={{ mb: { xs: 5, md: 7 }, textAlign: "center" }}>
           Getting started takes minutes
         </Typography>
@@ -557,7 +550,7 @@ export function MarketingPage() {
       {/* Why Caretree exists — a quieter, asymmetric pull-quote rather
           than another centered block, sitting directly before the final
           CTA as the page's closing thought before it asks for anything. */}
-      <Box sx={{ bgcolor: "background.paper", py: { xs: 8, md: 10 }, borderTop: 1, borderColor: "divider" }}>
+      <Box id="privacy" sx={{ bgcolor: "background.paper", py: { xs: 8, md: 10 }, borderTop: 1, borderColor: "divider" }}>
         <Container sx={{ maxWidth: 1200 }}>
           <Box sx={{ maxWidth: 680, pl: { xs: 2.5, md: 3.5 }, borderLeft: "3px solid", borderColor: "primary.main" }}>
             <Typography variant="h2" sx={{ fontSize: { xs: 26, md: 32 }, mb: 2 }}>
@@ -578,6 +571,7 @@ export function MarketingPage() {
           diagonal with a soft highlight, instead of the flat brand-green
           band this section used to be. */}
       <Box
+        id="faq"
         sx={{
           position: "relative",
           overflow: "hidden",

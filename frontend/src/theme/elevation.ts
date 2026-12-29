@@ -22,21 +22,24 @@ export function elevationShadow(mode: Mode, tier: 1 | 2): string {
 // Shared by glassSurfaceSx and glassHeaderSx below so the two never drift
 // apart — a translucent tint of the mode's own canvas rather than a
 // generic white/black blur, so it still reads as Caretree underneath the
-// blur.
+// blur. Safari before 18 only reads the -webkit- name.
 function glassTokens(mode: Mode): {
   backdropFilter: string;
+  WebkitBackdropFilter: string;
   backgroundColor: string;
   borderColor: string;
 } {
   if (mode === "dark") {
     return {
       backdropFilter: "blur(16px) saturate(140%)",
+      WebkitBackdropFilter: "blur(16px) saturate(140%)",
       backgroundColor: "rgba(24,28,21,0.72)",
       borderColor: "rgba(255,255,255,0.08)",
     };
   }
   return {
     backdropFilter: "blur(16px) saturate(140%)",
+    WebkitBackdropFilter: "blur(16px) saturate(140%)",
     backgroundColor: "rgba(255,255,255,0.72)",
     borderColor: "rgba(0,0,0,0.06)",
   };
@@ -44,9 +47,10 @@ function glassTokens(mode: Mode): {
 
 // Glass/blur surface for overlays (command palette, modal scrims).
 export function glassSurfaceSx(mode: Mode): SxProps<Theme> {
-  const { backdropFilter, backgroundColor, borderColor } = glassTokens(mode);
+  const { backdropFilter, WebkitBackdropFilter, backgroundColor, borderColor } = glassTokens(mode);
   return {
     backdropFilter,
+    WebkitBackdropFilter,
     backgroundColor,
     border: `1px solid ${borderColor}`,
   };
@@ -56,9 +60,10 @@ export function glassSurfaceSx(mode: Mode): SxProps<Theme> {
 // the header spans the full viewport width, so a border on every edge
 // would draw a seam down the sides of the screen as well.
 export function glassHeaderSx(mode: Mode): SxProps<Theme> {
-  const { backdropFilter, backgroundColor, borderColor } = glassTokens(mode);
+  const { backdropFilter, WebkitBackdropFilter, backgroundColor, borderColor } = glassTokens(mode);
   return {
     backdropFilter,
+    WebkitBackdropFilter,
     backgroundColor,
     borderBottom: `1px solid ${borderColor}`,
   };
