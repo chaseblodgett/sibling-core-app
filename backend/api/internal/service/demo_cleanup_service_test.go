@@ -26,6 +26,8 @@ func newTestDemoCleanupServiceDeps(t *testing.T) (
 	*mockrepository.MockMemberRepository,
 	*mockrepository.MockFamilyRepository,
 	*mockrepository.MockDocumentRepository,
+	*mockrepository.MockTaskRepository,
+	*mockrepository.MockExpenseRepository,
 	*mockstorage.MockStorage,
 ) {
 	t.Helper()
@@ -34,10 +36,34 @@ func newTestDemoCleanupServiceDeps(t *testing.T) (
 	memberRepo := &mockrepository.MockMemberRepository{}
 	familyRepo := &mockrepository.MockFamilyRepository{}
 	documentRepo := &mockrepository.MockDocumentRepository{}
+	taskRepo := &mockrepository.MockTaskRepository{}
+	expenseRepo := &mockrepository.MockExpenseRepository{}
 	fileStorage := &mockstorage.MockStorage{}
 
-	svc := service.NewDemoCleanupService(userRepo, memberRepo, familyRepo, documentRepo, fileStorage)
-	return svc, userRepo, memberRepo, familyRepo, documentRepo, fileStorage
+	svc := service.NewDemoCleanupService(userRepo, memberRepo, familyRepo, documentRepo, taskRepo, expenseRepo, fileStorage)
+	return svc, userRepo, memberRepo, familyRepo, documentRepo, taskRepo, expenseRepo, fileStorage
+}
+
+// allDemoMembers builds a ListByFamilyFunc that reports every member in
+// membersByFamily as belonging to a demo user — the common case for every
+// pre-existing test in this file, all of which exercise a demo user's own
+// seeded (all-demo) family. demoCleanupService now checks every family
+// member's IsDemo flag before tearing a family down (see Finding #1), so
+// each of those tests needs ListByFamily/FindByID wired to confirm the
+// family actually is all-demo, or it would be (incorrectly) routed into
+// the mixed-family path instead.
+func allDemoMembers(t *testing.T, memberRepo *mockrepository.MockMemberRepository, userRepo *mockrepository.MockUserRepository, membersByFamily map[string][]*models.Member) {
+	t.Helper()
+	memberRepo.ListByFamilyFunc = func(ctx context.Context, familyID string) ([]*models.Member, error) {
+		members, ok := membersByFamily[familyID]
+		if !ok {
+			t.Fatalf("ListByFamily called with unexpected family id %q", familyID)
+		}
+		return members, nil
+	}
+	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
+		return &models.User{ID: id, IsDemo: true}, nil
+	}
 }
 
 // TestCleanupExpiredDemosRemovesFamilyInOrder covers Tasks 1 and 2 of the
@@ -50,7 +76,7 @@ func newTestDemoCleanupServiceDeps(t *testing.T) (
 // has succeeded (families/parents.created_by reference users ON DELETE
 // RESTRICT, so deleting a user first would fail in production).
 func TestCleanupExpiredDemosRemovesFamilyInOrder(t *testing.T) {
-	svc, userRepo, memberRepo, familyRepo, documentRepo, fileStorage := newTestDemoCleanupServiceDeps(t)
+	svc, userRepo, memberRepo, familyRepo, documentRepo, taskRepo, expenseRepo, fileStorage := newTestDemoCleanupServiceDeps(t)
 	ctx := context.Background()
 
 	const familyID = "family-1"
@@ -79,6 +105,21 @@ func TestCleanupExpiredDemosRemovesFamilyInOrder(t *testing.T) {
 		}
 		t.Fatalf("ListByUser called with unexpected user id %q", userID)
 		return nil, nil
+	}
+	allDemoMembers(t, memberRepo, userRepo, map[string][]*models.Member{
+		familyID: {
+			{ID: "member-user-1", FamilyID: familyID, UserID: "user-1"},
+			{ID: "member-user-2", FamilyID: familyID, UserID: "user-2"},
+			{ID: "member-user-3", FamilyID: familyID, UserID: "user-3"},
+		},
+	})
+	taskRepo.ReassignCreatedByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		t.Fatal("ReassignCreatedBy should not be called for an all-demo family")
+		return nil
+	}
+	expenseRepo.ReassignPaidByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		t.Fatal("ReassignPaidBy should not be called for an all-demo family")
+		return nil
 	}
 	documentRepo.ListByFamilyFunc = func(ctx context.Context, fid string, parentID *string) ([]*models.Document, error) {
 		if fid != familyID {
@@ -154,7 +195,7 @@ func TestCleanupExpiredDemosRemovesFamilyInOrder(t *testing.T) {
 // set, so a grouping/orphan bug that reached for the wrong id would fail the
 // test rather than silently pass.
 func TestCleanupExpiredDemosLeavesOtherUsersAndFamiliesAlone(t *testing.T) {
-	svc, userRepo, memberRepo, familyRepo, documentRepo, fileStorage := newTestDemoCleanupServiceDeps(t)
+	svc, userRepo, memberRepo, familyRepo, documentRepo, _, _, fileStorage := newTestDemoCleanupServiceDeps(t)
 	ctx := context.Background()
 
 	const expiredFamilyID = "family-expired"
@@ -171,6 +212,9 @@ func TestCleanupExpiredDemosLeavesOtherUsersAndFamiliesAlone(t *testing.T) {
 		}
 		return []*models.Member{{ID: "member-expired", FamilyID: expiredFamilyID, UserID: userID}}, nil
 	}
+	allDemoMembers(t, memberRepo, userRepo, map[string][]*models.Member{
+		expiredFamilyID: {{ID: "member-expired", FamilyID: expiredFamilyID, UserID: "user-expired"}},
+	})
 	documentRepo.ListByFamilyFunc = func(ctx context.Context, familyID string, parentID *string) ([]*models.Document, error) {
 		if familyID != expiredFamilyID {
 			t.Fatalf("ListByFamily called for unexpected family id %q (only family-expired should be touched)", familyID)
@@ -205,7 +249,7 @@ func TestCleanupExpiredDemosLeavesOtherUsersAndFamiliesAlone(t *testing.T) {
 // non-nil error reflecting the first family's failure rather than swallowing
 // it or panicking.
 func TestCleanupExpiredDemosContinuesPastOneFamilysFailure(t *testing.T) {
-	svc, userRepo, memberRepo, familyRepo, documentRepo, fileStorage := newTestDemoCleanupServiceDeps(t)
+	svc, userRepo, memberRepo, familyRepo, documentRepo, _, _, fileStorage := newTestDemoCleanupServiceDeps(t)
 	ctx := context.Background()
 
 	const failingFamilyID = "family-fails"
@@ -234,6 +278,13 @@ func TestCleanupExpiredDemosContinuesPastOneFamilysFailure(t *testing.T) {
 		}
 		return []*models.Member{{ID: "member-" + userID, FamilyID: familyID, UserID: userID}}, nil
 	}
+	allDemoMembers(t, memberRepo, userRepo, map[string][]*models.Member{
+		failingFamilyID: {{ID: "member-user-fails-1", FamilyID: failingFamilyID, UserID: "user-fails-1"}},
+		okFamilyID: {
+			{ID: "member-user-ok-1", FamilyID: okFamilyID, UserID: "user-ok-1"},
+			{ID: "member-user-ok-2", FamilyID: okFamilyID, UserID: "user-ok-2"},
+		},
+	})
 	documentRepo.ListByFamilyFunc = func(ctx context.Context, familyID string, parentID *string) ([]*models.Document, error) {
 		switch familyID {
 		case failingFamilyID:
@@ -293,7 +344,7 @@ func TestCleanupExpiredDemosContinuesPastOneFamilysFailure(t *testing.T) {
 // directly, with no family-level calls (ListByFamily / FamilyRepository.Delete)
 // made on their behalf.
 func TestCleanupExpiredDemosDeletesOrphanedUserDirectly(t *testing.T) {
-	svc, userRepo, memberRepo, familyRepo, documentRepo, fileStorage := newTestDemoCleanupServiceDeps(t)
+	svc, userRepo, memberRepo, familyRepo, documentRepo, _, _, fileStorage := newTestDemoCleanupServiceDeps(t)
 	ctx := context.Background()
 
 	const orphanUserID = "user-orphan"
@@ -306,6 +357,10 @@ func TestCleanupExpiredDemosDeletesOrphanedUserDirectly(t *testing.T) {
 			t.Fatalf("ListByUser called with unexpected user id %q", userID)
 		}
 		return []*models.Member{}, nil
+	}
+	memberRepo.ListByFamilyFunc = func(ctx context.Context, familyID string) ([]*models.Member, error) {
+		t.Fatalf("ListByFamily should not be called for an orphaned user with no memberships")
+		return nil, nil
 	}
 	documentRepo.ListByFamilyFunc = func(ctx context.Context, familyID string, parentID *string) ([]*models.Document, error) {
 		t.Fatalf("ListByFamily should not be called for an orphaned user with no memberships")
@@ -329,4 +384,127 @@ func TestCleanupExpiredDemosDeletesOrphanedUserDirectly(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, []string{orphanUserID}, deletedUserIDs)
+}
+
+// TestCleanupExpiredDemosDoesNotDeleteMixedFamily covers Finding #1 of the
+// final whole-branch review: a demo user is an ordinary authenticated user
+// and nothing stops them from calling POST /families/join with a REAL
+// family's invite code, becoming a real member of that real family. If an
+// expired demo user is found to belong to such a "mixed" family (one with
+// at least one non-demo member), CleanupExpiredDemos must NOT cascade-delete
+// that family — doing so would destroy a real family's parents, members,
+// tasks, expenses, documents, and activity log just because an unrelated
+// demo account happened to join it and then expire.
+//
+// "user-demo" (expired, is_demo) belongs to "family-real" alongside
+// "user-real" (a real, non-demo member). This test asserts:
+//   - FamilyRepository.Delete is never called for family-real (t.Fatal if it
+//     is) — proving the family itself survives.
+//   - documentRepo.ListByFamily (the full-teardown storage-cleanup listing)
+//     and storage.Delete are never called — proving the full-teardown path
+//     was never entered at all.
+//   - user-demo's content (tasks/expenses/documents created via their
+//     membership) is reassigned to the real member first, exactly like
+//     DemoService.ConvertDemo does.
+//   - user-demo's own membership row is deleted, and only user-demo's own
+//     user row is deleted — user-real's membership and user row are
+//     completely untouched.
+//
+// Against the pre-fix implementation (which deleted the family outright
+// without checking other members' IsDemo), this test fails immediately:
+// cleanupFamily would call documentRepo.ListByFamily(family-real, nil) and
+// then familyRepo.Delete(family-real), both of which are wired here to
+// t.Fatal.
+func TestCleanupExpiredDemosDoesNotDeleteMixedFamily(t *testing.T) {
+	svc, userRepo, memberRepo, familyRepo, documentRepo, taskRepo, expenseRepo, fileStorage := newTestDemoCleanupServiceDeps(t)
+	ctx := context.Background()
+
+	const mixedFamilyID = "family-real"
+	const demoMemberID = "member-demo"
+	const realMemberID = "member-real"
+
+	userRepo.ListExpiredDemoFunc = func(ctx context.Context, before time.Time) ([]*models.User, error) {
+		return []*models.User{{ID: "user-demo", IsDemo: true}}, nil
+	}
+	memberRepo.ListByUserFunc = func(ctx context.Context, userID string) ([]*models.Member, error) {
+		if userID != "user-demo" {
+			t.Fatalf("ListByUser called with unexpected user id %q", userID)
+		}
+		return []*models.Member{{ID: demoMemberID, FamilyID: mixedFamilyID, UserID: "user-demo"}}, nil
+	}
+	memberRepo.ListByFamilyFunc = func(ctx context.Context, familyID string) ([]*models.Member, error) {
+		if familyID != mixedFamilyID {
+			t.Fatalf("ListByFamily called with unexpected family id %q", familyID)
+		}
+		return []*models.Member{
+			{ID: demoMemberID, FamilyID: mixedFamilyID, UserID: "user-demo"},
+			{ID: realMemberID, FamilyID: mixedFamilyID, UserID: "user-real"},
+		}, nil
+	}
+	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
+		switch id {
+		case "user-demo":
+			return &models.User{ID: "user-demo", IsDemo: true}, nil
+		case "user-real":
+			return &models.User{ID: "user-real", IsDemo: false}, nil
+		default:
+			t.Fatalf("FindByID called with unexpected user id %q", id)
+			return nil, nil
+		}
+	}
+
+	// Full-teardown-only calls: wired to fail the test if the mixed-family
+	// path incorrectly falls through to them.
+	documentRepo.ListByFamilyFunc = func(ctx context.Context, familyID string, parentID *string) ([]*models.Document, error) {
+		t.Fatalf("documentRepo.ListByFamily (full-teardown storage listing) should not be called for a mixed family")
+		return nil, nil
+	}
+	fileStorage.DeleteFunc = func(ctx context.Context, path string) error {
+		t.Fatalf("storage.Delete should not be called for a mixed family")
+		return nil
+	}
+	familyRepo.DeleteFunc = func(ctx context.Context, id string) error {
+		t.Fatalf("FamilyRepository.Delete must never be called for a mixed family (id %q) — this would destroy a real family's data", id)
+		return nil
+	}
+
+	var reassignCalls []string
+	taskRepo.ReassignCreatedByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		reassignCalls = append(reassignCalls, "task:"+fromMemberID+"->"+toMemberID)
+		return nil
+	}
+	expenseRepo.ReassignPaidByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		reassignCalls = append(reassignCalls, "expense:"+fromMemberID+"->"+toMemberID)
+		return nil
+	}
+	documentRepo.ReassignUploadedByFunc = func(ctx context.Context, fromMemberID, toMemberID string) error {
+		reassignCalls = append(reassignCalls, "document:"+fromMemberID+"->"+toMemberID)
+		return nil
+	}
+
+	var deletedMemberIDs []string
+	memberRepo.DeleteFunc = func(ctx context.Context, id string) error {
+		deletedMemberIDs = append(deletedMemberIDs, id)
+		return nil
+	}
+	var deletedUserIDs []string
+	userRepo.DeleteFunc = func(ctx context.Context, id string) error {
+		deletedUserIDs = append(deletedUserIDs, id)
+		return nil
+	}
+
+	err := svc.CleanupExpiredDemos(ctx)
+	require.NoError(t, err)
+
+	// Content created under the expired demo user's membership was
+	// reassigned to the real member before the membership was removed.
+	assert.Contains(t, reassignCalls, "task:"+demoMemberID+"->"+realMemberID)
+	assert.Contains(t, reassignCalls, "expense:"+demoMemberID+"->"+realMemberID)
+	assert.Contains(t, reassignCalls, "document:"+demoMemberID+"->"+realMemberID)
+
+	// Only the expired demo user's own membership and account were
+	// removed — the real member's membership and account are untouched.
+	assert.Equal(t, []string{demoMemberID}, deletedMemberIDs)
+	assert.Equal(t, []string{"user-demo"}, deletedUserIDs)
+	assert.NotContains(t, deletedUserIDs, "user-real")
 }

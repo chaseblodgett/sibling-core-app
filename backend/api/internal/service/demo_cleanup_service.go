@@ -32,6 +32,8 @@ type demoCleanupService struct {
 	memberRepo   repository.MemberRepository
 	familyRepo   repository.FamilyRepository
 	documentRepo repository.DocumentRepository
+	taskRepo     repository.TaskRepository
+	expenseRepo  repository.ExpenseRepository
 	storage      storage.Storage
 }
 
@@ -41,6 +43,8 @@ func NewDemoCleanupService(
 	memberRepo repository.MemberRepository,
 	familyRepo repository.FamilyRepository,
 	documentRepo repository.DocumentRepository,
+	taskRepo repository.TaskRepository,
+	expenseRepo repository.ExpenseRepository,
 	fileStorage storage.Storage,
 ) DemoCleanupService {
 	return &demoCleanupService{
@@ -48,6 +52,8 @@ func NewDemoCleanupService(
 		memberRepo:   memberRepo,
 		familyRepo:   familyRepo,
 		documentRepo: documentRepo,
+		taskRepo:     taskRepo,
+		expenseRepo:  expenseRepo,
 		storage:      fileStorage,
 	}
 }
@@ -114,7 +120,46 @@ func (s *demoCleanupService) CleanupExpiredDemos(ctx context.Context) error {
 // delete the demo user rows themselves — families.created_by and
 // parents.created_by reference users ON DELETE RESTRICT, so a user row
 // can't be deleted while the family (or its parents) still exist.
+//
+// Critically, this full teardown is only safe when EVERY member of the
+// family is a demo account. A demo account is an ordinary authenticated
+// user with a valid session, and nothing stops one from calling the
+// regular POST /families/join endpoint with a REAL family's invite code
+// (FamilyService.JoinFamily has no IsDemo check) — becoming a real member
+// of someone else's real family. If we didn't check for this, 24 hours
+// later this function would delete that real family (and everything in
+// it) just because one expired demo user happened to belong to it. So
+// before doing anything destructive, we look up every member of familyID
+// and confirm they're all demo users; if even one isn't, we fall back to
+// removeExpiredMembersFromMixedFamily, which only removes the expired demo
+// user(s) from that family and leaves everyone/everything else untouched.
 func (s *demoCleanupService) cleanupFamily(ctx context.Context, familyID string, users []*models.User) error {
+	allMembers, err := s.memberRepo.ListByFamily(ctx, familyID)
+	if err != nil {
+		return fmt.Errorf("listing family members: %w", err)
+	}
+
+	allDemo := true
+	for _, member := range allMembers {
+		memberUser, err := s.userRepo.FindByID(ctx, member.UserID)
+		if err != nil {
+			return fmt.Errorf("looking up member user %s: %w", member.UserID, err)
+		}
+		if memberUser == nil || !memberUser.IsDemo {
+			allDemo = false
+			break
+		}
+	}
+
+	if !allDemo {
+		// Mixed family: at least one member is a real (non-demo) account,
+		// so this is NOT a seeded demo family — it's a real family that an
+		// expired demo user joined via invite code. Never cascade-delete
+		// someone else's real family; just clean up the expired demo
+		// user(s)' own membership and account.
+		return s.removeExpiredMembersFromMixedFamily(ctx, familyID, allMembers, users)
+	}
+
 	documents, err := s.documentRepo.ListByFamily(ctx, familyID, nil)
 	if err != nil {
 		return fmt.Errorf("listing documents: %w", err)
@@ -137,4 +182,76 @@ func (s *demoCleanupService) cleanupFamily(ctx context.Context, familyID string,
 		}
 	}
 	return errors.Join(userErrs...)
+}
+
+// removeExpiredMembersFromMixedFamily handles the edge case where an
+// expired demo user belongs to a family that also has at least one
+// non-demo (real) member — e.g. the demo user joined a real family via
+// invite code instead of staying in their own seeded family. The family
+// itself, and every other member in it, is left completely untouched:
+// only the expired demo user(s)' own membership and account are removed.
+//
+// This mirrors DemoService.ConvertDemo's reassignment pattern: content the
+// expired user created (tasks/expenses/documents) is reassigned to
+// another member of the same family first, since tasks.created_by,
+// expenses.paid_by, and documents.uploaded_by all reference members(id)
+// ON DELETE RESTRICT — deleting the membership outright would 500 on a
+// foreign-key violation otherwise.
+func (s *demoCleanupService) removeExpiredMembersFromMixedFamily(ctx context.Context, familyID string, allMembers []*models.Member, expiredUsers []*models.User) error {
+	var errs []error
+
+	for _, user := range expiredUsers {
+		var member *models.Member
+		for _, m := range allMembers {
+			if m.UserID == user.ID {
+				member = m
+				break
+			}
+		}
+		if member == nil {
+			errs = append(errs, fmt.Errorf("expired user %s has no membership in family %s", user.ID, familyID))
+			continue
+		}
+
+		var otherMemberID string
+		for _, m := range allMembers {
+			if m.ID != member.ID {
+				otherMemberID = m.ID
+				break
+			}
+		}
+		if otherMemberID == "" {
+			// Shouldn't happen here (a "mixed" family has at least one
+			// other, non-demo member by definition), but guard anyway
+			// rather than letting the reassignment calls below run with an
+			// empty target.
+			errs = append(errs, fmt.Errorf("no other member in family %s to reassign user %s's content to", familyID, user.ID))
+			continue
+		}
+
+		if err := s.taskRepo.ReassignCreatedBy(ctx, member.ID, otherMemberID); err != nil {
+			errs = append(errs, fmt.Errorf("reassigning tasks for user %s: %w", user.ID, err))
+			continue
+		}
+		if err := s.expenseRepo.ReassignPaidBy(ctx, member.ID, otherMemberID); err != nil {
+			errs = append(errs, fmt.Errorf("reassigning expenses for user %s: %w", user.ID, err))
+			continue
+		}
+		if err := s.documentRepo.ReassignUploadedBy(ctx, member.ID, otherMemberID); err != nil {
+			errs = append(errs, fmt.Errorf("reassigning documents for user %s: %w", user.ID, err))
+			continue
+		}
+		if err := s.memberRepo.Delete(ctx, member.ID); err != nil {
+			errs = append(errs, fmt.Errorf("removing membership for user %s: %w", user.ID, err))
+			continue
+		}
+		// The user is definitely demo and definitely expired — delete
+		// their own account row. The real family and everyone else in it
+		// is left exactly as it was.
+		if err := s.userRepo.Delete(ctx, user.ID); err != nil {
+			errs = append(errs, fmt.Errorf("deleting user %s: %w", user.ID, err))
+		}
+	}
+
+	return errors.Join(errs...)
 }
