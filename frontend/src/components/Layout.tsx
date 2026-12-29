@@ -8,6 +8,7 @@ import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { routeFade, withReducedMotion } from "../theme/motion";
 import { AnimatedOutlet } from "./AnimatedOutlet";
 import { CommandPalette } from "./command-palette/CommandPalette";
+import { ConvertDemoDialog } from "./ConvertDemoDialog";
 import { CreateDialogs } from "./create/CreateDialogs";
 import { DemoBanner } from "./DemoBanner";
 import { Logo } from "./Logo";
@@ -46,8 +47,6 @@ function LayoutShell() {
   // shortcut), so it lives alongside CreateDialogs at the app-shell level.
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  // Task 21 builds the actual conversion dialog and reads this; for now
-  // DemoBanner's CTA just flips it, with nothing yet listening.
   const [convertDialogOpen, setConvertDialogOpen] = useState(false);
 
   // Sidebar's permanent Drawer renders its Paper `position: fixed; top: 0`
@@ -83,7 +82,7 @@ function LayoutShell() {
       <Box ref={bannerBoxRef}>
         <DemoBanner onConvertClick={() => setConvertDialogOpen(true)} />
       </Box>
-      {convertDialogOpen && null /* Task 21 wires the real ConvertDemoDialog here */}
+      <ConvertDemoDialog open={convertDialogOpen} onClose={() => setConvertDialogOpen(false)} />
 
       <Box sx={{ flexGrow: 1, display: "flex", minHeight: 0 }}>
         <Sidebar onOpenPalette={() => setPaletteOpen(true)} topOffset={bannerHeight} />

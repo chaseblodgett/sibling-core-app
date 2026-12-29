@@ -13,6 +13,16 @@ interface FormDialogProps {
   // own disabled check; omitting it changes nothing for existing callers.
   saveDisabled?: boolean;
   saveLabel?: string;
+  // Most callers (CreateTaskDialog, CreateParentDialog, ...) have no
+  // custom per-field validation and lean on the browser's own HTML5
+  // `required` checks to block an empty submit — so this form stays
+  // natively validated by default. A caller with its own field-level
+  // validate()/error state (e.g. ConvertDemoDialog, matching
+  // SignupPage's pattern) should opt in here: without it, a `type="email"`
+  // field's native format check intercepts the submit event before
+  // onSave ever runs, leaving that caller's own errors stale instead of
+  // being recomputed.
+  noValidate?: boolean;
   children: ReactNode;
 }
 
@@ -28,6 +38,7 @@ export function FormDialog({
   saving,
   saveDisabled,
   saveLabel = "Save",
+  noValidate,
   children,
 }: FormDialogProps) {
   function handleSubmit(e: FormEvent) {
@@ -38,7 +49,7 @@ export function FormDialog({
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle>{title}</DialogTitle>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate={noValidate}>
         <DialogContent>
           <Stack spacing={2.5} sx={{ mt: 0.5 }}>
             {children}
