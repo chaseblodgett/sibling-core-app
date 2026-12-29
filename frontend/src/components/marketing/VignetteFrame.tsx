@@ -23,9 +23,11 @@ export function VignetteFrame({ action, children }: VignetteFrameProps) {
   return (
     <Paper
       sx={{
-        // Taller where the window is narrow and its text wraps: on phones,
-        // and at md, where it shares the row with the headline.
-        height: { xs: "40rem", sm: "35rem", md: "38rem", lg: "35rem" },
+        // Taller where the window is narrow and text wraps; md is split
+        // because most of its text fits on one line from 1000px.
+        height: { xs: "38rem", sm: "34.25rem", md: "38rem", lg: "34.25rem" },
+        [smallPhone]: { height: "39.5rem" },
+        "@media (min-width: 1000px) and (max-width: 1199.95px)": { height: "35.5rem" },
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",

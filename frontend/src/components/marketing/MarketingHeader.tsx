@@ -143,7 +143,8 @@ export function MarketingHeader({ signedIn, primaryCta }: MarketingHeaderProps) 
         <Logo size={28} />
         <Box component="nav" aria-label="Main" sx={{ display: { xs: "none", md: "flex" }, gap: 0.5, ml: 3 }}>
           {NAV_LINKS.map((link) => (
-            <Button key={link.id} href={`#${link.id}`} color="inherit">
+            // MUI's 64px minimum is wider than "FAQ", which made the gaps uneven.
+            <Button key={link.id} href={`#${link.id}`} color="inherit" sx={{ minWidth: 40, minHeight: 36 }}>
               {link.label}
             </Button>
           ))}
@@ -154,7 +155,7 @@ export function MarketingHeader({ signedIn, primaryCta }: MarketingHeaderProps) 
               component={RouterLink}
               to="/login"
               color="inherit"
-              sx={{ display: { xs: "none", md: "inline-flex" }, visibility: authVisibility }}
+              sx={{ display: { xs: "none", md: "inline-flex" }, visibility: authVisibility, minHeight: 36 }}
             >
               Log in
             </Button>

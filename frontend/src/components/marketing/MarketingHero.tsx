@@ -101,16 +101,7 @@ export function MarketingHero({ signedIn, primaryCta }: MarketingHeroProps) {
                     },
                   }}
                 >
-                  {/* Both labels share one cell, so the button is always
-                      as wide as the longer one. */}
-                  <Box component="span" sx={{ display: "grid", "& > *": { gridArea: "1 / 1" } }}>
-                    <Box component="span" sx={{ visibility: demoLoading ? "hidden" : undefined }}>
-                      {DEMO_LABEL}
-                    </Box>
-                    <Box component="span" sx={{ visibility: demoLoading ? undefined : "hidden" }}>
-                      {DEMO_LOADING_LABEL}
-                    </Box>
-                  </Box>
+                  {demoLoading ? DEMO_LOADING_LABEL : DEMO_LABEL}
                 </Button>
                 <Button component={RouterLink} to={primaryCta.to} variant="outlined" size="large">
                   {primaryCta.label}

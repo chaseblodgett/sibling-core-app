@@ -259,9 +259,11 @@ components:
     titleBarHeight: 3rem
     rounded: "{rounded.lg}"
     border: "1px solid {colors.hairline}"
-    height: 35rem
+    height: 34.25rem
     heightMd: 38rem
-    heightMobile: 40rem
+    heightMdWide: "35.5rem (from 1000px)"
+    heightMobile: 38rem
+    heightSmallPhone: 39.5rem
     bodyPadding: "8px below 360px, 12px below sm, 16px otherwise"
   hero-vignette:
     sectionGap: "12px below sm, 16px otherwise"
@@ -669,11 +671,13 @@ marketing hero's mini app window: `{colors.canvas}` title bar over a
 The title bar holds the brand mark (decorative, hidden from screen
 readers) and an optional right-aligned `action`. No traffic-light dots:
 it should read as Caretree, not as a screenshot of a Mac. Its height is
-fixed at 35rem, with 38rem from `md` to `lg` and 40rem below `sm`, where
-the window is narrow and its text wraps. That way the preview can load
-inside it without moving the page. In rem, so it grows with the reader's
-text size. Without children it shows a still placeholder in the preview's
-own layout, also hidden from screen readers.
+fixed per breakpoint: 34.25rem at `sm` and at `lg` and up, 38rem at `md`
+below 1000px and on phones from 360px, 35.5rem from 1000px up to just
+below `lg`, and 39.5rem below 360px (`smallPhone`), where text wraps the
+most. That way the preview can load inside it without moving the page. In
+rem, so it grows with the reader's text size. Without children it shows a
+still placeholder in the preview's own layout, also hidden from screen
+readers.
 
 **`hero-vignette`** — `components/marketing/HeroVignette.tsx`, what plays
 inside `vignette-frame`: the demo's Marsh family, on real components and
@@ -1370,11 +1374,11 @@ Strategy"):
 - While `useAuth().loading` is true, the buttons and the line under them
   keep their space but are hidden, so the app window doesn't move once
   auth settles.
-- The demo button is always as wide as its loading label, "Setting up
-  your sample family…", so starting a demo moves nothing. While
-  loading it looks disabled and ignores clicks, but uses `aria-disabled`,
-  because `disabled` would drop keyboard focus. The label is
-  `{colors.ink}`, not the disabled grey, because it's still worth reading.
+- The demo button is sized to the label it shows, so it grows while
+  loading. While loading it looks disabled and ignores clicks, but uses
+  `aria-disabled`, because `disabled` would drop keyboard focus. The
+  label is `{colors.ink}`, not the disabled grey, because it's still
+  worth reading.
 
 **Header** (`components/marketing/MarketingHeader.tsx`; look and states
 under "Navigation", mobile layout under "Collapsing Strategy"):
