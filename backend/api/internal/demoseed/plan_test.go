@@ -147,6 +147,42 @@ func TestBuildPlanActivityVerbsAreValid(t *testing.T) {
 	}
 }
 
+// TestBuildPlanEveryDoneTaskHasACompletionEntry pins the invariant
+// ContributionService depends on: the dashboard's "Who's contributing"
+// panel counts `task.completed` activity entries, not `done` rows in the
+// tasks table. A done task with no matching entry makes its assignee show
+// "0 tasks" on the dashboard while the task board shows their finished
+// work — an internal contradiction a visitor reads as a bug. The entry
+// also has to be attributed to the task's own assignee, or the panel
+// credits the wrong sibling.
+func TestBuildPlanEveryDoneTaskHasACompletionEntry(t *testing.T) {
+	plan := demoseed.BuildPlan(fixedNow())
+
+	completedBy := make(map[string]int)
+	for _, activity := range plan.Activity {
+		if activity.Verb == "task.completed" {
+			completedBy[activity.SubjectLabel] = activity.ActorSiblingIndex
+		}
+	}
+
+	var doneCount int
+	for _, task := range plan.Tasks {
+		if task.Status != "done" {
+			continue
+		}
+		doneCount++
+		actor, ok := completedBy[task.Title]
+		if !assert.Truef(t, ok, "done task %q has no matching task.completed activity entry", task.Title) {
+			continue
+		}
+		require.NotNilf(t, task.AssigneeSiblingIndex, "done task %q must have an assignee to attribute its completion to", task.Title)
+		assert.Equalf(t, *task.AssigneeSiblingIndex, actor, "task.completed for %q is attributed to sibling %d, but the task is assigned to sibling %d", task.Title, actor, *task.AssigneeSiblingIndex)
+	}
+
+	require.NotZero(t, doneCount, "expected at least one done task to check")
+	assert.Equalf(t, doneCount, len(completedBy), "every task.completed entry should correspond to a done task (got %d entries for %d done tasks)", len(completedBy), doneCount)
+}
+
 func TestBuildPlanExpenseSplitsSumToAmount(t *testing.T) {
 	plan := demoseed.BuildPlan(fixedNow())
 

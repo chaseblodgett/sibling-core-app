@@ -431,14 +431,25 @@ func buildDocuments() []DocumentPlan {
 	}
 }
 
-// buildActivity returns the ~15-20 activity-feed entries for the last
-// three weeks. Every entry here describes something that actually
-// happened in buildTasks, buildExpenses, or buildDocuments above — no
-// activity is invented out of thin air.
+// buildActivity returns the ~20 activity-feed entries for the last three
+// weeks. Every entry here describes something that actually happened in
+// buildTasks, buildExpenses, or buildDocuments above — no activity is
+// invented out of thin air.
+//
+// The correspondence has to run both ways, not just one: ContributionService
+// tallies "tasks completed" from `task.completed` entries, not from the
+// tasks table, so every task buildTasks marks `done` needs a matching
+// `task.completed` entry attributed to its assignee. Leave one out and the
+// dashboard's "Who's contributing" panel credits that sibling with zero
+// while the task board plainly shows their finished work — which reads as a
+// bug rather than as the imbalance story the panel exists to tell. (Kevin
+// legitimately has no completions: none of his tasks are `done`.)
 func buildActivity(now time.Time) []ActivityPlan {
 	return []ActivityPlan{
 		{ActorSiblingIndex: siblingDaniel, Verb: "task.completed", SubjectType: "task", SubjectLabel: "Replace the bathmat with a non-slip one", CreatedAt: days(now, -20)},
 		{ActorSiblingIndex: siblingDaniel, Verb: "task.completed", SubjectType: "task", SubjectLabel: "Clear the throw rugs from the hallway", CreatedAt: days(now, -18)},
+		{ActorSiblingIndex: siblingSarah, Verb: "task.completed", SubjectType: "task", SubjectLabel: "Rent a hospital bed for the first two weeks", CreatedAt: days(now, -16)},
+		{ActorSiblingIndex: siblingDaniel, Verb: "task.completed", SubjectType: "task", SubjectLabel: "Set up the shower chair", CreatedAt: days(now, -13)},
 		{ActorSiblingIndex: siblingSarah, Verb: "expense.created", SubjectType: "expense", SubjectLabel: "Copay — Grace's endocrinologist visit ($45.00)", CreatedAt: days(now, -19)},
 		{ActorSiblingIndex: siblingSarah, Verb: "document.uploaded", SubjectType: "document", SubjectLabel: "insurance-card-sample.pdf", CreatedAt: days(now, -19)},
 		{ActorSiblingIndex: siblingSarah, Verb: "expense.created", SubjectType: "expense", SubjectLabel: "Grab bar installation — bathroom ($240.00)", CreatedAt: days(now, -17)},
@@ -455,5 +466,7 @@ func buildActivity(now time.Time) []ActivityPlan {
 		{ActorSiblingIndex: siblingKevin, Verb: "expense.created", SubjectType: "expense", SubjectLabel: "Groceries — weekly run ($62.30)", CreatedAt: days(now, -9)},
 		{ActorSiblingIndex: siblingKevin, Verb: "task.created", SubjectType: "task", SubjectLabel: "Drop off the POA paperwork at the bank", CreatedAt: days(now, -6)},
 		{ActorSiblingIndex: siblingSarah, Verb: "document.uploaded", SubjectType: "document", SubjectLabel: "power-of-attorney-sample.pdf", CreatedAt: days(now, -7)},
+		{ActorSiblingIndex: siblingSarah, Verb: "task.completed", SubjectType: "task", SubjectLabel: "Order diabetic-safe shoes", CreatedAt: days(now, -2)},
+		{ActorSiblingIndex: siblingDaniel, Verb: "task.completed", SubjectType: "task", SubjectLabel: "Pick up new glucose test strips", CreatedAt: days(now, -1)},
 	}
 }

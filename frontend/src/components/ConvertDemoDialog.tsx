@@ -1,4 +1,4 @@
-import { Alert, Stack, TextField } from "@mui/material";
+import { Alert, Stack, TextField, Typography } from "@mui/material";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
@@ -113,6 +113,16 @@ export function ConvertDemoDialog({ open, onClose }: ConvertDemoDialogProps) {
       noValidate
     >
       {serverError && <Alert severity="error">{serverError}</Alert>}
+      {/* The one thing a visitor can't guess from the form alone: the Marsh
+          family they've been poking at is a sample, and it doesn't come
+          with them. Saying so here — rather than letting them find out when
+          /app lands on an empty "Create a family" screen — is the whole
+          difference between a deliberate fresh start and a lost-my-data
+          scare. Worded as what they get next, not as what they lose. */}
+      <Typography variant="body2" sx={{ color: "text.secondary" }}>
+        The Marsh family stays a sample — it won&rsquo;t come with you. Your account starts
+        empty, ready for you to set up your own family and invite your siblings.
+      </Typography>
       <Stack direction="row" spacing={2}>
         <TextField
           label="First name"

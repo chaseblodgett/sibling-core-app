@@ -55,7 +55,14 @@ export const tourSteps: TourStep[] = [
     target: "command-palette",
     route: "/app",
     title: "Jump to anything",
-    body: "Press ⌘K (Ctrl+K on Windows) to add a task, log an expense, or find a document from anywhere, without digging through menus.",
+    // Describes what the palette actually holds: pages, the create/settle
+    // actions, and a short "Recent" list built from the latest activity
+    // entries. It is NOT a content search — typing an older document's or
+    // task's name returns "Nothing matches that" (see
+    // command-palette/paletteData.ts and useRecentItems.ts). The earlier
+    // "find a document from anywhere" wording sent the reader straight
+    // into that empty state on their very next keystroke.
+    body: "Press ⌘K (Ctrl+K on Windows) to add a task, log an expense, or jump to any page — plus whatever your family touched most recently, without digging through menus.",
   },
 ];
 
