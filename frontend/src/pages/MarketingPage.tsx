@@ -15,6 +15,7 @@ import { useTheme } from "@mui/material/styles";
 import { Link as RouterLink } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
+import { useStartDemo } from "../hooks/useStartDemo";
 import { elevationShadow } from "../theme/elevation";
 import { ActivityIcon, CalendarIcon, DocumentIcon, ExpenseIcon, TaskIcon } from "../theme/icons";
 import { cardRadius } from "../theme/theme";
@@ -155,6 +156,7 @@ export function MarketingPage() {
   const FEATURE_CHIPS = featureChips(palette);
   const { user } = useAuth();
   const primaryCta = user ? { label: "Go to Dashboard", to: "/app" } : { label: "Sign up free", to: "/signup" };
+  const { start: startDemo, loading: demoLoading } = useStartDemo();
 
   return (
     <Box sx={{ bgcolor: "background.default", minHeight: "100vh", overflowX: "hidden" }}>
@@ -204,13 +206,18 @@ export function MarketingPage() {
                 documents — for taking care of a parent together, without the guesswork over who's
                 doing what.
               </Typography>
-              <Stack direction="row" spacing={2} sx={{ mb: 4 }}>
+              <Stack direction="row" spacing={2} sx={{ mb: 4, flexWrap: "wrap", rowGap: 1.5 }}>
                 <Button component={RouterLink} to={primaryCta.to} variant="contained" size="large">
                   {primaryCta.label}
                 </Button>
                 {!user && (
                   <Button component={RouterLink} to="/login" variant="outlined" size="large">
                     Log in
+                  </Button>
+                )}
+                {!user && (
+                  <Button variant="text" size="large" onClick={startDemo} disabled={demoLoading}>
+                    {demoLoading ? "Setting up your sample family…" : "Try the live demo"}
                   </Button>
                 )}
               </Stack>
