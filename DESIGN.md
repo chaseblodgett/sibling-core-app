@@ -206,6 +206,16 @@ components:
     rounded: "{rounded.lg}"
     padding: "{spacing.xl}"
     border: "1px solid {colors.clay}"
+  emergency-card:
+    backgroundColor: "{colors.canvas}"
+    textColor: "{colors.ink}"
+    rounded: 20px
+    padding: "{spacing.xxl}"
+    maxWidth: 560px
+    border: "1px solid {colors.hairline}"
+    fieldLabel: "{typography.caption-bold}, sentence case, {colors.slate}"
+    fieldValue: "{typography.body-md}"
+    footer: "{typography.caption}, {colors.slate}"
   text-input:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.ink}"
@@ -701,6 +711,18 @@ outside the garden palette: gold background with a clay border, used
 for the parent "key info" card (`components/ParentKeyInfo.tsx`) —
 emergency-relevant info should look different from everything around
 it.
+
+**`emergency-card`** — `components/EmergencyCard.tsx`, the printable
+one-pager rendered by `EmergencyCardPage`. Canvas background, hairline
+border, 20px rounded corners, 32px padding, capped at 560px wide. Field
+labels are `<dt>` set in `{typography.caption-bold}` (sentence case, no
+transform) rather than the small-caps-style uppercase + letter-spacing
+treatment Typography's "Don't" rule forbids; the bolder weight keeps
+them scannable at arm's length without it. Each field row carries
+`data-field="<Parent key>"` so a consumer can target one field directly.
+The card owns only its own look and content — loading/error states, the
+back/print buttons, and the print stylesheet (`index.css`'s
+`.print-card` rule) stay on `EmergencyCardPage`.
 
 **`vignette-frame`** — `components/marketing/VignetteFrame.tsx`, the
 marketing hero's mini app window: `{colors.canvas}` title bar over a
