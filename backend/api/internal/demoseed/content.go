@@ -1,5 +1,8 @@
-// The marketing hero vignette (frontend/src/components/marketing/marshFixture.ts)
-// mirrors this file's names, titles and amounts — keep them in sync.
+// The marketing page's Marsh-family fixtures
+// (frontend/src/components/marketing/marsh*.ts — marshTasks.ts,
+// marshExpenses.ts, marshDocuments.ts, marshActivity.ts, marshParent.ts,
+// and the hero's own marshFixture.ts) mirror this file's names, titles
+// and amounts — keep them in sync.
 
 package demoseed
 

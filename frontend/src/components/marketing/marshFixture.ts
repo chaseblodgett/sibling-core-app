@@ -1,26 +1,24 @@
-// Static data for the marketing hero's product-preview vignette, mirroring
-// the "Marsh" demo family that backend/api/internal/demoseed seeds for the
-// live /demo flow. Names, titles, amounts and day offsets come from
-// content.go's buildTasks/buildExpenses/buildDocuments/buildActivity;
-// sibling order comes from plan.go. Every string and cent amount below
-// must match content.go character for character.
+// The marketing hero's product-preview vignette: its own slice of the
+// Marsh-family fixtures (frontend/src/components/marketing/marsh*.ts),
+// which mirror content.go's buildTasks/buildExpenses/buildDocuments/
+// buildActivity directly — see each of those files for the
+// character-for-character correspondence.
 //
 // One deliberate difference: buildActivity labels the insurance-card
 // upload by its file name ("insurance-card-sample.pdf"). This fixture
 // uses the document's title instead ("Blue Shield Insurance Card —
-// SAMPLE", from buildDocuments).
-import type { ActivityEntry, Expense, ExpenseSplit, Family, Task } from "../../types";
+// SAMPLE", from buildDocuments) — a visitor who has never opened the
+// vault would read a file name as an odd, technical thing to show off.
+import type { ActivityEntry, Family, Task } from "../../types";
+import { buildMarshActivity } from "./marshActivity";
+import type { ExpenseWithSplits } from "./marshExpenses";
+import { buildMarshExpenses } from "./marshExpenses";
+import { buildMarshFamily, marshSiblings, siblingSarah } from "./marshShared";
+import type { MarshSibling } from "./marshShared";
+import { buildMarshTasks } from "./marshTasks";
 
-/** A demo sibling, trimmed to what the vignette needs to render an avatar. */
-export interface MarshSibling {
-  id: string;
-  fullName: string;
-}
-
-export interface ExpenseWithSplits {
-  expense: Expense;
-  splits: ExpenseSplit[];
-}
+export type { MarshSibling };
+export type { ExpenseWithSplits };
 
 export interface MarshFixture {
   family: Family;
@@ -42,146 +40,29 @@ export interface MarshFixture {
   newActivity: ActivityEntry;
 }
 
-// For timestamps, where elapsed time is what matters. Like content.go's
-// days(now, n).
-function offsetDays(now: Date, n: number): string {
-  const d = new Date(now);
-  d.setDate(d.getDate() + n);
-  return d.toISOString();
-}
-
-// Due dates are read back as a UTC calendar day, so this stores the
-// visitor's own calendar day as UTC midnight. offsetDays would be a day
-// off near midnight.
-function dueDateOffset(now: Date, n: number): string {
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + n)).toISOString();
-}
-
-const siblingDaniel: MarshSibling = { id: "marsh-sibling-daniel", fullName: "Daniel Marsh" };
-const siblingSarah: MarshSibling = { id: "marsh-sibling-sarah", fullName: "Sarah Marsh" };
-const siblingKevin: MarshSibling = { id: "marsh-sibling-kevin", fullName: "Kevin Marsh" };
+// The three tasks the vignette shows, in display order — ids from
+// marshTasks.ts.
+const HERO_TASK_IDS = ["marsh-task-refill-metformin", "marsh-task-pt-appointment", "marsh-task-endocrinologist-followup"];
 
 export function buildMarshFixture(now: Date): MarshFixture {
-  const familyCreatedAt = offsetDays(now, -21);
+  const family = buildMarshFamily(now);
 
-  const family: Family = {
-    id: "marsh-family",
-    name: "Marsh",
-    invite_code: "MARSH-DEMO",
-    created_by: siblingDaniel.id,
-    created_at: familyCreatedAt,
-    updated_at: familyCreatedAt,
-  };
+  const allTasks = buildMarshTasks(now);
+  const openTaskCount = allTasks.filter((task) => task.status !== "done").length;
+  const tasks = HERO_TASK_IDS.map((id) => allTasks.find((task) => task.id === id)!);
 
-  const tasks: Task[] = [
-    {
-      id: "marsh-task-refill-metformin",
-      family_id: family.id,
-      title: "Refill metformin",
-      description:
-        "Monthly refill — call it in before the 90-day supply from the hip-replacement hospital stay runs out.",
-      status: "todo",
-      assignee_id: siblingDaniel.id,
-      created_by: siblingDaniel.id,
-      due_date: dueDateOffset(now, -3),
-      recurrence_rule: "monthly",
-      created_at: familyCreatedAt,
-      updated_at: familyCreatedAt,
-    },
-    {
-      id: "marsh-task-pt-appointment",
-      family_id: family.id,
-      title: "PT appointment — Tuesday 2pm",
-      description: "Physical therapy at Bright Path Rehab, Tuesday 2pm, focus on hip mobility.",
-      status: "todo",
-      assignee_id: siblingDaniel.id,
-      created_by: siblingDaniel.id,
-      due_date: dueDateOffset(now, 2),
-      recurrence_rule: "weekly",
-      created_at: familyCreatedAt,
-      updated_at: familyCreatedAt,
-    },
-    {
-      id: "marsh-task-endocrinologist-followup",
-      family_id: family.id,
-      title: "Grace's endocrinologist follow-up",
-      description:
-        "Follow-up with Dr. Okonkwo-Reyes, Tuesday Jan 6 at 10:15am, to review the new diabetes diagnosis.",
-      status: "todo",
-      assignee_id: siblingDaniel.id,
-      created_by: siblingDaniel.id,
-      due_date: dueDateOffset(now, 9),
-      recurrence_rule: "none",
-      created_at: familyCreatedAt,
-      updated_at: familyCreatedAt,
-    },
-  ];
+  const allExpenses = buildMarshExpenses(now);
+  const initialExpense = allExpenses.find((e) => e.expense.id === "marsh-expense-pharmacy-refill")!;
+  const incomingExpense = allExpenses.find((e) => e.expense.id === "marsh-expense-endocrinologist-copay")!;
 
-  // buildTasks has 20 entries; 10 "todo" + 2 "in_progress" = 12 not "done".
-  const openTaskCount = 12;
-
-  const pharmacyIncurredAt = offsetDays(now, -18);
-  const pharmacyExpense: Expense = {
-    id: "marsh-expense-pharmacy-refill",
-    family_id: family.id,
-    paid_by: siblingDaniel.id,
-    description: "Pharmacy — metformin and lisinopril refill",
-    amount_cents: 6200,
-    currency: "USD",
-    category: "Pharmacy",
-    incurred_at: pharmacyIncurredAt,
-    created_at: pharmacyIncurredAt,
-    updated_at: pharmacyIncurredAt,
-  };
-  const pharmacySplits: ExpenseSplit[] = [
-    { id: "marsh-split-pharmacy-daniel", expense_id: pharmacyExpense.id, member_id: siblingDaniel.id, share_cents: 2066, settled: true },
-    { id: "marsh-split-pharmacy-sarah", expense_id: pharmacyExpense.id, member_id: siblingSarah.id, share_cents: 2067, settled: true },
-    { id: "marsh-split-pharmacy-kevin", expense_id: pharmacyExpense.id, member_id: siblingKevin.id, share_cents: 2067, settled: false },
-  ];
-
-  const copayIncurredAt = offsetDays(now, -19);
-  const copayExpense: Expense = {
-    id: "marsh-expense-endocrinologist-copay",
-    family_id: family.id,
-    paid_by: siblingSarah.id,
-    description: "Copay — Grace's endocrinologist visit",
-    amount_cents: 4500,
-    currency: "USD",
-    category: "Medical",
-    incurred_at: copayIncurredAt,
-    created_at: copayIncurredAt,
-    updated_at: copayIncurredAt,
-  };
-  const copaySplits: ExpenseSplit[] = [
-    { id: "marsh-split-copay-daniel", expense_id: copayExpense.id, member_id: siblingDaniel.id, share_cents: 1500, settled: true },
-    { id: "marsh-split-copay-sarah", expense_id: copayExpense.id, member_id: siblingSarah.id, share_cents: 1500, settled: true },
-    { id: "marsh-split-copay-kevin", expense_id: copayExpense.id, member_id: siblingKevin.id, share_cents: 1500, settled: false },
-  ];
-
-  const earlierActivity: ActivityEntry[] = [
-    {
-      id: "marsh-activity-glucose-strips",
-      family_id: family.id,
-      actor_name: siblingDaniel.fullName,
-      verb: "task.completed",
-      subject_type: "task",
-      subject_label: "Pick up new glucose test strips",
-      created_at: offsetDays(now, -1),
-    },
-    {
-      id: "marsh-activity-diabetic-shoes",
-      family_id: family.id,
-      actor_name: siblingSarah.fullName,
-      verb: "task.completed",
-      subject_type: "task",
-      subject_label: "Order diabetic-safe shoes",
-      created_at: offsetDays(now, -2),
-    },
-  ];
+  // The two most recent of buildMarshActivity's entries — it's already
+  // sorted newest first.
+  const earlierActivity = buildMarshActivity(now).slice(0, 2);
 
   const newActivity: ActivityEntry = {
     id: "marsh-activity-insurance-card",
     family_id: family.id,
+    actor_id: siblingSarah.id,
     actor_name: siblingSarah.fullName,
     verb: "document.uploaded",
     subject_type: "document",
@@ -191,11 +72,11 @@ export function buildMarshFixture(now: Date): MarshFixture {
 
   return {
     family,
-    siblings: [siblingDaniel, siblingSarah, siblingKevin],
+    siblings: marshSiblings,
     openTaskCount,
     tasks,
-    initialExpense: { expense: pharmacyExpense, splits: pharmacySplits },
-    incomingExpense: { expense: copayExpense, splits: copaySplits },
+    initialExpense,
+    incomingExpense,
     earlierActivity,
     newActivity,
   };
