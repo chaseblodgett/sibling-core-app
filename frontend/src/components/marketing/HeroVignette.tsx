@@ -1,7 +1,6 @@
-import { Avatar, Box, Checkbox, Chip, IconButton, List, ListItem, Paper, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Checkbox, Chip, IconButton, List, ListItem, Tooltip, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { animate, motion, useMotionValue, useTransform } from "framer-motion";
-import type { MotionValue } from "framer-motion";
+import { animate, motion, useMotionValue } from "framer-motion";
 import { useEffect, useId, useState } from "react";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { elevationShadow } from "../../theme/elevation";
@@ -9,21 +8,18 @@ import { PauseIcon, PlayIcon } from "../../theme/icons";
 import { cssTransition, motionDuration, motionEase, pop, withReducedMotion } from "../../theme/motion";
 import { cardRadius, tabularNums } from "../../theme/theme";
 import type { ActivityEntry, Task } from "../../types";
-import { formatCents } from "../../utils/currency";
 import { formatDueDate, isOverdue } from "../../utils/dates";
 import { familyColorMap } from "../../utils/familyColor";
-import type { FamilyColor } from "../../utils/familyColor";
-import { firstName } from "../../utils/name";
 import { ActivityItem } from "../ActivityFeed";
 import { FamilySection } from "../FamilySection";
+import { ExpenseCard } from "./ExpenseCard";
+import type { ExpenseWithSplits } from "./marshExpenses";
 import { buildMarshFixture } from "./marshFixture";
-import type { ExpenseWithSplits, MarshSibling } from "./marshFixture";
+import type { SiblingWithColor } from "./marshShared";
+import { withSiblingColors } from "./marshShared";
+import { SiblingAvatar } from "./SiblingAvatar";
 import { useVignetteLoop } from "./useVignetteLoop";
 import { smallPhone, VignetteFrame } from "./VignetteFrame";
-
-interface PreviewSibling extends MarshSibling {
-  color: FamilyColor;
-}
 
 /**
  * The marketing hero's preview: the demo's Marsh family, playing one short
@@ -48,9 +44,9 @@ export function HeroVignette() {
   const openTaskCount = fixture.openTaskCount - tasks.filter(isDone).length;
 
   const familyColor = familyColorMap([family], mode).get(family.id)!;
-  // By position, so the three always differ.
-  const siblingColors = familyColorMap(fixture.siblings, mode);
-  const siblings = fixture.siblings.map((sibling) => ({ ...sibling, color: siblingColors.get(sibling.id)! }));
+  // The siblings take the first three garden colours in order, so they
+  // always differ.
+  const siblings = withSiblingColors(fixture.siblings, mode);
   const pauseLabel = loop.pausedByVisitor ? "Play preview" : "Pause preview";
 
   return (
@@ -126,7 +122,7 @@ export function HeroVignette() {
 
 interface TaskRowProps {
   task: Task;
-  assignee: PreviewSibling;
+  assignee: SiblingWithColor;
   done: boolean;
   /** Pops the assignee's avatar when it turns true. */
   popped: boolean;
@@ -177,27 +173,10 @@ function TaskRow({ task, assignee, done, popped, onToggle, reducedMotion }: Task
   );
 }
 
-interface SiblingAvatarProps {
-  sibling: PreviewSibling;
-  /** Set when no name is written next to the avatar. */
-  labelled?: boolean;
-}
-
-function SiblingAvatar({ sibling, labelled = false }: SiblingAvatarProps) {
-  return (
-    <Avatar
-      {...(labelled ? { role: "img", "aria-label": sibling.fullName } : { "aria-hidden": true })}
-      sx={{ width: 28, height: 28, bgcolor: sibling.color.bg, color: sibling.color.text, fontSize: 13, fontWeight: 600 }}
-    >
-      {sibling.fullName.charAt(0)}
-    </Avatar>
-  );
-}
-
 interface ExpenseSlotProps {
   initial: ExpenseWithSplits;
   incoming: ExpenseWithSplits;
-  siblings: PreviewSibling[];
+  siblings: SiblingWithColor[];
   showIncoming: boolean;
   reducedMotion: boolean;
 }
@@ -259,71 +238,6 @@ function ExpenseSlot({ initial, incoming, siblings, showIncoming, reducedMotion 
   );
 }
 
-interface ExpenseCardProps extends ExpenseWithSplits {
-  siblings: PreviewSibling[];
-  /** 0 to 1. Drives every amount on the card, so the shares always add up
-   * to the total. Omit for plain amounts. */
-  progress?: MotionValue<number>;
-}
-
-function ExpenseCard({ expense, splits, siblings, progress }: ExpenseCardProps) {
-  const memberName = (id: string) => siblings.find((sibling) => sibling.id === id)!.fullName;
-  const amount = (cents: number) =>
-    progress ? (
-      <CountingAmount cents={cents} currency={expense.currency} progress={progress} />
-    ) : (
-      formatCents(cents, expense.currency)
-    );
-
-  return (
-    <Paper
-      sx={{
-        height: "100%",
-        px: 2,
-        py: 1.5,
-        // When only the other card's description wraps, this keeps both sets
-        // of shares on the same line.
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-      }}
-    >
-      <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start", justifyContent: "space-between" }}>
-        <Box>
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-            {expense.description}
-          </Typography>
-          <Typography variant="caption" component="p" sx={{ color: "text.secondary" }}>
-            Paid by {memberName(expense.paid_by)}
-          </Typography>
-        </Box>
-        <Chip label={amount(expense.amount_cents)} size="small" color="primary" sx={tabularNums} />
-      </Stack>
-      <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-        {splits.map((split) => {
-          const sibling = siblings.find(({ id }) => id === split.member_id)!;
-          return (
-            <Stack key={split.id} direction="row" sx={{ flex: 1, alignItems: "center", gap: 1 }}>
-              {/* The name next to it says the same. */}
-              <Box sx={{ [smallPhone]: { display: "none" } }}>
-                <SiblingAvatar sibling={sibling} />
-              </Box>
-              <Box>
-                <Typography variant="caption" component="p" sx={{ color: "text.secondary", lineHeight: 1.3 }}>
-                  {firstName(sibling.fullName)}
-                </Typography>
-                <Typography variant="caption" component="p" sx={{ ...tabularNums, lineHeight: 1.3, fontWeight: 500 }}>
-                  {amount(split.share_cents)}
-                </Typography>
-              </Box>
-            </Stack>
-          );
-        })}
-      </Stack>
-    </Paper>
-  );
-}
-
 interface ActivitySlotProps {
   incoming: ActivityEntry;
   earlier: ActivityEntry[];
@@ -367,27 +281,6 @@ function ActivitySlot({ incoming, earlier, showIncoming }: ActivitySlotProps) {
           sx={{ ...float, opacity: showIncoming ? 0 : 1, ...cssTransition({ opacity: showIncoming ? [fast] : [base, base] }) }}
         />
       </List>
-    </Box>
-  );
-}
-
-interface CountingAmountProps {
-  cents: number;
-  currency: string;
-  progress: MotionValue<number>;
-}
-
-// The final value is always there, invisible: it gives screen readers one
-// steady number, and keeps the chip from growing as the digits do.
-function CountingAmount({ cents, currency, progress }: CountingAmountProps) {
-  const counted = useTransform(progress, (value) => formatCents(Math.round(cents * value), currency));
-
-  return (
-    <Box component="span" sx={{ display: "inline-grid", "& > *": { gridArea: "1 / 1" } }}>
-      <Box component="span" sx={{ opacity: 0 }}>
-        {formatCents(cents, currency)}
-      </Box>
-      <motion.span aria-hidden>{counted}</motion.span>
     </Box>
   );
 }

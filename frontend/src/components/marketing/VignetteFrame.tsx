@@ -1,5 +1,6 @@
 import { Box, Paper, Skeleton, Stack } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
+import type { SxProps, Theme } from "@mui/material/styles";
 import type { ReactNode } from "react";
 import { elevationShadow } from "../../theme/elevation";
 import { cardRadius } from "../../theme/theme";
@@ -8,26 +9,37 @@ import { Logo } from "../Logo";
 // The smallest phones, where the rows need every pixel to fit.
 export const smallPhone = "@media (max-width: 359.95px)";
 
+// The hero's own responsive height — `VignetteFrameProps.height`'s
+// default. Taller where the window is narrow and text wraps; md is split
+// because most of its text fits on one line from 1000px.
+const HERO_HEIGHT_SX: SxProps<Theme> = {
+  height: { xs: 608, sm: 548, md: 608, lg: 548 },
+  [smallPhone]: { height: 632 },
+  "@media (min-width: 1000px) and (max-width: 1199.95px)": { height: 568 },
+};
+
 interface VignetteFrameProps {
   /** Right-aligned title bar content, e.g. the preview's pause button. */
   action?: ReactNode;
-  /** The sections, top to bottom. Omit to show the neutral placeholder. */
+  /** The sections, top to bottom. Omit to show the placeholder. */
   children?: ReactNode;
+  /** Responsive `height` sx, so other visuals can reserve their own
+   * space instead of the hero's. Defaults to the hero's own breakpoints. */
+  height?: SxProps<Theme>;
+  /** Replaces the still placeholder shown when there are no `children`.
+   * Pass `null` for an empty body instead. */
+  placeholder?: ReactNode | null;
 }
 
-// The hero's mini app window. Its height is fixed, whatever is inside, so
-// the preview can load later without moving the page.
-export function VignetteFrame({ action, children }: VignetteFrameProps) {
+// A mini app window. Its height is fixed, whatever is inside, so the
+// visual can load later without moving the page.
+export function VignetteFrame({ action, children, height = HERO_HEIGHT_SX, placeholder }: VignetteFrameProps) {
   const theme = useTheme();
 
   return (
     <Paper
       sx={{
-        // Taller where the window is narrow and text wraps; md is split
-        // because most of its text fits on one line from 1000px.
-        height: { xs: 608, sm: 548, md: 608, lg: 548 },
-        [smallPhone]: { height: 632 },
-        "@media (min-width: 1000px) and (max-width: 1199.95px)": { height: 568 },
+        ...height,
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
@@ -75,7 +87,7 @@ export function VignetteFrame({ action, children }: VignetteFrameProps) {
           bgcolor: "background.default",
         }}
       >
-        {children ?? <Placeholder />}
+        {children ?? (placeholder === undefined ? <Placeholder /> : placeholder)}
       </Box>
     </Paper>
   );

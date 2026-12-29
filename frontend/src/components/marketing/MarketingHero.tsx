@@ -1,19 +1,16 @@
 import { Box, Button, Chip, Container, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { Component, lazy, Suspense } from "react";
-import type { ReactNode } from "react";
+import { lazy, Suspense } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { useStartDemo } from "../../hooks/useStartDemo";
+import { DemoButton } from "./DemoButton";
 import { ClayGlow, PreviewBackdrop } from "./HeroBackdrop";
 import { useMarketingPalette } from "./marketingPalette";
+import { PreviewBoundary } from "./PreviewBoundary";
 import { VignetteFrame } from "./VignetteFrame";
 
 // Loaded after the headline and buttons, which don't wait for it.
 const HeroVignette = lazy(() => import("./HeroVignette").then((module) => ({ default: module.HeroVignette })));
-
-const DEMO_LABEL = "Try the live demo";
-const DEMO_LOADING_LABEL = "Setting up your sample family…";
 
 interface MarketingHeroProps {
   signedIn: boolean;
@@ -24,7 +21,6 @@ export function MarketingHero({ signedIn, primaryCta }: MarketingHeroProps) {
   const theme = useTheme();
   const palette = useMarketingPalette(theme.palette.mode);
   const { loading } = useAuth();
-  const { start: startDemo, loading: demoLoading } = useStartDemo();
 
   const featureChips = [
     { label: "Tasks", color: palette.clay },
@@ -84,25 +80,7 @@ export function MarketingHero({ signedIn, primaryCta }: MarketingHeroProps) {
               </Button>
             ) : (
               <>
-                <Button
-                  variant="contained"
-                  size="large"
-                  onClick={demoLoading ? undefined : startDemo}
-                  // Not `disabled`, which would drop keyboard focus. The
-                  // label stays in the text colour because it's worth
-                  // reading, and the theme's disabled grey is too faint.
-                  aria-disabled={demoLoading}
-                  disableRipple={demoLoading}
-                  sx={{
-                    '&[aria-disabled="true"], &[aria-disabled="true"]:hover': {
-                      bgcolor: "divider",
-                      color: "text.primary",
-                      cursor: "default",
-                    },
-                  }}
-                >
-                  {demoLoading ? DEMO_LOADING_LABEL : DEMO_LABEL}
-                </Button>
+                <DemoButton />
                 <Button component={RouterLink} to={primaryCta.to} variant="outlined" size="large">
                   {primaryCta.label}
                 </Button>
@@ -123,7 +101,7 @@ export function MarketingHero({ signedIn, primaryCta }: MarketingHeroProps) {
         </div>
         <Box sx={{ position: "relative" }}>
           <PreviewBackdrop />
-          <PreviewBoundary>
+          <PreviewBoundary fallback={<VignetteFrame />}>
             <Suspense fallback={<VignetteFrame />}>
               <HeroVignette />
             </Suspense>
@@ -132,19 +110,4 @@ export function MarketingHero({ signedIn, primaryCta }: MarketingHeroProps) {
       </Container>
     </Box>
   );
-}
-
-// If the preview fails to load or to render, its empty frame stays and the
-// rest of the page is unaffected. A class, because React has no other way
-// to catch this.
-class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? <VignetteFrame /> : this.props.children;
-  }
 }
