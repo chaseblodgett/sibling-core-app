@@ -13,11 +13,14 @@ codebase, not assumed): tasks with assignment, due dates, recurrence, and an
 optional link to a specific parent; expense logging with splits (even or uneven),
 categories, an optional parent link, and running balances; a private document
 vault (Supabase Storage, proxied through the API, never a public URL), organized
-by category, with a document attachable to an expense as its receipt; an activity
-feed; a daily/weekly/off email digest (`Settings` page, per-user, one email covers
-every family a user belongs to); a contribution leaderboard counting tasks
-*completed* (not just assigned) and expenses *fronted* (not just logged), which
-lists every member including at zero; an emergency/key-info card per parent
+by category, with a document attachable to an expense as its receipt; a
+calendar laying every task with a due date out across a month, color-coded
+by family, where clicking a task jumps straight to it on the Tasks page; an
+activity feed; a daily/weekly/off email digest (`Settings` page, per-user,
+one email covers every family a user belongs to); a contribution leaderboard
+counting tasks *completed* (not just assigned) and expenses *fronted* (not
+just logged), which lists every member including at zero; an
+emergency/key-info card per parent
 (allergies, meds, doctor, insurance, emergency contact, freeform, explicitly not a
 structured medical record); three membership roles, owner, member, and a
 fully-enforced viewer (read-only, blocked at the API from creating, editing, or
@@ -140,11 +143,17 @@ oversight, see the self-review in §7 for the honest tradeoff.
 > who's actually carrying what.
 
 - Primary CTA: **Try the live demo**
-- Secondary CTA: **Sign up free** (or **Go to Dashboard** if signed in)
+- Secondary CTA: **Sign up free**
 - Reassurance line: *No signup for the demo. It drops you straight into a
   sample family already mid-caregiving.*
 - Feature chips (unchanged): Tasks · Expenses · Documents · Calendar ·
   Activity feed
+
+**Signed-in visitor:** starting a demo replaces the real session (the bug
+fixed for `/login` in commit 08e2a2a), so the demo button and its
+reassurance line are never shown to someone already signed in. **Go to
+Dashboard** is then the only button, and it's the filled one. Signed out,
+nothing changes: **Try the live demo** filled, **Sign up free** outlined.
 
 ### 2. "Sound familiar?"
 
@@ -154,11 +163,11 @@ oversight, see the self-review in §7 for the honest tradeoff.
 Five messages, no names the visitor is meant to track, no explanation attached
 to any of them, the point is the chaos itself:
 
-- **Maya, 9:14 PM:** "can someone call the pharmacy, the refill didn't go
+- **Sarah, 9:14 PM:** "can someone call the pharmacy, the refill didn't go
   through again"
 - **Daniel, 11:52 PM:** "sorry just saw this, long day"
-- **Sam, 7:03 AM:** "wait i thought you had the insurance card"
-- **Maya, 7:05 AM:** "no that was you in march lol"
+- **Kevin, 7:03 AM:** "wait i thought you had the insurance card"
+- **Sarah, 7:05 AM:** "no that was you in march lol"
 - **Daniel, 6:40 PM:** "did we ever figure out who's paying the copay back"
 
 *(Design note for 5c, not copy: this is the set that scroll-resolves into a
@@ -279,9 +288,11 @@ See §5 below for full Q&A copy.
 > keeping track in their head.
 
 - Primary: **Try the live demo**
-- Secondary: **Sign up free** (or **Go to Dashboard**)
+- Secondary: **Sign up free**
 - Reassurance line: *Two minutes to set up. Your siblings can join as soon
   as you share the code.*
+- Signed in: the §6 signed-in rule applies here too — **Go to Dashboard**
+  alone, filled.
 
 ### 10. Footer
 
@@ -367,11 +378,15 @@ browser. A dedicated installable app isn't here yet.
 - **Try the live demo.** No signup, drops a visitor straight into a seeded
   family. This is now the louder of the two buttons in both the hero and
   the final CTA band; render it as the contained/filled button, with
-  signup as the outlined one beside it.
+  signup as the outlined one beside it. Signed-in rule (applies wherever
+  this CTA appears): starting a demo would replace the real session, so a
+  signed-in visitor never sees this button or the reassurance line beside
+  it, leaving **Go to Dashboard** as the only, filled button.
 
 **Secondary, visible but quieter:**
-- **Sign up free** (or **Go to Dashboard** when signed in, unchanged
-  auth-aware swap)
+- **Sign up free**, signed out. When signed in, this slot is where **Go
+  to Dashboard** lives instead, promoted to the filled button once the
+  demo CTA drops out.
 
 **Loading state (unchanged, keep):**
 - *Setting up your sample family…*
