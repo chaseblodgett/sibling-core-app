@@ -1,3 +1,6 @@
+// The marketing hero vignette (frontend/src/components/marketing/marshFixture.ts)
+// mirrors this file's names, titles and amounts — keep them in sync.
+
 package demoseed
 
 import "time"
