@@ -76,8 +76,8 @@ export function MarketingHero({ signedIn, primaryCta }: MarketingHeroProps) {
               "& > *": { minHeight: 44 },
             }}
           >
-            {/* Starting a demo replaces the session, so a signed-in
-                visitor must never see that button. */}
+            {/* No demo button for a signed-in visitor: a demo never
+                replaces a session, so it would only open their account. */}
             {signedIn ? (
               <Button component={RouterLink} to={primaryCta.to} variant="contained" size="large">
                 {primaryCta.label}

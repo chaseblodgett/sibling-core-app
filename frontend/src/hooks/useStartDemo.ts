@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useNotify } from "../context/NotificationContext";
@@ -12,10 +12,30 @@ export function useStartDemo() {
   const notify = useNotify();
   const [loading, setLoading] = useState(false);
 
+  // After the visitor leaves the page, the response is ignored, so it can't
+  // pull them into the demo. Don't abort the request instead: that stops the
+  // server partway through creating the demo family, and leaves rows its
+  // cleanup may never find. A finished demo is removed after 24 hours.
+  //
+  // A layout effect, because a plain effect's cleanup can run a moment after
+  // the next page is on screen.
+  const onPage = useRef(false);
+  useLayoutEffect(() => {
+    onPage.current = true;
+    return () => {
+      onPage.current = false;
+    };
+  }, []);
+
   const start = useCallback(async () => {
     setLoading(true);
     try {
-      await startDemo();
+      if (!(await startDemo(() => onPage.current))) {
+        // Someone is already signed in, perhaps from another tab. A full
+        // load, because this tab hasn't read that session yet.
+        if (onPage.current) window.location.assign("/app");
+        return;
+      }
       // A push, not a replace: this hook is called directly from pages
       // (the marketing hero, /login) rather than from an intermediate
       // route, so replacing would clobber the caller's own history entry
@@ -23,7 +43,7 @@ export function useStartDemo() {
       // "back" landing on wherever the demo button was clicked.
       navigate("/app");
     } catch {
-      notify("That didn't load. Try again.", "error");
+      if (onPage.current) notify("That didn't load. Try again.", "error");
     } finally {
       setLoading(false);
     }

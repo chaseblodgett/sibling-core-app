@@ -95,8 +95,8 @@ export function MarketingPage() {
   const MOMENTS = moments(palette);
   const { user } = useAuth();
   // A stored token counts even without a user: if the server can't be
-  // reached, auth settles with no user but keeps the session, and starting
-  // a demo would overwrite it. An expired token is cleared before then.
+  // reached, auth settles with no user but keeps the session, and the demo
+  // button would only lead to it. An expired token is cleared before then.
   const signedIn = user !== null || tokenStorage.get() !== null;
   const primaryCta = signedIn ? { label: "Go to Dashboard", to: "/app" } : { label: "Sign up free", to: "/signup" };
 

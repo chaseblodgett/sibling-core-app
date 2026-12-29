@@ -17,7 +17,9 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
-  startDemo: () => Promise<void>;
+  /** True once the demo session is stored. False, with storage left as it
+   * is, if there is a session already or the demo is no longer wanted. */
+  startDemo: (isWanted: () => boolean) => Promise<boolean>;
   convertDemo: (payload: ConvertDemoPayload) => Promise<void>;
   logout: () => void;
 }
@@ -88,10 +90,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user);
   }
 
-  async function startDemo() {
+  // Storage is checked rather than `user`, which doesn't know about a login
+  // on another tab, and checked twice, because that can happen while the
+  // request is out.
+  async function startDemo(isWanted: () => boolean) {
+    if (tokenStorage.get()) return false;
     const res = await demoApi.start();
+    if (!isWanted() || tokenStorage.get()) return false;
     tokenStorage.set(res.token);
     setUser(res.user);
+    return true;
   }
 
   async function convertDemo(payload: ConvertDemoPayload) {
