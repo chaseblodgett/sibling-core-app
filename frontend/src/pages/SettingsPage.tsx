@@ -1,4 +1,5 @@
 import {
+  Button,
   Divider,
   FormControlLabel,
   MenuItem,
@@ -11,7 +12,9 @@ import {
 import { useEffect, useState } from "react";
 import { notificationPreferencesApi } from "../api/notificationPreferences";
 import { ApiError } from "../api/client";
+import { ConvertDemoDialog } from "../components/ConvertDemoDialog";
 import { SkeletonSettingsForm } from "../components/SkeletonSettingsForm";
+import { useAuth } from "../context/AuthContext";
 import { useNotify } from "../context/NotificationContext";
 import type { DigestCadence } from "../types";
 
@@ -22,12 +25,14 @@ const CADENCE_LABEL: Record<DigestCadence, string> = {
 };
 
 export function SettingsPage() {
+  const { user } = useAuth();
   const notify = useNotify();
   const [taskAssignedEmail, setTaskAssignedEmail] = useState(true);
   const [digestCadence, setDigestCadence] = useState<DigestCadence>("none");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingCadence, setSavingCadence] = useState(false);
+  const [convertDialogOpen, setConvertDialogOpen] = useState(false);
 
   useEffect(() => {
     notificationPreferencesApi
@@ -123,7 +128,26 @@ export function SettingsPage() {
             ))}
           </Select>
         </Stack>
+
+        {user?.is_demo && (
+          <>
+            <Divider sx={{ my: 2.5 }} />
+
+            <Typography variant="h6" component="h2" gutterBottom>
+              Account
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              You're exploring a sample family. Create your own account to keep what matters and start fresh with
+              your own.
+            </Typography>
+            <Button variant="outlined" onClick={() => setConvertDialogOpen(true)}>
+              Create your own account
+            </Button>
+          </>
+        )}
       </Paper>
+
+      <ConvertDemoDialog open={convertDialogOpen} onClose={() => setConvertDialogOpen(false)} />
     </>
   );
 }
