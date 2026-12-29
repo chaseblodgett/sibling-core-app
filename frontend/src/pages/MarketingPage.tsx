@@ -103,7 +103,9 @@ export function MarketingPage() {
   // The browser looks for the hash's section before React has rendered it,
   // so a direct load of /#features has to be scrolled here instead.
   useEffect(() => {
-    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
   }, []);
 
   return (

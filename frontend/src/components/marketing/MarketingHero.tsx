@@ -1,11 +1,16 @@
 import { Box, Button, Chip, Container, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
+import { Component, lazy, Suspense } from "react";
+import type { ReactNode } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useStartDemo } from "../../hooks/useStartDemo";
 import { ClayGlow, PreviewBackdrop } from "./HeroBackdrop";
 import { useMarketingPalette } from "./marketingPalette";
 import { VignetteFrame } from "./VignetteFrame";
+
+// Loaded after the headline and buttons, which don't wait for it.
+const HeroVignette = lazy(() => import("./HeroVignette").then((module) => ({ default: module.HeroVignette })));
 
 const DEMO_LABEL = "Try the live demo";
 const DEMO_LOADING_LABEL = "Setting up your sample family…";
@@ -127,9 +132,28 @@ export function MarketingHero({ signedIn, primaryCta }: MarketingHeroProps) {
         </div>
         <Box sx={{ position: "relative" }}>
           <PreviewBackdrop />
-          <VignetteFrame />
+          <PreviewBoundary>
+            <Suspense fallback={<VignetteFrame />}>
+              <HeroVignette />
+            </Suspense>
+          </PreviewBoundary>
         </Box>
       </Container>
     </Box>
   );
+}
+
+// If the preview fails to load or to render, its empty frame stays and the
+// rest of the page is unaffected. A class, because React has no other way
+// to catch this.
+class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? <VignetteFrame /> : this.props.children;
+  }
 }

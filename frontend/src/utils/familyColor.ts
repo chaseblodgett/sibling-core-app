@@ -43,7 +43,7 @@ const LIGHT_PALETTE: FamilyColor[] = [
  * keeps a given family the same color across every page without needing
  * to persist anything.
  */
-export function familyColorMap(families: Family[], mode: "light" | "dark"): Map<string, FamilyColor> {
+export function familyColorMap(families: Pick<Family, "id">[], mode: "light" | "dark"): Map<string, FamilyColor> {
   const palette = mode === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
   const map = new Map<string, FamilyColor>();
   families.forEach((f, i) => map.set(f.id, palette[i % palette.length]));

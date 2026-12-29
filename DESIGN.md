@@ -256,11 +256,22 @@ components:
   vignette-frame:
     backgroundColor: "{colors.surface}"
     titleBarBackgroundColor: "{colors.canvas}"
-    titleBarHeight: 2.75rem
+    titleBarHeight: 3rem
     rounded: "{rounded.lg}"
     border: "1px solid {colors.hairline}"
     height: 35rem
+    heightMd: 38rem
     heightMobile: 40rem
+    bodyPadding: "8px below 360px, 12px below sm, 16px otherwise"
+  hero-vignette:
+    sectionGap: "12px below sm, 16px otherwise"
+    taskRowMinHeight: 44px
+    checkboxTarget: 42px
+    avatarSize: 28px
+    pauseButton: 36px
+    strike: "1px, drawn over {motion.duration-slow}"
+    loopLength: 12s
+    minVisibleToPlay: 30%
 ---
 
 ## Overview
@@ -548,7 +559,11 @@ these rather than hand-rolling a duration or easing curve.
 `vignetteTimeline` (`theme/motion.ts`) is a plain object, not a
 `Variants` — `{ taskDone: 1.5, expense: 4, activity: 7.5, end: 12 }`,
 seconds from loop start to each beat of the marketing hero vignette. It
-is that one component's own schedule, not a reusable token.
+is that one component's own schedule, not a reusable token. Within a beat
+the vignette uses the shared durations: `{motion.duration-slow}` for its
+moves and for the wait between Daniel's avatar and his checkbox,
+`{motion.duration-count}` for the amounts, and `{motion.duration-fast}`
+and `{motion.duration-base}` for the fades in the feed.
 
 **When motion is allowed:** a state change (a tab switching, a status
 updating), the entrance of genuinely new content (a list loading in, a
@@ -562,7 +577,8 @@ marketing hero vignette (`vignetteTimeline` above): it loops only
 because it has a visible pause control, it pauses itself on hover,
 keyboard focus, when scrolled off-screen, and when the tab is hidden,
 and under reduced motion it never animates at all, showing its final
-state statically from first render.
+state statically from first render. The full rules are under
+`hero-vignette` in "Cards & Containers".
 
 ## Shapes
 
@@ -653,10 +669,60 @@ marketing hero's mini app window: `{colors.canvas}` title bar over a
 The title bar holds the brand mark (decorative, hidden from screen
 readers) and an optional right-aligned `action`. No traffic-light dots:
 it should read as Caretree, not as a screenshot of a Mac. Its height is
-fixed, 35rem and 40rem below `sm`, so the preview can load inside it
-without moving the page. In rem, so it grows with the reader's text size.
-Without children it shows a still placeholder in the preview's own layout,
-also hidden from screen readers.
+fixed at 35rem, with 38rem from `md` to `lg` and 40rem below `sm`, where
+the window is narrow and its text wraps. That way the preview can load
+inside it without moving the page. In rem, so it grows with the reader's
+text size. Without children it shows a still placeholder in the preview's
+own layout, also hidden from screen readers.
+
+**`hero-vignette`** — `components/marketing/HeroVignette.tsx`, what plays
+inside `vignette-frame`: the demo's Marsh family, on real components and
+the demo's own strings (`marshFixture.ts`). From the top:
+- `FamilySection` with an "Open tasks" count, over three task rows:
+  checkbox, title, due-date chip as on the Tasks page, assignee avatar.
+  A done row is struck through in `{colors.slate}`, and the count follows
+  the rows.
+- One expense: description, amount chip, who paid, and a share for each
+  of the three siblings.
+- One list of `ActivityItem`, the row `ActivityFeed` uses, always showing
+  two lines. When a new one arrives, the oldest fades out whole, so no
+  line is ever cut by the bottom edge.
+
+The checkbox belongs to this preview only. The app sets a task's status
+with a dropdown, because it has more than two; don't copy the checkbox
+into the app. Avatars use the garden palette's background and text pair,
+because `FamilyAvatar`'s white on a border colour is below AA; the family's
+own avatar gets there with its `highContrast` prop. The siblings take the
+first three garden colours in order, so they always differ.
+
+The loop lasts 12s, on the beats in `vignetteTimeline`:
+
+| At | What happens |
+|---|---|
+| 1.5s | Daniel's avatar does `pop`. `{motion.duration-slow}` later "Refill metformin" is checked, and a line is drawn through it |
+| 4s | The copay card slides up over the pharmacy one, with a hairline and a tier 1 shadow that fade once it has settled, and its total and three shares count up together |
+| 7.5s | The oldest line fades out, the other moves down, and Sarah's upload fades in above it |
+| 12s | Everything goes back to the start, the copay card by sliding down again |
+
+- **Pausing** (`useVignetteLoop.ts`): the loop stops while a mouse is over
+  the window, while keyboard focus is inside it, while less than 30% of it
+  is on screen, while the tab is hidden, or after the pause button in the
+  title bar is pressed. Each reason stands alone, so all of them have to
+  clear. The step then plays the time it had left. Pressing Play clears
+  the mouse and the focus too, so the loop starts at once; they pause it
+  again only when they next arrive. A touch or a mouse click on a checkbox
+  doesn't leave it paused. The pause button shows only the visitor's own
+  choice, not the other reasons.
+- **Clicks**: the checkboxes always work. A task the visitor has toggled
+  is theirs, and the loop never changes it again.
+- **Reduced motion**: the finished state, still, with no pause button.
+  The checkboxes still work. Changing the setting takes effect at once.
+- **Nothing resizes**: both expense cards share one grid cell, and the
+  feed moves by transform, so the loop causes no layout shift.
+- **Screen readers**: one labelled group, with no live region. A counting
+  amount is hidden from them, beside its final value.
+- **Loading**: a separate chunk, with the empty `vignette-frame` in its
+  place until it arrives, and for good if it fails.
 
 **`hero-backdrop`** — `components/marketing/HeroBackdrop.tsx`, the ground
 behind the marketing hero and its transparent header. Three quiet layers,
@@ -807,7 +873,9 @@ chrome, which the bare pine-on-transparent mark alone would not.
   on screen.
 - **Marketing hero**: below `md` the app window moves under the text. The
   headline is 56px on tablets and 40px on phones, where the CTAs also
-  stack at full width.
+  stack at full width. In the app window, long task titles and
+  descriptions wrap onto more lines; they are never cut off. Below 360px
+  its padding tightens and the shares lose their avatars.
 - **Feature/stat grids**: multi-column desktop → 1–2 column mobile.
 
 ## Brand Voice

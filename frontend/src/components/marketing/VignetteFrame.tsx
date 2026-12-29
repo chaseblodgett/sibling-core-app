@@ -5,10 +5,13 @@ import { elevationShadow } from "../../theme/elevation";
 import { cardRadius } from "../../theme/theme";
 import { Logo } from "../Logo";
 
+// The smallest phones, where the rows need every pixel to fit.
+export const smallPhone = "@media (max-width: 359.95px)";
+
 interface VignetteFrameProps {
   /** Right-aligned title bar content, e.g. the preview's pause button. */
   action?: ReactNode;
-  /** Omit to show the neutral placeholder. */
+  /** The sections, top to bottom. Omit to show the neutral placeholder. */
   children?: ReactNode;
 }
 
@@ -20,8 +23,9 @@ export function VignetteFrame({ action, children }: VignetteFrameProps) {
   return (
     <Paper
       sx={{
-        // Taller on phones, where the task rows wrap onto a second line.
-        height: { xs: "40rem", sm: "35rem" },
+        // Taller where the window is narrow and its text wraps: on phones,
+        // and at md, where it shares the row with the headline.
+        height: { xs: "40rem", sm: "35rem", md: "38rem", lg: "35rem" },
         display: "flex",
         flexDirection: "column",
         overflow: "hidden",
@@ -36,7 +40,8 @@ export function VignetteFrame({ action, children }: VignetteFrameProps) {
           display: "flex",
           alignItems: "center",
           flexShrink: 0,
-          height: "2.75rem",
+          // Leaves room for the focus ring around a 36px button.
+          height: "3rem",
           pl: 2,
           pr: 1,
           borderBottom: 1,
@@ -49,7 +54,20 @@ export function VignetteFrame({ action, children }: VignetteFrameProps) {
         </Box>
         {action && <Box sx={{ ml: "auto" }}>{action}</Box>}
       </Box>
-      <Box sx={{ flexGrow: 1, minHeight: 0, p: { xs: 1.5, sm: 2 }, bgcolor: "background.default" }}>
+      <Box
+        aria-hidden={!children}
+        sx={{
+          flexGrow: 1,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          gap: { xs: 1.5, sm: 2 },
+          px: { xs: 1.5, sm: 2 },
+          pt: { xs: 1.5, sm: 2 },
+          [smallPhone]: { px: 1 },
+          bgcolor: "background.default",
+        }}
+      >
         {children ?? <Placeholder />}
       </Box>
     </Paper>
@@ -60,43 +78,62 @@ export function VignetteFrame({ action, children }: VignetteFrameProps) {
 // still: if the preview never loads, this is what remains on screen.
 function Placeholder() {
   return (
-    <Stack aria-hidden spacing={{ xs: 1.5, sm: 2 }} sx={{ height: "100%" }}>
+    <>
       <Paper sx={{ overflow: "hidden" }}>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", px: 2, py: 1.5, bgcolor: "action.hover" }}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", px: 3, py: 1.5, bgcolor: "action.hover" }}>
           <Shape width={28} height={28} radius="50%" />
-          <Shape width={88} height={12} />
+          <Shape width={56} height={12} />
         </Stack>
-        {["46%", "58%", "38%"].map((width) => (
-          <Stack key={width} direction="row" spacing={1.5} sx={{ alignItems: "center", px: 2, height: 52 }}>
-            <Shape width={18} height={18} />
-            <Shape width={width} height={10} />
-            <Box sx={{ flexGrow: 1 }} />
-            <Shape width={52} height={20} radius={6} />
-          </Stack>
-        ))}
+        <Box sx={{ py: 0.5 }}>
+          {["28%", "46%", "52%"].map((width) => (
+            <Stack key={width} direction="row" spacing={1} sx={{ alignItems: "center", px: 2, height: 44 }}>
+              <Shape width={18} height={18} />
+              <Box sx={{ flexGrow: 1, pl: 1.5 }}>
+                <Shape width={width} height={10} />
+              </Box>
+              <Shape width={52} height={24} radius={6} />
+              <Shape width={28} height={28} radius="50%" />
+            </Stack>
+          ))}
+        </Box>
       </Paper>
-      <Paper sx={{ p: 2 }}>
-        <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 2 }}>
-          <Shape width="42%" height={12} />
-          <Shape width={64} height={20} radius={6} />
+      <Paper sx={{ px: 2, py: 1.5 }}>
+        <Stack direction="row" sx={{ justifyContent: "space-between", mb: 1.5 }}>
+          {/* The description wraps where the window is narrow. */}
+          <Lines widths={[200, 104]} height={{ xs: 60, sm: 39, md: 60, lg: 39 }} />
+          <Shape width={60} height={24} radius={6} />
         </Stack>
-        <Stack direction="row" spacing={2}>
+        <Stack direction="row" spacing={1}>
           {[0, 1, 2].map((share) => (
-            <Stack key={share} direction="row" spacing={1} sx={{ alignItems: "center", flex: 1 }}>
-              <Shape width={24} height={24} radius="50%" />
-              <Shape width="50%" height={10} />
+            <Stack key={share} direction="row" sx={{ alignItems: "center", flex: 1, gap: 1 }}>
+              <Box sx={{ [smallPhone]: { display: "none" } }}>
+                <Shape width={28} height={28} radius="50%" />
+              </Box>
+              <Lines widths={[36, 44]} height={34} />
             </Stack>
           ))}
         </Stack>
       </Paper>
-      <Stack sx={{ flexGrow: 1, justifyContent: "space-evenly", px: 2 }}>
-        {["72%", "56%", "64%"].map((width) => (
-          <Stack key={width} direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-            <Shape width={24} height={24} radius="50%" />
-            <Shape width={width} height={10} />
-          </Stack>
-        ))}
+      <Stack spacing={2} sx={{ px: 2, pt: 1.5 }}>
+        <Lines widths={["72%", 44]} height={41} />
+        <Lines widths={["64%", 44]} height={41} />
       </Stack>
+    </>
+  );
+}
+
+interface LinesProps {
+  widths: [number | string, number];
+  /** Of the text they stand for. */
+  height: number | Record<string, number>;
+}
+
+// Two lines of text, the second one smaller.
+function Lines({ widths, height }: LinesProps) {
+  return (
+    <Stack sx={{ flexGrow: 1, minWidth: 0, height, justifyContent: "space-evenly" }}>
+      <Shape width={widths[0]} height={10} />
+      <Shape width={widths[1]} height={8} />
     </Stack>
   );
 }
@@ -116,7 +153,7 @@ function Shape({ width, height, radius = 4 }: ShapeProps) {
       animation={false}
       width={width}
       height={height}
-      sx={{ flexShrink: 0, borderRadius: typeof radius === "number" ? `${radius}px` : radius }}
+      sx={{ flexShrink: 0, maxWidth: "95%", borderRadius: typeof radius === "number" ? `${radius}px` : radius }}
     />
   );
 }

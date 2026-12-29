@@ -17,7 +17,7 @@ export interface MarshSibling {
   fullName: string;
 }
 
-interface ExpenseWithSplits {
+export interface ExpenseWithSplits {
   expense: Expense;
   splits: ExpenseSplit[];
 }

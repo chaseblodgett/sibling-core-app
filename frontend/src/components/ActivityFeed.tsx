@@ -1,4 +1,5 @@
 import { List, ListItem, ListItemText, Typography } from "@mui/material";
+import type { ListItemProps } from "@mui/material";
 import type { ActivityEntry, ActivityVerb } from "../types";
 
 const VERB_PHRASE: Record<ActivityVerb, (label: string) => string> = {
@@ -48,22 +49,33 @@ export function ActivityFeed({ entries }: ActivityFeedProps) {
   return (
     <List dense sx={{ py: 0.5 }}>
       {entries.map((entry) => (
-        <ListItem key={entry.id} sx={{ py: 0.5 }}>
-          <ListItemText
-            primary={
-              <>
-                <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>
-                  {entry.actor_name}
-                </Typography>{" "}
-                <Typography component="span" variant="body2" color="text.secondary">
-                  {describe(entry)}
-                </Typography>
-              </>
-            }
-            secondary={timeAgo(entry.created_at)}
-          />
-        </ListItem>
+        <ActivityItem key={entry.id} entry={entry} />
       ))}
     </List>
+  );
+}
+
+interface ActivityItemProps extends ListItemProps {
+  entry: ActivityEntry;
+}
+
+/** One line of the feed. Goes inside a dense `List`. */
+export function ActivityItem({ entry, sx, ...props }: ActivityItemProps) {
+  return (
+    <ListItem {...props} sx={[{ py: 0.5 }, ...(Array.isArray(sx) ? sx : [sx])]}>
+      <ListItemText
+        primary={
+          <>
+            <Typography component="span" variant="body2" sx={{ fontWeight: 500 }}>
+              {entry.actor_name}
+            </Typography>{" "}
+            <Typography component="span" variant="body2" color="text.secondary">
+              {describe(entry)}
+            </Typography>
+          </>
+        }
+        secondary={timeAgo(entry.created_at)}
+      />
+    </ListItem>
   );
 }
