@@ -64,7 +64,7 @@ func Build(ctx context.Context) (*Container, error) {
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret, googleVerifier)
 	familyService := service.NewFamilyService(familyRepo, memberRepo, userRepo, mailService, activityRepo)
 	parentService := service.NewParentService(parentRepo, activityRepo)
-	taskService := service.NewTaskService(taskRepo, taskNoteRepo, memberRepo, parentRepo, activityRepo, notificationPrefsRepo, mailService)
+	taskService := service.NewTaskService(taskRepo, taskNoteRepo, memberRepo, parentRepo, activityRepo, notificationPrefsRepo, mailService, userRepo)
 	expenseService := service.NewExpenseService(expenseRepo, memberRepo, parentRepo, documentRepo, activityRepo)
 	fileStorage := storage.NewSupabaseStorage(cfg.SupabaseURL, cfg.SupabaseServiceKey)
 	documentService := service.NewDocumentService(documentRepo, parentRepo, fileStorage, activityRepo)
@@ -72,7 +72,7 @@ func Build(ctx context.Context) (*Container, error) {
 	contributionService := service.NewContributionService(memberRepo, expenseRepo, activityRepo)
 	exportService := service.NewExportService(expenseRepo, taskRepo, memberRepo, parentRepo)
 	notificationPrefsService := service.NewNotificationPreferencesService(notificationPrefsRepo)
-	digestService := service.NewDigestService(notificationPrefsRepo, memberRepo, familyRepo, activityRepo, mailService)
+	digestService := service.NewDigestService(notificationPrefsRepo, memberRepo, familyRepo, activityRepo, mailService, userRepo)
 	demoService := service.NewDemoService(userRepo, familyRepo, memberRepo, parentRepo, taskRepo, taskNoteRepo, expenseRepo, documentRepo, activityRepo, fileStorage, authService)
 	demoCleanupService := service.NewDemoCleanupService(userRepo, memberRepo, familyRepo, documentRepo, fileStorage)
 

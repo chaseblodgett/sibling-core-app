@@ -61,10 +61,11 @@ type taskService struct {
 	activityRepo          repository.ActivityRepository
 	notificationPrefsRepo repository.NotificationPreferencesRepository
 	mailer                mailer.Mailer
+	userRepo              repository.UserRepository
 }
 
 // NewTaskService constructs a TaskService.
-func NewTaskService(taskRepo repository.TaskRepository, taskNoteRepo repository.TaskNoteRepository, memberRepo repository.MemberRepository, parentRepo repository.ParentRepository, activityRepo repository.ActivityRepository, notificationPrefsRepo repository.NotificationPreferencesRepository, mailService mailer.Mailer) TaskService {
+func NewTaskService(taskRepo repository.TaskRepository, taskNoteRepo repository.TaskNoteRepository, memberRepo repository.MemberRepository, parentRepo repository.ParentRepository, activityRepo repository.ActivityRepository, notificationPrefsRepo repository.NotificationPreferencesRepository, mailService mailer.Mailer, userRepo repository.UserRepository) TaskService {
 	return &taskService{
 		taskRepo:              taskRepo,
 		taskNoteRepo:          taskNoteRepo,
@@ -73,6 +74,7 @@ func NewTaskService(taskRepo repository.TaskRepository, taskNoteRepo repository.
 		activityRepo:          activityRepo,
 		notificationPrefsRepo: notificationPrefsRepo,
 		mailer:                mailService,
+		userRepo:              userRepo,
 	}
 }
 
@@ -90,6 +92,15 @@ func (s *taskService) maybeSendTaskAssignedEmail(ctx context.Context, assigneeMe
 	assignee, err := s.memberRepo.GetByID(ctx, assigneeMemberID)
 	if err != nil {
 		log.Printf("task assigned email: couldn't load assignee %s: %v", assigneeMemberID, err)
+		return
+	}
+	assigneeUser, err := s.userRepo.FindByID(ctx, assignee.UserID)
+	if err != nil {
+		log.Printf("task assigned email: couldn't load assignee user %s: %v", assignee.UserID, err)
+		return
+	}
+	if assigneeUser.IsDemo {
+		log.Printf("task assigned email: skipping, assignee %s is a demo account", assignee.UserID)
 		return
 	}
 

@@ -21,6 +21,7 @@ type digestFixtures struct {
 	familyRepo   *mockrepository.MockFamilyRepository
 	activityRepo *mockrepository.MockActivityRepository
 	mailer       *mockmailer.MockMailer
+	userRepo     *mockrepository.MockUserRepository
 }
 
 func newTestDigestService(t *testing.T) (service.DigestService, *digestFixtures) {
@@ -31,8 +32,13 @@ func newTestDigestService(t *testing.T) (service.DigestService, *digestFixtures)
 		familyRepo:   &mockrepository.MockFamilyRepository{},
 		activityRepo: &mockrepository.MockActivityRepository{},
 		mailer:       &mockmailer.MockMailer{},
+		userRepo: &mockrepository.MockUserRepository{
+			FindByIDFunc: func(ctx context.Context, id string) (*models.User, error) {
+				return &models.User{ID: id, IsDemo: false}, nil
+			},
+		},
 	}
-	svc := service.NewDigestService(f.prefsRepo, f.memberRepo, f.familyRepo, f.activityRepo, f.mailer)
+	svc := service.NewDigestService(f.prefsRepo, f.memberRepo, f.familyRepo, f.activityRepo, f.mailer, f.userRepo)
 	return svc, f
 }
 

@@ -52,6 +52,7 @@ type digestService struct {
 	activityRepo          repository.ActivityRepository
 	mailer                mailer.Mailer
 	now                   func() time.Time
+	userRepo              repository.UserRepository
 }
 
 // NewDigestService constructs a DigestService.
@@ -61,6 +62,7 @@ func NewDigestService(
 	familyRepo repository.FamilyRepository,
 	activityRepo repository.ActivityRepository,
 	mailService mailer.Mailer,
+	userRepo repository.UserRepository,
 ) DigestService {
 	return &digestService{
 		notificationPrefsRepo: notificationPrefsRepo,
@@ -69,6 +71,7 @@ func NewDigestService(
 		activityRepo:          activityRepo,
 		mailer:                mailService,
 		now:                   time.Now,
+		userRepo:              userRepo,
 	}
 }
 
@@ -110,6 +113,15 @@ func (s *digestService) sendDigest(ctx context.Context, prefs *models.Notificati
 		return
 	}
 	if len(memberships) == 0 {
+		return
+	}
+
+	user, err := s.userRepo.FindByID(ctx, prefs.UserID)
+	if err != nil {
+		log.Printf("digest: couldn't load user %s: %v", prefs.UserID, err)
+		return
+	}
+	if user.IsDemo {
 		return
 	}
 

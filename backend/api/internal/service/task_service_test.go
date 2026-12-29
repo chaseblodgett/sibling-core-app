@@ -22,7 +22,12 @@ func newTestTaskService(t *testing.T) (service.TaskService, *mockrepository.Mock
 	memberRepo := &mockrepository.MockMemberRepository{}
 	parentRepo := &mockrepository.MockParentRepository{}
 	activityRepo := &mockrepository.MockActivityRepository{}
-	return service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, memberRepo, parentRepo, activityRepo, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{}), taskRepo, memberRepo, parentRepo
+	userRepo := &mockrepository.MockUserRepository{
+		FindByIDFunc: func(ctx context.Context, id string) (*models.User, error) {
+			return &models.User{ID: id, IsDemo: false}, nil
+		},
+	}
+	return service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, memberRepo, parentRepo, activityRepo, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{}, userRepo), taskRepo, memberRepo, parentRepo
 }
 
 func TestCreateTaskSuccess(t *testing.T) {
@@ -73,7 +78,7 @@ func TestCreateTaskWithDueDate(t *testing.T) {
 func TestCreateTaskLogsActivity(t *testing.T) {
 	taskRepo := &mockrepository.MockTaskRepository{}
 	activityRepo := &mockrepository.MockActivityRepository{}
-	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, activityRepo, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{})
+	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, activityRepo, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{}, &mockrepository.MockUserRepository{})
 
 	taskRepo.CreateFunc = func(ctx context.Context, task *models.Task) error {
 		task.ID = "task-1"
@@ -105,7 +110,7 @@ func TestCreateTaskLogsActivity(t *testing.T) {
 func TestUpdateTaskCompletingLogsActivity(t *testing.T) {
 	taskRepo := &mockrepository.MockTaskRepository{}
 	activityRepo := &mockrepository.MockActivityRepository{}
-	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, activityRepo, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{})
+	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, activityRepo, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{}, &mockrepository.MockUserRepository{})
 
 	taskRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Task, error) {
 		return &models.Task{ID: id, FamilyID: "family-1", Title: "Doctor visit", Status: "todo"}, nil
@@ -132,7 +137,7 @@ func TestUpdateTaskCompletingLogsActivity(t *testing.T) {
 func TestUpdateTaskNotCompletingDoesNotLogActivity(t *testing.T) {
 	taskRepo := &mockrepository.MockTaskRepository{}
 	activityRepo := &mockrepository.MockActivityRepository{}
-	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, activityRepo, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{})
+	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, activityRepo, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{}, &mockrepository.MockUserRepository{})
 
 	taskRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Task, error) {
 		return &models.Task{ID: id, FamilyID: "family-1", Title: "Doctor visit", Status: "todo"}, nil
@@ -435,7 +440,12 @@ func TestAssignTaskSendsEmailOnChange(t *testing.T) {
 	memberRepo := &mockrepository.MockMemberRepository{}
 	notificationPrefsRepo := &mockrepository.MockNotificationPreferencesRepository{}
 	mail := &mockmailer.MockMailer{}
-	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, memberRepo, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, notificationPrefsRepo, mail)
+	userRepo := &mockrepository.MockUserRepository{
+		FindByIDFunc: func(ctx context.Context, id string) (*models.User, error) {
+			return &models.User{ID: id, IsDemo: false}, nil
+		},
+	}
+	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, memberRepo, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, notificationPrefsRepo, mail, userRepo)
 
 	taskRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Task, error) {
 		return &models.Task{ID: id, FamilyID: "family-1", Title: "Doctor visit"}, nil
@@ -463,7 +473,7 @@ func TestAssignTaskDoesNotEmailSelfAssignment(t *testing.T) {
 	taskRepo := &mockrepository.MockTaskRepository{}
 	memberRepo := &mockrepository.MockMemberRepository{}
 	mail := &mockmailer.MockMailer{}
-	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, memberRepo, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, &mockrepository.MockNotificationPreferencesRepository{}, mail)
+	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, memberRepo, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, &mockrepository.MockNotificationPreferencesRepository{}, mail, &mockrepository.MockUserRepository{})
 
 	taskRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Task, error) {
 		return &models.Task{ID: id, FamilyID: "family-1", Title: "Doctor visit"}, nil
@@ -489,7 +499,12 @@ func TestAssignTaskRespectsOptOut(t *testing.T) {
 	memberRepo := &mockrepository.MockMemberRepository{}
 	notificationPrefsRepo := &mockrepository.MockNotificationPreferencesRepository{}
 	mail := &mockmailer.MockMailer{}
-	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, memberRepo, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, notificationPrefsRepo, mail)
+	userRepo := &mockrepository.MockUserRepository{
+		FindByIDFunc: func(ctx context.Context, id string) (*models.User, error) {
+			return &models.User{ID: id, IsDemo: false}, nil
+		},
+	}
+	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, memberRepo, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, notificationPrefsRepo, mail, userRepo)
 
 	taskRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Task, error) {
 		return &models.Task{ID: id, FamilyID: "family-1", Title: "Doctor visit"}, nil
@@ -545,7 +560,7 @@ func TestDeleteTaskNotFound(t *testing.T) {
 func TestAddNoteSuccess(t *testing.T) {
 	taskRepo := &mockrepository.MockTaskRepository{}
 	taskNoteRepo := &mockrepository.MockTaskNoteRepository{}
-	svc := service.NewTaskService(taskRepo, taskNoteRepo, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{})
+	svc := service.NewTaskService(taskRepo, taskNoteRepo, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{}, &mockrepository.MockUserRepository{})
 
 	var created *models.TaskNote
 	taskNoteRepo.CreateFunc = func(ctx context.Context, note *models.TaskNote) error {
@@ -567,7 +582,7 @@ func TestAddNoteSuccess(t *testing.T) {
 func TestAddNoteRejectsEmptyBody(t *testing.T) {
 	taskRepo := &mockrepository.MockTaskRepository{}
 	taskNoteRepo := &mockrepository.MockTaskNoteRepository{}
-	svc := service.NewTaskService(taskRepo, taskNoteRepo, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{})
+	svc := service.NewTaskService(taskRepo, taskNoteRepo, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{}, &mockrepository.MockUserRepository{})
 
 	_, err := svc.AddNote(context.Background(), "task-1", "member-1", "Jamie", "   ")
 
@@ -578,7 +593,7 @@ func TestAddNoteRejectsEmptyBody(t *testing.T) {
 func TestListNotesReturnsThreadOldestFirst(t *testing.T) {
 	taskRepo := &mockrepository.MockTaskRepository{}
 	taskNoteRepo := &mockrepository.MockTaskNoteRepository{}
-	svc := service.NewTaskService(taskRepo, taskNoteRepo, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{})
+	svc := service.NewTaskService(taskRepo, taskNoteRepo, &mockrepository.MockMemberRepository{}, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, &mockrepository.MockNotificationPreferencesRepository{}, &mockmailer.MockMailer{}, &mockrepository.MockUserRepository{})
 
 	taskNoteRepo.ListByTaskFunc = func(ctx context.Context, taskID string) ([]*models.TaskNote, error) {
 		assert.Equal(t, "task-1", taskID)

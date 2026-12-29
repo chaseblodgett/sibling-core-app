@@ -208,6 +208,10 @@ func (s *familyService) sendInviteEmail(ctx context.Context, invite *models.Fami
 		log.Printf("family invite email: couldn't load inviter %s: %v", invite.InvitedBy, err)
 		return
 	}
+	if inviter.IsDemo {
+		log.Printf("family invite email: skipping, inviter %s is a demo account", invite.InvitedBy)
+		return
+	}
 
 	err = s.mailer.SendFamilyInvite(ctx, mailer.FamilyInviteEmail{
 		To:          invite.Email,
