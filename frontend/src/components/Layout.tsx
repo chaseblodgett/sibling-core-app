@@ -11,6 +11,7 @@ import { CommandPalette } from "./command-palette/CommandPalette";
 import { ConvertDemoDialog } from "./ConvertDemoDialog";
 import { CreateDialogs } from "./create/CreateDialogs";
 import { DemoBanner } from "./DemoBanner";
+import { DemoTour } from "./demo-tour/DemoTour";
 import { Logo } from "./Logo";
 import { MobileTabBar } from "./MobileTabBar";
 import { Sidebar } from "./Sidebar";
@@ -133,6 +134,13 @@ function LayoutShell() {
       <CreateDialogs />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <ShortcutsSheet open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      {/* Gates itself on `user?.is_demo` + its own localStorage flag and
+          renders null otherwise, so it costs an ordinary signed-in user
+          nothing. Mounted last: it's a viewport-fixed overlay that has
+          to sit above the shell (but still below MUI's modals, so the
+          command palette and the real controls it points at can open
+          over it). */}
+      <DemoTour />
     </Box>
   );
 }
