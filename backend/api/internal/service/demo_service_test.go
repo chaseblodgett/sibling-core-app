@@ -321,15 +321,17 @@ func TestConvertDemoReassignsContentBeforeDeletingMembership(t *testing.T) {
 	memberRepo.ListByUserFunc = func(ctx context.Context, userID string) ([]*models.Member, error) {
 		return []*models.Member{{ID: convertingID, FamilyID: familyID, UserID: "user-1"}}, nil
 	}
-	// otherMemberID is listed first here specifically so a naive "always
-	// pick family members[0]" implementation that forgot to skip the
-	// converting member itself would still be exercised correctly — the
-	// production code must skip convertingID regardless of position.
+	// convertingID is listed FIRST here specifically so a naive "always
+	// pick family members[0]" implementation — one that forgot to skip the
+	// converting member itself — would wrongly reassign content back onto
+	// convertingID and get caught by the assert.Equal(otherMemberID, ...)
+	// checks below. Production code must skip convertingID regardless of
+	// position in the list; this ordering is what actually proves that.
 	memberRepo.ListByFamilyFunc = func(ctx context.Context, fid string) ([]*models.Member, error) {
 		assert.Equal(t, familyID, fid)
 		return []*models.Member{
-			{ID: otherMemberID, FamilyID: familyID, UserID: "user-sibling"},
 			{ID: convertingID, FamilyID: familyID, UserID: "user-1"},
+			{ID: otherMemberID, FamilyID: familyID, UserID: "user-sibling"},
 		}, nil
 	}
 
