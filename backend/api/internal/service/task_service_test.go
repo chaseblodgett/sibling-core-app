@@ -494,6 +494,45 @@ func TestAssignTaskDoesNotEmailSelfAssignment(t *testing.T) {
 	assert.False(t, sent, "assigning a task to yourself shouldn't send yourself an email")
 }
 
+// TestAssignTaskSkipsEmailForDemoAssignee covers Finding #3 of the final
+// whole-branch review: maybeSendTaskAssignedEmail's `if assigneeUser.IsDemo
+// { return }` guard (added in Milestone E) had no test proving it actually
+// fires — every other assignment test here wires userRepo.FindByIDFunc to
+// return IsDemo: false. Here it returns IsDemo: true for the assignee, and
+// mail.SendTaskAssignedFunc is wired to t.Fatal if called at all — if the
+// IsDemo guard were removed, this test would fail on that Fatal rather
+// than passing. FindByIDFunc is wired explicitly here (Finding #4) so a
+// forgotten wiring gets a clear assertion failure/panic surfaced by the
+// test, not a silent nil-pointer mystery.
+func TestAssignTaskSkipsEmailForDemoAssignee(t *testing.T) {
+	taskRepo := &mockrepository.MockTaskRepository{}
+	memberRepo := &mockrepository.MockMemberRepository{}
+	notificationPrefsRepo := &mockrepository.MockNotificationPreferencesRepository{}
+	mail := &mockmailer.MockMailer{}
+	userRepo := &mockrepository.MockUserRepository{
+		FindByIDFunc: func(ctx context.Context, id string) (*models.User, error) {
+			return &models.User{ID: id, IsDemo: true}, nil
+		},
+	}
+	svc := service.NewTaskService(taskRepo, &mockrepository.MockTaskNoteRepository{}, memberRepo, &mockrepository.MockParentRepository{}, &mockrepository.MockActivityRepository{}, notificationPrefsRepo, mail, userRepo)
+
+	taskRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Task, error) {
+		return &models.Task{ID: id, FamilyID: "family-1", Title: "Doctor visit"}, nil
+	}
+	memberRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Member, error) {
+		return &models.Member{ID: id, FamilyID: "family-1", UserID: "user-demo-2", Email: "demo-sibling@example.com", FullName: "Demo Sibling"}, nil
+	}
+	taskRepo.UpdateFunc = func(ctx context.Context, task *models.Task) error { return nil }
+	mail.SendTaskAssignedFunc = func(ctx context.Context, email mailer.TaskAssignedEmail) error {
+		t.Fatal("SendTaskAssigned should not be called when the assignee is a demo account")
+		return nil
+	}
+
+	_, err := svc.AssignTask(context.Background(), "task-1", "member-2", "member-1", "Jamie")
+
+	require.NoError(t, err)
+}
+
 func TestAssignTaskRespectsOptOut(t *testing.T) {
 	taskRepo := &mockrepository.MockTaskRepository{}
 	memberRepo := &mockrepository.MockMemberRepository{}

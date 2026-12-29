@@ -116,6 +116,40 @@ func TestRunDigestsSkipsUserNotYetDue(t *testing.T) {
 	assert.False(t, sendCalled, "a daily digest sent an hour ago is not due yet")
 }
 
+// TestRunDigestsSkipsDemoUser covers Finding #3 of the final whole-branch
+// review: sendDigest's `if user.IsDemo { return }` guard (added in
+// Milestone E) had no test proving it actually fires — every other digest
+// test here wires userRepo.FindByIDFunc to return IsDemo: false (via
+// newTestDigestService's default). Here FindByIDFunc is overridden to
+// return IsDemo: true for the due, never-sent-before user, and
+// f.mailer.SendDigestFunc is wired to t.Fatal if called at all — if the
+// IsDemo guard were removed, sendDigest would reach the mailer and this
+// test would fail on that Fatal instead of passing.
+func TestRunDigestsSkipsDemoUser(t *testing.T) {
+	svc, f := newTestDigestService(t)
+
+	f.prefsRepo.ListByCadenceFunc = func(ctx context.Context, cadence string) ([]*models.NotificationPreferences, error) {
+		if cadence != "daily" {
+			return nil, nil
+		}
+		return []*models.NotificationPreferences{{UserID: "user-demo", DigestCadence: "daily"}}, nil
+	}
+	oneFamilyOneMember(f, "family-1", "The Garcias", []*models.ActivityEntry{
+		{ActorName: "Jamie", Verb: "task.completed", SubjectLabel: "Pick up prescription"},
+	})
+	f.userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
+		return &models.User{ID: id, IsDemo: true}, nil
+	}
+	f.mailer.SendDigestFunc = func(ctx context.Context, email mailer.DigestEmail) error {
+		t.Fatal("SendDigest should not be called when the recipient is a demo account")
+		return nil
+	}
+
+	err := svc.RunDigests(context.Background())
+
+	require.NoError(t, err)
+}
+
 func TestRunDigestsSendsWeeklyPastSevenDays(t *testing.T) {
 	svc, f := newTestDigestService(t)
 

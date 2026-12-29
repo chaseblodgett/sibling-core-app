@@ -292,6 +292,41 @@ func TestInviteMemberSucceedsEvenIfEmailSendFails(t *testing.T) {
 	assert.Equal(t, "sibling@example.com", invite.Email)
 }
 
+// TestInviteMemberSkipsEmailForDemoInviter covers Finding #3 of the final
+// whole-branch review: sendInviteEmail's `if inviter.IsDemo { return }`
+// guard (added in Milestone E) had no test actually asserting it fires —
+// every existing invite test here exercises a non-demo inviter. Wiring
+// mail.SendFamilyInviteFunc to t.Fatal if called proves the guard, not just
+// mock plumbing, is what prevents the send: if the IsDemo check were
+// removed, this test would fail here instead of silently passing.
+func TestInviteMemberSkipsEmailForDemoInviter(t *testing.T) {
+	svc, familyRepo, _, userRepo, mail := newTestFamilyServiceWithMailer(t)
+
+	familyRepo.CreateInviteFunc = func(ctx context.Context, invite *models.FamilyInvite) error {
+		invite.ID = "invite-1"
+		return nil
+	}
+	familyRepo.GetByIDFunc = func(ctx context.Context, id string) (*models.Family, error) {
+		return &models.Family{ID: id, Name: "The Does", InviteCode: "ABCD2345"}, nil
+	}
+	userRepo.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
+		return &models.User{ID: id, FirstName: "Demo", LastName: "Sibling", IsDemo: true}, nil
+	}
+	mail.SendFamilyInviteFunc = func(ctx context.Context, email mailer.FamilyInviteEmail) error {
+		t.Fatal("SendFamilyInvite should not be called when the inviter is a demo account")
+		return nil
+	}
+
+	invite, err := svc.InviteMember(context.Background(), models.InviteMemberInput{
+		FamilyID:  "family-1",
+		Email:     "sibling@example.com",
+		InvitedBy: "user-1",
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, "sibling@example.com", invite.Email)
+}
+
 func TestInviteMemberInvalidEmail(t *testing.T) {
 	svc, _, _, _ := newTestFamilyService(t)
 
