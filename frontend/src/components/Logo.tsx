@@ -31,7 +31,8 @@ interface LogoProps {
 export function Logo({ variant = "full", size = 28, color = "brand" }: LogoProps) {
   return (
     <Box
-      sx={{ display: "inline-flex", alignItems: "center", gap: size * 0.2 }}
+      // A px string: sx multiplies a bare `gap` number by the spacing unit.
+      sx={{ display: "inline-flex", alignItems: "center", gap: `${size * 0.2}px` }}
       role={variant === "mark" ? "img" : undefined}
       aria-label={variant === "mark" ? "Caretree" : undefined}
     >
