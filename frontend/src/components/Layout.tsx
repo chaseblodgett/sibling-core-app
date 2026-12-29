@@ -83,6 +83,7 @@ function LayoutShell() {
       <Box ref={bannerBoxRef}>
         <DemoBanner onConvertClick={() => setConvertDialogOpen(true)} />
       </Box>
+      {convertDialogOpen && null /* Task 21 wires the real ConvertDemoDialog here */}
 
       <Box sx={{ flexGrow: 1, display: "flex", minHeight: 0 }}>
         <Sidebar onOpenPalette={() => setPaletteOpen(true)} topOffset={bannerHeight} />
