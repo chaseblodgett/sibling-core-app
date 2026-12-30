@@ -63,8 +63,6 @@ export function EmergencyCard({ parent, headingComponent = "h1", showFooter = tr
       <Typography variant="h4" component={headingComponent} sx={{ fontFamily: "Fraunces, serif" }}>
         Emergency info
       </Typography>
-      {/* Styled like an h6, but a real heading here would skip levels
-          after the page's own h1 above. */}
       <Typography variant="h6" component="p" color="text.secondary" gutterBottom>
         {parent.name}
         {parent.relation ? ` — ${parent.relation}` : ""}

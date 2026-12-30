@@ -257,6 +257,11 @@ that matter most if something goes wrong and your parent can't answer for
 themselves. It isn't a medical record. It's the short list you'd want
 someone else to have in that moment.
 
+*(Visual: the real emergency card, tilted like a printed page, beside this
+heading and paragraph rather than below them. Three callouts, "Allergies",
+"Current meds", "Who to call", each a short leader from the field it names
+out to its label.)*
+
 ### 6. How it works
 
 > ## Getting started takes minutes

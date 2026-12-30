@@ -329,6 +329,18 @@ components:
     rowHeight: "96px (104px from md)"
     value: "{colors.ink}, 600, 28px from lg (22px md, 18px below), tabular, right-aligned"
     detail: "13px {colors.slate} under the marks, on hover, focus or tap, in space it always has"
+  tilted-paper:
+    rotation: "-2deg"
+    theme: "nested ThemeProvider, buildTheme('light'), defined once"
+    shadow: "tier 2, from the page's own mode, not the nested theme's"
+    precedent: "the print stylesheet's forced-light card"
+  emergency-card-spotlight:
+    ground: paper
+    layout: "card left, heading and paragraph right from md, top-aligned; stacked, text then card, below md"
+    visual: "the real EmergencyCard, heading element p, no footer"
+    callouts: "Allergies / Current meds / Who to call, upright, 18px, 600, {colors.ink}, each on a 1px leader parallel to the card's text"
+    calloutsBelowMd: "12px pills on {colors.surface} with a hairline: beside the card from sm, over its right edge below sm"
+    calloutsAT: "aria-hidden; the card is the one labelled figure"
   how-it-works:
     layout: "h2 alone in a 1fr column from md (about a third of the width, top-aligned); the three steps as one list beside it in a 2fr column; heading then list below md"
     gutter: "32px fixed left column, shared by every step, baseline-aligned with the step's own title"
@@ -982,6 +994,28 @@ ranked by tasks finished, then money, then name.
 - Names, values and baselines are there from the start. Each row's marks
   come in once, when the row scrolls into view: tasks one after another
   (`staggerChildren` with `scaleIn`), money with `growFromBaseline`.
+
+**`tilted-paper`** — a card meant to read as a printed page, not an app
+screen: rotated a couple of degrees, in a nested `ThemeProvider`
+(`buildTheme("light")`, built once) so it's always light — the print
+stylesheet's own rule for this card (`index.css`'s `.print-card`). Its
+shadow comes from the real page's own mode instead
+(`elevationShadow(mode, 2)`), since a light card needs far more shadow
+to lift off a dark canvas than a light one. `currentColor` content (the
+logo's `mono` mark) needs an explicit `color` on its ancestor, set to the
+nested theme's ink — otherwise it inherits the real page's.
+
+**`emergency-card-spotlight`** — `components/marketing/EmergencyCardSpotlight.tsx`.
+The real `EmergencyCard` as `tilted-paper`, on the left, with the heading
+and paragraph to its right from `md`; below that the text comes first.
+"Allergies", "Current meds" and "Who to call" each sit at the end of a
+thin leader that starts at the matching field's caption and runs parallel
+to the card's text, so it never crosses a value. From `md` the labels
+share the text column's left edge. Below it they are pills on the page's
+surface color: beside the card on tablets, over its right edge on phones,
+where the card keeps its full width. Leaders and labels are placed in the
+card's own tilted plane. They are `aria-hidden`; the card is one labelled
+`figure`, and its title is a `p`, not a heading.
 
 **`how-it-works`** — `components/marketing/HowItWorks.tsx`'s own
 numeral-and-hairline pattern, documented with the marketing page's own
