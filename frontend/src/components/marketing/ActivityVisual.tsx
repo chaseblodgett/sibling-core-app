@@ -10,12 +10,10 @@ import { useMarketingPalette } from "./marketingPalette";
 import { buildMarshActivity } from "./marshActivity";
 import { buildMarshFamily, offsetDays, siblingKevin } from "./marshShared";
 import { pxTypeSx } from "./pxType";
+import { sideBySide } from "./VignetteFrame";
 
 const FEED_LENGTH = 6;
 const POCKET_HEIGHT = 112;
-
-// Where the letter fits beside the feed instead of under it.
-const sideBySide = "@media (min-width: 680px) and (max-width: 899.95px), (min-width: 1200px)";
 
 /** The Marsh family's feed, and the weekly email it turns into. */
 export function ActivityVisual() {

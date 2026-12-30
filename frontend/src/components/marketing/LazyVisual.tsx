@@ -19,31 +19,37 @@ interface LazyVisualProps {
 }
 
 /**
- * Loads a product visual once it nears the viewport. If its chunk fails to
- * load or it throws, the placeholder stays.
+ * Loads a product visual once it nears the viewport, or at the first Tab
+ * press: focus can only move to what's mounted, so it would skip a control
+ * inside. If the chunk fails to load or it throws, the placeholder stays.
  */
 export function LazyVisual({ component: Visual, height, placeholder = <StillPanel /> }: LazyVisualProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        setNear(true);
-        observer.disconnect(); // stays mounted once loaded
-      },
-      { rootMargin: `${NEAR_VIEWPORT_PX}px 0px` },
-    );
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && load(), {
+      rootMargin: `${NEAR_VIEWPORT_PX}px 0px`,
+    });
+    const onKeyDown = (event: KeyboardEvent) => event.key === "Tab" && load();
+    const stop = () => {
+      observer.disconnect();
+      window.removeEventListener("keydown", onKeyDown);
+    };
+    function load() {
+      setMounted(true);
+      stop(); // stays mounted once loaded
+    }
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener("keydown", onKeyDown);
+    return stop;
   }, []);
 
   return (
     <Box ref={ref} sx={height}>
-      {near ? (
+      {mounted ? (
         <PreviewBoundary fallback={placeholder}>
           <Suspense fallback={placeholder}>
             <Visual />

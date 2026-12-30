@@ -17,9 +17,6 @@ import { buildMarshFamily, marshSiblings, siblingSarah } from "./marshShared";
 import type { MarshSibling } from "./marshShared";
 import { buildMarshTasks } from "./marshTasks";
 
-export type { MarshSibling };
-export type { ExpenseWithSplits };
-
 export interface MarshFixture {
   family: Family;
   /** Daniel, Sarah, Kevin — plan.go's sibling order. */

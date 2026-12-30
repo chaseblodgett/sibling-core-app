@@ -376,6 +376,7 @@ components:
     replays: false
   lazy-visual:
     mountWithin: 600px
+    mountOnFirstTab: true
     placeholder: "quiet still panel, filling the reserved height; empty space for a visual with no panel of its own"
     errorFallback: "shared PreviewBoundary"
 ---
@@ -723,8 +724,9 @@ no entrance — it's in the DOM and readable by a screen reader either
 way, since only `opacity`/`transform` are gated, never `display` or
 `visibility`. `components/marketing/LazyVisual.tsx` pairs with it for
 visuals big enough to code-split: it mounts a lazy component once it's
-within about 600px of the viewport, behind Suspense and the shared
-`PreviewBoundary` error boundary (also used by the hero's own vignette),
+within about 600px of the viewport, or at the first Tab press, because
+focus skips a control that isn't mounted. It sits behind Suspense and the
+shared `PreviewBoundary` error boundary (also used by the hero's own vignette),
 showing a quiet still panel until then or if it fails to load. The panel
 and the visual both fill the height the page reserves for them, so
 nothing shifts. A visual that sits straight on the page's ground passes

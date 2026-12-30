@@ -9,6 +9,8 @@ import { pxTypeSx } from "./pxType";
 
 // The smallest phones, where the rows need every pixel to fit.
 export const smallPhone = "@media (max-width: 359.95px)";
+// Where a tour visual's two parts fit beside each other instead of stacked.
+export const sideBySide = "@media (min-width: 680px) and (max-width: 899.95px), (min-width: 1200px)";
 
 /**
  * Height for `sx`, by breakpoint, with media queries for the widths in

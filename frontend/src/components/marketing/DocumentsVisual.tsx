@@ -9,6 +9,7 @@ import { buildMarshDocuments } from "./marshDocuments";
 import type { MarshDocument } from "./marshDocuments";
 import { marshSiblings } from "./marshShared";
 import { pxTypeSx } from "./pxType";
+import { sideBySide } from "./VignetteFrame";
 
 // In the app's own order: newest first.
 const DOCUMENT_IDS = [
@@ -22,8 +23,6 @@ const OPEN_DOCUMENT_ID = "marsh-document-discharge-summary";
 
 // Where a file name needs the icon's space to stay on one line.
 const narrowPhone = "@media (max-width: 374.95px)";
-// Where the open page fits beside the list instead of under it.
-const sideBySide = "@media (min-width: 680px) and (max-width: 899.95px), (min-width: 1200px)";
 
 /** The Marsh family's files in a folder, with one of them open on top. */
 export function DocumentsVisual() {
