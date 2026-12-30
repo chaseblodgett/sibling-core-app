@@ -1,20 +1,7 @@
 import { List, ListItem, ListItemText, Typography } from "@mui/material";
 import type { ListItemProps } from "@mui/material";
-import type { ActivityEntry, ActivityVerb } from "../types";
-
-const VERB_PHRASE: Record<ActivityVerb, (label: string) => string> = {
-  "task.created": (label) => `added a task: ${label}`,
-  "task.completed": (label) => `completed ${label}`,
-  "expense.created": (label) => `logged an expense: ${label}`,
-  "document.uploaded": (label) => `uploaded ${label}`,
-  "parent.created": (label) => `added ${label} to the family`,
-  "member.joined": () => "joined the family",
-};
-
-function describe(entry: ActivityEntry): string {
-  const phrase = VERB_PHRASE[entry.verb];
-  return phrase ? phrase(entry.subject_label) : "did something";
-}
+import type { ActivityEntry } from "../types";
+import { describeActivity } from "../utils/activity";
 
 function timeAgo(iso: string): string {
   const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -70,7 +57,7 @@ export function ActivityItem({ entry, sx, ...props }: ActivityItemProps) {
               {entry.actor_name}
             </Typography>{" "}
             <Typography component="span" variant="body2" color="text.secondary">
-              {describe(entry)}
+              {describeActivity(entry)}
             </Typography>
           </>
         }
