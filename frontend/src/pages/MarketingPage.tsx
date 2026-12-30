@@ -16,41 +16,10 @@ import { tokenStorage } from "../api/tokenStorage";
 import { MarketingHeader } from "../components/marketing/MarketingHeader";
 import { MarketingHero } from "../components/marketing/MarketingHero";
 import { useMarketingPalette } from "../components/marketing/marketingPalette";
-import type { MarketingPalette } from "../components/marketing/marketingPalette";
+import { ProductTour } from "../components/marketing/ProductTour";
 import { SoundFamiliar } from "../components/marketing/SoundFamiliar";
 import { useAuth } from "../context/AuthContext";
-import { ActivityIcon, CalendarIcon, DocumentIcon, ExpenseIcon, TaskIcon } from "../theme/icons";
-import { cardRadius } from "../theme/theme";
-
-function moments(palette: MarketingPalette) {
-  return [
-    {
-      icon: <TaskIcon fontSize="small" />,
-      color: palette.clay,
-      quote: "“Who's taking Dad to his 2 o'clock?”",
-      body: "Tasks get assigned, not just asked about in a thread nobody scrolls back through. Everyone can see what's open, what's done, and whose turn it is.",
-      featured: true,
-    },
-    {
-      icon: <ExpenseIcon fontSize="small" />,
-      color: palette.sage,
-      quote: "“I covered the copay — did you see my message?”",
-      body: "Log an expense once and Caretree splits it, tracks who's settled up, and keeps the receipt attached.",
-    },
-    {
-      icon: <DocumentIcon fontSize="small" />,
-      color: palette.dustyBlue,
-      quote: "“Does anyone know where the insurance card is?”",
-      body: "Upload it once. Every sibling can find it later, without digging through old texts.",
-    },
-    {
-      icon: <ActivityIcon fontSize="small" />,
-      color: palette.plum,
-      quote: "“What happened while I was at work?”",
-      body: "A simple feed of what's been done, and by whom, so catching up doesn't mean re-asking the whole family.",
-    },
-  ];
-}
+import { CalendarIcon, TaskIcon } from "../theme/icons";
 
 // Small overlapping initials-circles standing in for "the siblings" in
 // "How it works", Step 2.
@@ -93,7 +62,6 @@ export function MarketingPage() {
   const theme = useTheme();
   const palette = useMarketingPalette(theme.palette.mode);
   const { clay, gold, primary, primaryPressed } = palette;
-  const MOMENTS = moments(palette);
   const { user } = useAuth();
   // A stored token counts even without a user: if the server can't be
   // reached, auth settles with no user but keeps the session, and the demo
@@ -119,94 +87,7 @@ export function MarketingPage() {
 
       <SoundFamiliar />
 
-      {/* Scenarios — an asymmetric pairing instead of four identical
-          tiles: one larger card carries a small embedded mockup, the
-          other three stay quieter and text-only beside it.
-          The features, privacy and faq ids below are placeholders until
-          Phases 5c/5d build the sections those header links name. */}
-      <Box id="features" sx={{ bgcolor: "background.paper", py: { xs: 8, md: 10 }, borderTop: 1, borderBottom: 1, borderColor: "divider" }}>
-        <Container sx={{ maxWidth: 1200 }}>
-          <Typography variant="h2" sx={{ fontSize: { xs: 28, md: 36 }, mb: 1 }}>
-            The questions every caregiving family asks
-          </Typography>
-          <Typography variant="body1" color="text.secondary" sx={{ mb: 5, maxWidth: 560 }}>
-            Caretree answers them before anyone has to ask.
-          </Typography>
-          <Grid container spacing={3}>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Paper
-                sx={{
-                  bgcolor: MOMENTS[0].color.bg,
-                  borderRadius: `${cardRadius}px`,
-                  p: 3.5,
-                  height: "100%",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <Box sx={{ color: MOMENTS[0].color.text, mb: 1.5 }}>{MOMENTS[0].icon}</Box>
-                <Typography variant="h6" component="p" sx={{ color: MOMENTS[0].color.text, mb: 1.5, fontWeight: 500 }}>
-                  {MOMENTS[0].quote}
-                </Typography>
-                <Typography variant="body2" sx={{ color: MOMENTS[0].color.text, opacity: 0.85, mb: 3 }}>
-                  {MOMENTS[0].body}
-                </Typography>
-                <Box sx={{ mt: "auto" }}>
-                  <Paper
-                    sx={{
-                      bgcolor: "background.default",
-                      borderRadius: `${cardRadius / 2}px`,
-                      overflow: "hidden",
-                    }}
-                  >
-                    <Stack divider={<Box sx={{ borderBottom: 1, borderColor: "divider" }} />}>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 2, py: 1.25 }}>
-                        <Box sx={{ flexGrow: 1 }}>
-                          <Typography variant="body2">Call endocrinologist</Typography>
-                        </Box>
-                        <Chip label="Mon" size="small" variant="outlined" />
-                      </Stack>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 2, py: 1.25 }}>
-                        <Box sx={{ flexGrow: 1 }}>
-                          <Typography variant="body2">Refill prescriptions</Typography>
-                        </Box>
-                        <Chip label="Sam" size="small" variant="outlined" />
-                      </Stack>
-                    </Stack>
-                  </Paper>
-                </Box>
-              </Paper>
-            </Grid>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Stack spacing={3} sx={{ height: "100%" }}>
-                {MOMENTS.slice(1).map((moment) => (
-                  <Paper
-                    key={moment.quote}
-                    sx={{
-                      bgcolor: moment.color.bg,
-                      borderRadius: `${cardRadius}px`,
-                      p: 3,
-                      flex: 1,
-                    }}
-                  >
-                    <Stack direction="row" spacing={1.5}>
-                      <Box sx={{ color: moment.color.text, mt: 0.25 }}>{moment.icon}</Box>
-                      <Box>
-                        <Typography variant="body1" component="p" sx={{ color: moment.color.text, mb: 0.5, fontWeight: 500 }}>
-                          {moment.quote}
-                        </Typography>
-                        <Typography variant="body2" sx={{ color: moment.color.text, opacity: 0.85 }}>
-                          {moment.body}
-                        </Typography>
-                      </Box>
-                    </Stack>
-                  </Paper>
-                ))}
-              </Stack>
-            </Grid>
-          </Grid>
-        </Container>
-      </Box>
+      <ProductTour />
 
       {/* Getting started — a genuine sequence, so numbering earns its
           keep here. Inter rather than Fraunces for this one heading:

@@ -1,18 +1,28 @@
 import { Box, Paper, Skeleton, Stack } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import type { SxProps, Theme } from "@mui/material/styles";
+import type { Breakpoint } from "@mui/material/styles";
 import type { ReactNode } from "react";
 import { elevationShadow } from "../../theme/elevation";
 import { cardRadius } from "../../theme/theme";
 import { Logo } from "../Logo";
+import { pxTypeSx } from "./pxType";
 
 // The smallest phones, where the rows need every pixel to fit.
 export const smallPhone = "@media (max-width: 359.95px)";
 
+/**
+ * Height for `sx`, by breakpoint, with media queries for the widths in
+ * between. Only heights, so that it can be spread into an `sx` object.
+ */
+export interface ReservedHeight {
+  height: number | string | Partial<Record<Breakpoint, number | string>>;
+  [mediaQuery: `@media ${string}`]: { height: number | string };
+}
+
 // The hero's own responsive height — `VignetteFrameProps.height`'s
 // default. Taller where the window is narrow and text wraps; md is split
 // because most of its text fits on one line from 1000px.
-const HERO_HEIGHT_SX: SxProps<Theme> = {
+const HERO_HEIGHT_SX: ReservedHeight = {
   height: { xs: 608, sm: 548, md: 608, lg: 548 },
   [smallPhone]: { height: 632 },
   "@media (min-width: 1000px) and (max-width: 1199.95px)": { height: 568 },
@@ -23,9 +33,9 @@ interface VignetteFrameProps {
   action?: ReactNode;
   /** The sections, top to bottom. Omit to show the placeholder. */
   children?: ReactNode;
-  /** Responsive `height` sx, so other visuals can reserve their own
-   * space instead of the hero's. Defaults to the hero's own breakpoints. */
-  height?: SxProps<Theme>;
+  /** Lets other visuals reserve their own space instead of the hero's.
+   * Defaults to the hero's own breakpoints. */
+  height?: ReservedHeight;
   /** Replaces the still placeholder shown when there are no `children`.
    * Pass `null` for an empty body instead. */
   placeholder?: ReactNode | null;
@@ -79,11 +89,7 @@ export function VignetteFrame({ action, children, height = HERO_HEIGHT_SX, place
           px: { xs: 1.5, sm: 2 },
           pt: { xs: 1.5, sm: 2 },
           [smallPhone]: { px: 1 },
-          // MUI sizes these in rem. The rest of the text is in px, like the
-          // frame, which would cut them off at a larger browser font size.
-          "& .MuiTypography-subtitle1": { fontSize: 16 },
-          "& .MuiChip-root": { fontSize: 13 },
-          "& .MuiSvgIcon-root": { fontSize: 24 },
+          ...pxTypeSx,
           bgcolor: "background.default",
         }}
       >

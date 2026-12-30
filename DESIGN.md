@@ -309,13 +309,39 @@ components:
     large: "from md, in a window at least 46rem tall"
     headingSize: "28px (48px from md)"
     timings: "chatTimeline in theme/motion.ts"
+  tour-visual:
+    height: "fills the space ProductTour reserves for it, per width"
+    shadow: "tier 2 on the front object"
+    textSize: "px only, 13px at the smallest"
+    background: "none of its own, it sits on {colors.surface}"
+  tasks-visual:
+    form: "vignette-frame"
+    rowTitleSize: "15px (16px from sm)"
+  expenses-visual:
+    backgroundColor: "{colors.canvas}"
+    border: "1px solid {colors.hairline}, none along the torn edge"
+    rounded: "{rounded.lg} at the top"
+    amountSize: "44px (60px from sm)"
+    balancesOverlap: "56px, over blank paper"
+  documents-visual:
+    folderColor: "{colors.card-tint-dusty-blue}"
+    folderRounded: "{rounded.lg}"
+    pageColor: "{colors.canvas}"
+    pageRounded: "{rounded.xs}"
+    pageOverhang: "32px past the folder"
+  activity-visual:
+    feedLine: "2px, the plum pair's border colour at 40%"
+    paperColor: "{colors.canvas}"
+    paperRounded: "{rounded.xs}"
+    envelopeColor: "{colors.card-tint-plum}"
+    pocketHeight: 112px
   scroll-reveal:
     variant: "{motion.fadeRise} via withReducedMotion"
     visibleRatio: "25% (10% for a visual taller than the viewport)"
     replays: false
   lazy-visual:
     mountWithin: 600px
-    placeholder: "quiet still panel, reserved height per breakpoint"
+    placeholder: "quiet still panel, filling the reserved height"
     errorFallback: "shared PreviewBoundary"
 ---
 
@@ -483,7 +509,7 @@ third face in.
 | `{typography.heading-1}` | 48px | 600 | Fraunces | MUI's `h1` default. Not used as is: only the marketing hero uses that variant, with the `display` sizes and line height |
 | `{typography.heading-2}` | 36px | 600 | Fraunces | Marketing section openers. "Sound familiar?" is 48px from `md`, because it stands alone on a stage (`sound-familiar`) |
 | `{typography.page-title}` | 30px | 600 | Fraunces | Every page's own title (MUI `h4`) |
-| `{typography.heading-3}` | 28px | 600 | Inter | (reserved; unused in-app today) |
+| `{typography.heading-3}` | 28px | 600 | Inter | Product tour headlines, 24px below `md` |
 | `{typography.heading-5}` | 20px | 600 | Inter | Stat numbers (MUI `h5`) |
 | `{typography.heading-6}` | 18px | 600 | Inter | Card/section titles (MUI `h6`) |
 | `{typography.body-md}` | 16px | 400 | Inter | Primary body text |
@@ -516,7 +542,8 @@ third face in.
 ### Spacing System
 - **Base unit**: 4px (8px primary increment)
 - **Section rhythm**: Marketing pages use `{spacing.section-lg}` (96px)
-  between major bands.
+  between major bands. The four features of the product tour are 128px
+  apart from `md`, and 80px below that, so each reads on its own.
 
 ### Grid & Container
 - 1200px max-width for marketing and the authenticated app alike.
@@ -537,7 +564,7 @@ against a dark background.
 |---|---|---|---|
 | 0 (flat) | No shadow; `{colors.hairline}` border | No shadow; light `hairline` border | Default cards, list rows |
 | 1 (card) | `inset 0 1px 0 0 rgba(255,255,255,0.05), rgba(0,0,0,0.45) 0px 4px 14px 0px` | `inset 0 1px 0 0 rgba(255,255,255,0.6), rgba(32,23,12,0.10) 0px 4px 14px 0px` | Floated surfaces (login card, interactive-card hover) |
-| 2 (floated) | `inset 0 1px 0 0 rgba(255,255,255,0.06), rgba(0,0,0,0.5) 0px 20px 44px -12px` | `inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px` | Marketing hero's app window (`vignette-frame`), marketing header's mobile panel |
+| 2 (floated) | `inset 0 1px 0 0 rgba(255,255,255,0.06), rgba(0,0,0,0.5) 0px 20px 44px -12px` | `inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px` | Marketing hero's app window (`vignette-frame`), the front object of each `tour-visual`, marketing header's mobile panel |
 | Glass | `backdropFilter: blur(16px) saturate(140%)`, `rgba(24,28,21,0.72)` bg, `rgba(255,255,255,0.08)` border | same blur/saturate, `rgba(255,255,255,0.72)` bg, `rgba(0,0,0,0.06)` border | Overlays, command palette |
 | Glass header | Same blur/saturate/tint as Glass, but border only on the bottom edge | same | Marketing header, once scrolled |
 
@@ -654,8 +681,9 @@ way, since only `opacity`/`transform` are gated, never `display` or
 visuals big enough to code-split: it mounts a lazy component once it's
 within about 600px of the viewport, behind Suspense and the shared
 `PreviewBoundary` error boundary (also used by the hero's own vignette),
-showing a quiet still panel — sized to the visual's own reserved
-height, so nothing shifts — until then or if it fails to load.
+showing a quiet still panel until then or if it fails to load. The panel
+and the visual both fill the height the page reserves for them, so
+nothing shifts.
 
 ## Shapes
 
@@ -731,9 +759,9 @@ pine; the two roles (navigate vs. act) stay visually distinct.
 rounded `{rounded.lg}`, border `1px solid {colors.hairline}`.
 
 **`card-feature-sage`** / **`-clay`** / **`-dusty-blue`** / **`-gold`**
-/ **`-plum`** / **`-bark`** — The garden-tinted feature/scenario cards
-used on the marketing page and for family-color tagging. Each uses its
-`card-tint-*` background, text `{colors.charcoal}`.
+/ **`-plum`** / **`-bark`** — The garden-tinted cards used for
+family-color tagging. Each uses its `card-tint-*` background, text
+`{colors.charcoal}`.
 
 **`card-highlight`** — The one card family allowed real visual weight
 outside the garden palette: gold background with a clay border, used
@@ -765,13 +793,11 @@ below `lg`, and 632px below 360px (`smallPhone`), where text wraps the
 most. That way the preview can load inside it without moving the page. In
 px, like the theme's type sizes, so the two keep fitting at any browser
 font size. MUI sizes `subtitle1`, chip labels and icons in rem, so the
-frame sets those three in px for its content. Without children it shows a
-still placeholder in the preview's own layout, also hidden from screen
-readers. A `height` prop replaces those breakpoints for a visual with its
-own responsive height, and a `placeholder` prop replaces the still
-mockup (or, passed `null`, leaves the body empty) — the hero itself
-doesn't use either, but another product visual built as its own mini app
-window can.
+frame sets those in px for its content (`pxType.ts`). Without children it
+shows a still placeholder in the preview's own layout, also hidden from
+screen readers. A `height` prop replaces those breakpoints for a visual with its
+own responsive height, as `tasks-visual` does, and a `placeholder` prop
+replaces the still mockup (or, passed `null`, leaves the body empty).
 
 **`hero-vignette`** — `components/marketing/HeroVignette.tsx`, what plays
 inside `vignette-frame`: the demo's Marsh family, on real components and
@@ -882,6 +908,50 @@ layout without a stage, where the two share the width.
   rows change, measure it again.
 - **Screen readers** get both lists at all times, in order, with no live
   region. Nothing in either takes focus.
+
+**`tour-visual`** — the picture beside each feature of the product tour.
+There are four, one file each, and each is a different kind of object, so
+the page never shows one card in four colours. They share these rules:
+- Everything in them is the demo's Marsh family, worded as the app words
+  it: the same names, amounts and dates the demo account opens with.
+- They are pictures, not controls. The buttons and checkboxes of the real
+  page are left out, and nothing takes focus. Each is a labelled
+  `group`, and the titles inside aren't headings.
+- Objects may overlap, but only over blank paper. No text is ever
+  covered.
+- The front object has the tier 2 shadow. Any colour added around the
+  app's own pieces is the feature's garden hue, never pine.
+- `ProductTour.tsx` reserves the height, because the visual itself is a
+  separate chunk. The numbers are measured from the content at every
+  width down to 320px. Measure again after changing a visual's text or
+  sizes. Type is in px, as in `vignette-frame`.
+
+**`tasks-visual`** — `components/marketing/TasksVisual.tsx`, an app
+window (`vignette-frame`) open on the Tasks page. Five rows with the
+page's own chips: three overdue, two that repeat, one with its note open.
+
+**`expenses-visual`** — `components/marketing/ExpensesVisual.tsx`, one
+split expense as a big receipt with a torn bottom edge: the amount at
+60px, then each share and whether it's settled. The family's balances lie
+over its blank bottom corner, in a `FamilySection`, with the wording and
+colours of the Expenses page.
+
+**`documents-visual`** — `components/marketing/DocumentsVisual.tsx`, a
+dusty blue folder with a file list in it, and one of those files open as
+a page on top. The page has nearly square corners, sticks out past the
+folder, and is square to the grid. Tilt belongs to the emergency card.
+The open file's row has the page's colour and, where the two are side by
+side, runs on underneath it. Side by side from 680px to `md` and from
+`lg`; at other widths the page is under the list.
+
+**`activity-visual`** — `components/marketing/ActivityVisual.tsx`, the
+feed strung along a plum line, and the weekly digest it turns into: an
+email on paper, half out of a plum envelope. The pocket covers only the
+blank foot of the page. The email has the words `mailer/resend.go` sends,
+and lists the entries from the last seven days. Its lines and the feed's
+come from one function, `describeActivity` in `utils/activity.ts`. Side
+by side at the same widths as `documents-visual`. Where the feed is on
+top, it stops after four entries.
 
 **`hero-backdrop`** — `components/marketing/HeroBackdrop.tsx`, the ground
 behind the marketing hero and its transparent header. Three quiet layers,
@@ -1038,6 +1108,9 @@ chrome, which the bare pine-on-transparent mark alone would not.
   stack at full width. In the app window, long task titles and
   descriptions wrap onto more lines; they are never cut off. Below 360px
   its padding tightens and the shares lose their avatars.
+- **Product tour**: below `md` each feature is its text and then its
+  visual, in one column. The visuals keep their text size and grow taller
+  instead: rows wrap, and objects that were side by side stack.
 - **Feature/stat grids**: multi-column desktop → 1–2 column mobile.
 
 ## Brand Voice
@@ -1510,9 +1583,8 @@ tied to a feature, not to a family. Content follows the
 `frontend-design` skill's anti-generic-tell checklist: every section
 names a specific, recognizable caregiving moment instead of an abstract
 feature label, each one mapping to an actually-shipped feature; the
-"how it works" steps are numbered because they're a genuine sequence,
-the four scenario cards are not (2×2 grid, no numbering) because they
-aren't. The primary CTA is `useAuth()`-aware — "Sign up free" when
+"how it works" steps are numbered because they're a genuine sequence.
+The primary CTA is `useAuth()`-aware — "Sign up free" when
 logged out, "Go to Dashboard" when already signed in — in the header
 and every CTA button on the page, not just once. `MarketingPage.tsx`
 decides this once and passes it down. A stored session token counts as
@@ -1544,6 +1616,19 @@ the list and the change between them under "Cards & Containers"):
   line and the chat. No sentence explains what the chat turns into.
 - The sticky stage needs every ancestor to stay out of the way: no
   `overflow` but `visible` or `clip`.
+
+**Product tour** (`components/marketing/ProductTour.tsx`, `#features`;
+the visuals are `tour-visual` under "Cards & Containers"):
+- Four features on the page's own ground: Tasks, Expenses, Documents,
+  Activity. Each has a headline, a paragraph and two bullets beside its
+  visual, which gets 7 of 12 columns. The sides swap from one feature to
+  the next. In the DOM, and so for a screen reader, the text always comes
+  first.
+- A 40px tile with the feature's icon in its garden pair sits over each
+  headline, and the bullets take the same hue. That's all the colour the
+  text side has.
+- Only the visuals come in on scroll (`scroll-reveal`), and each loads
+  when it's near (`lazy-visual`).
 
 **Header** (`components/marketing/MarketingHeader.tsx`; look and states
 under "Navigation", mobile layout under "Collapsing Strategy"):

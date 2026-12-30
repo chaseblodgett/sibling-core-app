@@ -1,9 +1,9 @@
 // Straight from utils/familyColor.ts's DARK_PALETTE/LIGHT_PALETTE
 // (DESIGN.md's card-tint-* "garden" tokens) — the marketing page
-// borrows the app's own family-color language for its scenario cards
-// and widget mockups, rather than inventing a separate marketing
-// palette. Each hue keeps the same feature association everywhere on the
-// page, so a color always means the same thing. Re-declared here (not
+// borrows the app's own family-color language for its icons and
+// product visuals, rather than inventing a separate marketing palette.
+// Each hue keeps the same feature association everywhere on the page, so
+// a color always means the same thing. Re-declared here (not
 // imported from familyColor.ts) because this hue-to-feature mapping is
 // fixed rather than assigned by family position. A function of mode
 // rather than a constant, since the page renders in both themes.

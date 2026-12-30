@@ -3,6 +3,7 @@ import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import { cardRadius } from "../../theme/theme";
 import { PreviewBoundary } from "./PreviewBoundary";
+import type { ReservedHeight } from "./VignetteFrame";
 
 // How close the visual has to get to the viewport before it mounts (and
 // its own chunk starts downloading) — far enough that it's ready by the
@@ -16,9 +17,8 @@ interface LazyVisualProps {
    * it. */
   component: ComponentType;
   /** Reserved so mounting later causes no layout shift, at every width
-   * down to 320px — a plain number or a breakpoint-keyed object, same as
-   * any other `sx` height. */
-  height: number | string | Record<string, number | string>;
+   * down to 320px. The visual fills it. */
+  height: ReservedHeight;
 }
 
 /**
@@ -51,7 +51,7 @@ export function LazyVisual({ component: Visual, height }: LazyVisualProps) {
   const placeholder = <StillPanel />;
 
   return (
-    <Box ref={ref} sx={{ height }}>
+    <Box ref={ref} sx={height}>
       {near ? (
         <PreviewBoundary fallback={placeholder}>
           <Suspense fallback={placeholder}>
