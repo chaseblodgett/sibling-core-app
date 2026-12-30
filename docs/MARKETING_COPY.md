@@ -280,8 +280,9 @@ out to its label.)*
 - **Private by default.** Documents live in private storage. There are no
   public links, every download is checked and served through Caretree's own
   server first.
-- **Access follows family membership.** Only people you've shared your
-  invite code with can ever see anything inside it.
+- **Access follows family membership.** Only people who've joined your
+  family can see what's in it. Joining takes your invite code and
+  nothing else, so share it the way you'd share a house key.
 - **A read-only option.** Add someone as a viewer, a spouse, an
   out-of-the-loop sibling, and they can see everything without being able
   to change anything.
@@ -341,6 +342,32 @@ See §5 below for full Q&A copy.
 | "no ads, and nothing about your family is ever sold" | No analytics/ad scripts anywhere in the codebase | repo-wide search, no hits |
 | "free... no paid tier today" | No billing/pricing/Stripe code at all | repo-wide search, no hits |
 | "Try the live demo" / no signup / "resets in 24 hours" | `POST /auth/demo`, isolated seeded family, 24h auto-expiry, no real emails | `service/demo_service.go`, `mailer` no-op guards |
+| "Access follows family membership. Only people who've joined your family can see what's in it. Joining takes your invite code and nothing else, so share it the way you'd share a house key." | Every family-scoped handler checks membership before acting; joining needs only a valid code, with no owner-approval step | `service/family_service.go` (`RequireMembership` runs on every family-scoped route; `JoinFamily` admits anyone with the code), called from `handler/activity_handler.go`, `export_handler.go`, `family_handler.go`, `contribution_handler.go`, `document_handler.go`, `task_handler.go`, `parent_handler.go`, `expense_handler.go` |
+| /privacy: "a scrambled (hashed) version of your password, never the password itself" | Passwords stored only as a bcrypt hash | `service/auth_service.go` (`SignUp`, `bcrypt.GenerateFromPassword`), `models/user.go` (`PasswordHash *string`, never serialized: `json:"-"`) |
+| /privacy: "If you sign in with Google, the ID Google gives your account instead of a password" | `GoogleSub` stored in place of a password hash for Google-only accounts | `models/user.go` (`GoogleSub`), `service/auth_service.go` (`SignInWithGoogle`) |
+| /privacy: "Parents and their key info..., tasks and notes, expenses..., and documents" | `Parent`, `Task`, `TaskNote`, `Expense`, `Document` models all exist and are family-scoped | `models/parent.go`, `models/task.go`, `models/task_note.go`, `models/expense.go`, `models/document.go` |
+| /privacy: "A record of activity... An entry keeps the name of the thing even after the thing is deleted" | Activity entries snapshot actor/subject names at write time; `subject_id` has no foreign key, so deleting the task/expense/document/parent never removes or blanks its activity entries | `models/activity.go` (doc comment, `SubjectLabel`), `supabase/migrations/20261028000000_add_activity_log.sql` (`subject_id uuid` with no `references`, comment explains why) |
+| /privacy: "Email addresses you invite... saved with your family" | `FamilyInvite.Email` persisted alongside `FamilyID` | `service/family_service.go` (`InviteMember`), `repository/family_repository.go` (`CreateInvite`) |
+| /privacy: "Everything except files is in a Postgres database hosted by Supabase. Files are in Supabase's private storage" | Supabase Postgres + a private (`public = false`) storage bucket | `supabase/config.toml` (`[storage.buckets.documents]`) |
+| /privacy: "The demo... expires after 24 hours, and the sample family, its files, and its accounts are deleted soon after" | 24h demo expiry; cleanup job deletes storage objects, then the family row (cascades), then the demo user rows | `demoseed/apply.go` (`demoDuration = 24 * time.Hour`), `service/demo_cleanup_service.go` (`cleanupFamily`: `storage.Delete`, `familyRepo.Delete`, `userRepo.Delete`), `scheduler/democleanup.go` |
+| /privacy: "Caretree sends family invites, a note when a task is assigned to you, and a digest if you ask for one" | `Mailer` interface has exactly these three sends | `mailer/mailer.go` (`SendFamilyInvite`, `SendTaskAssigned`, `SendDigest`) |
+| /privacy: "The digest is off until you turn it on" | New users default to `DigestCadence: "none"` | `service/notification_preferences_service.go` (`defaultNotificationPreferences`) |
+| /privacy: "It lists recent activity, which can include task titles, expense descriptions, and document names" | Digest lines are built from activity entries whose `SubjectLabel` is the task title / expense description / document file name | `service/digest_service.go` (`digestVerbPhrase`, `describeActivity`), `service/task_service.go`, `service/expense_service.go`, `service/document_service.go` (each `logActivity` call) |
+| /privacy: "Change or turn off both the task emails and the digest in Settings" | A `TaskAssignedEmail` toggle and a digest-cadence picker, both wired to the preferences API; the task-assigned email is actually skipped when the toggle is off (missing row defaults to on) | `frontend/src/pages/SettingsPage.tsx` (`notificationPreferencesApi`), `handler/notification_preferences_handler.go`, `service/task_service.go` (`maybeSendTaskAssignedEmail`) |
+| /privacy: "Email is delivered by a service called Resend" | `Mailer` is backed by the Resend HTTP API | `mailer/resend.go` (`resendMailer`, `resendEndpoint`) |
+| /privacy: "Caretree does load its fonts and its 'Sign in with Google' button from Google" | Google Fonts stylesheet link and the Google Identity Services script, both loaded from Google's own domains | `frontend/index.html` (`fonts.googleapis.com` link, `accounts.google.com/gsi/client` script), `frontend/src/components/GoogleSignInButton.tsx` |
+| /privacy: "Your browser also remembers that you're signed in and a few display choices, like dark mode" | Auth token and theme/sidebar preference are kept in `localStorage`, nowhere else | `frontend/src/api/tokenStorage.ts`, `frontend/src/context/ThemeModeContext.tsx`, `frontend/src/hooks/useSidebarCollapsed.ts` |
+| /privacy: "Export your family's tasks and expenses as CSV files from the Tasks and Expenses pages" | CSV export buttons on both pages, calling the export API | `frontend/src/pages/TasksPage.tsx`, `frontend/src/pages/ExpensesPage.tsx` (`exportApi`), `handler/export_handler.go` |
+| /privacy: "Documents can be downloaded one at a time" | Only a single-document download route exists; no bulk/zip download | `handler/document_handler.go` (`RegisterRoutes`: `GET /documents/:id/download`, no bulk route) |
+| /privacy: "You can delete tasks, expenses, and documents yourself, and a family's owner can delete a parent's profile" | Task/expense/document deletes require only non-viewer membership; parent delete requires the `owner` role | `handler/task_handler.go`, `handler/expense_handler.go`, `handler/document_handler.go` (`requireNotViewer`), `handler/parent_handler.go` (`DeleteParent`: `requester.Role != "owner"`) |
+| /privacy: "There's no button yet for deleting a whole family or your account" | No family-delete or account-delete route is registered anywhere | `handler/family_handler.go` (`RegisterRoutes` has no family `DELETE`), `handler/auth_handler.go` (`RegisterRoutes` has no account-deletion route) |
+| /terms: "Money... Caretree doesn't move money, and settling up happens between you" | Balances are computed arithmetic over logged splits; no payment processor integration anywhere | `service/expense_service.go` (`GetBalances`), repo-wide search for `stripe`/`payment`, no hits |
+| /about: "React 19, TypeScript, and MUI, with a custom theme in light and dark" | Matches installed versions; a custom MUI theme with a light/dark mode toggle | `frontend/package.json` (`react ^19.2.8`, `@mui/material`, `typescript`), `frontend/src/theme/theme.ts`, `frontend/src/context/ThemeModeContext.tsx` |
+| /about: "Go with Echo, in three layers... Services are unit-tested against mocked repositories" | `handler`/`service`/`repository` packages; service tests use generated repository mocks | `backend/api/go.mod` (`labstack/echo/v5`), `backend/api/internal/{handler,service,repository}`, e.g. `service/task_service_test.go` importing `test/mock/mock_repository` |
+| /about: "Postgres and private file storage, both on Supabase. The browser never talks to either one directly" | API-proxied storage access, private bucket; `frontend/src/api/supabaseClient.ts` creates a Supabase client but nothing in the frontend imports it, so it's dead code, not a path the browser actually uses | `supabase/config.toml`, `backend/api/internal/storage/supabase.go` (only `Upload`/`Download`/`Delete`, no signed/public URL), `frontend/src/api/supabaseClient.ts` (unreferenced anywhere else in `frontend/src`) |
+| /about: "The API issues its own signed tokens, so Supabase Auth isn't involved" | JWTs signed with the app's own secret via `golang-jwt`; no Supabase Auth call in the backend | `service/auth_service.go` (`IssueToken`, `jwt.NewWithClaims`) |
+| /about: "A background job in the API clears it out after 24 hours" | `StartDemoCleanupScheduler` ticks every 30 minutes, calling `CleanupExpiredDemos` | `backend/api/internal/scheduler/democleanup.go`, wired in `cmd/server/main.go` |
+| /about: "Another background job gathers each person's recent family activity into a daily or weekly email. If nothing happened, nothing is sent" | `StartDigestScheduler` ticks every 15 minutes; `sendDigest` returns early when there are no activity sections | `backend/api/internal/scheduler/digest.go`, `service/digest_service.go` (`sendDigest`), wired in `cmd/server/main.go` |
 
 ---
 
@@ -459,3 +486,152 @@ pass. The closest calls were "Find it before you need it" (documents) and
 a specific moment (needing a document in a hurry; being behind after a day
 at work) rather than a generic benefit ("stay organized," "never miss an
 update").
+
+---
+
+## 8. Page copy: /privacy, /terms, /about
+
+Neither legal page below has been reviewed by a lawyer.
+
+### /privacy
+
+**Title:** Privacy, in plain language
+
+**Intro:** Caretree holds things that matter: a parent's medications, who
+paid for what, a scan of an insurance card. This page says what's kept,
+where it lives, and who can see it.
+
+*Last updated December 30, 2026*
+
+**What Caretree stores**
+- **Your account.** Your name, your email, and a scrambled (hashed)
+  version of your password, never the password itself. If you sign in
+  with Google, the ID Google gives your account instead of a password.
+- **What your family adds.** Parents and their key info (doctor,
+  medications, allergies, insurance, emergency contact), tasks and
+  notes, expenses and who owes what, and documents.
+- **A record of activity.** Who added, changed, or finished what, so
+  your family can see it. An entry keeps the name of the thing even
+  after the thing is deleted.
+- **Email addresses you invite.** If you invite a sibling by email,
+  their address is saved with your family.
+
+**Where it lives**
+Everything except files is in a Postgres database hosted by Supabase.
+Files are in Supabase's private storage. There are no public links to
+them: each download goes through Caretree's own server, which first
+checks that you belong to that family.
+
+**Who can see it**
+Only people who've joined your family. Joining takes your invite code
+and nothing else, so anyone you give it to can get in, and so can
+anyone they pass it to. Viewers can see everything and change nothing.
+I run the servers and the database, so I'm technically able to see
+what's stored too.
+
+**The demo**
+Each demo is its own sample family with made-up people, separate from
+every real family. It expires after 24 hours, and the sample family,
+its files, and its accounts are deleted soon after. Please don't put
+real medical details in it.
+
+**Emails**
+Caretree sends family invites, a note when a task is assigned to you,
+and a digest if you ask for one. The digest is off until you turn it
+on. It lists recent activity, which can include task titles, expense
+descriptions, and document names. Change or turn off both the task
+emails and the digest in Settings. Email is delivered by a service
+called Resend.
+
+**Ads and tracking**
+None. No ads, no analytics, no tracking scripts, and nothing about your
+family is ever sold. Caretree does load its fonts and its "Sign in with
+Google" button from Google, so Google can see that your browser asked
+for them. Your browser also remembers that you're signed in and a few
+display choices, like dark mode.
+
+**Taking a copy**
+Export your family's tasks and expenses as CSV files from the Tasks and
+Expenses pages. Documents can be downloaded one at a time.
+
+**Deleting things**
+You can delete tasks, expenses, and documents yourself, and a family's
+owner can delete a parent's profile. There's no button yet for deleting
+a whole family or your account. To have either one deleted,
+[message me on LinkedIn](https://www.linkedin.com/in/chase-blodgett/)
+and I'll do it by hand.
+
+### /terms
+
+**Title:** Terms, in plain language
+
+**Intro:** Caretree is a free project built and run by one person,
+Chase Blodgett. Using it means you're okay with what's on this page.
+
+*Last updated December 30, 2026*
+
+- **What Caretree is.** A shared place for a family to keep track of a
+  parent's care: tasks, expenses, documents, and key info. It's free,
+  and there's no paid tier today.
+- **What it isn't.** It isn't a medical record, medical advice, or an
+  emergency service. Keep using your parent's actual doctors and
+  records. In an emergency, call your local emergency number.
+- **Your account.** Use a real email address and keep your password to
+  yourself. You're responsible for who you give your invite code to.
+- **What you add is yours.** You keep ownership of everything your
+  family puts in. Caretree stores it and shows it to your family, and
+  that's all. Only add information you have the right to share,
+  especially about your parent.
+- **Fair use.** Don't use Caretree to break the law, to get into a
+  family that isn't yours, or to disrupt it for other people. I can
+  remove an account that does.
+- **Money.** Balances are arithmetic on what your family typed in.
+  Caretree doesn't move money, and settling up happens between you.
+- **No warranty.** Caretree is an early, portfolio-stage project,
+  offered as is. It may have bugs, go down, change, or shut down. As
+  far as the law allows, there's no warranty and no liability for
+  losses that come from using it. Keep your own copy of anything you
+  can't afford to lose.
+- **Changes.** If these terms change, this page changes, along with the
+  date at the top.
+
+### /about
+
+**Title:** Why I built Caretree
+
+**Story:** three visibly marked placeholders, dashed outline, held in
+one `STORY_PLACEHOLDERS` constant:
+1. `[Your story: the moment you saw a family, yours or another, trying
+   to coordinate care and dropping something]`
+2. `[Your story: what people were using instead, and where it broke]`
+3. `[Your story: why you decided to build this]`
+
+Below the placeholders, this paragraph is real copy, not a placeholder:
+> Caretree isn't a hospital portal or a tool for professional
+> caregivers. It's for the family doing this themselves, usually from
+> different cities and around jobs, where the work tends to land on
+> whichever sibling picks up the phone. It puts the tasks, the money,
+> and the paperwork in one place everyone can see.
+
+**How it's built**
+> For the technically curious: Caretree is a React single-page app
+> talking to a Go API, with Postgres and private file storage behind
+> it.
+
+- **Frontend.** React 19, TypeScript, and MUI, with a custom theme in
+  light and dark.
+- **API.** Go with Echo, in three layers: handlers for HTTP, services
+  for the rules, repositories for SQL. Services are unit-tested against
+  mocked repositories.
+- **Data.** Postgres and private file storage, both on Supabase. The
+  browser never talks to either one directly.
+- **Sign-in.** Email and password, or Google. The API issues its own
+  signed tokens, so Supabase Auth isn't involved.
+- **The live demo.** Every visitor gets a freshly seeded family. A
+  background job in the API clears it out after 24 hours.
+- **The digest.** Another background job gathers each person's recent
+  family activity into a daily or weekly email. If nothing happened,
+  nothing is sent.
+
+**Links:** "See the code on GitHub" (https://github.com/chaseblodgett),
+"Connect on LinkedIn" (https://www.linkedin.com/in/chase-blodgett/).
