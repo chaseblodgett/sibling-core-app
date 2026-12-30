@@ -13,6 +13,7 @@ import { useTheme } from "@mui/material/styles";
 import { useEffect } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { tokenStorage } from "../api/tokenStorage";
+import { DemoBreak } from "../components/marketing/DemoBreak";
 import { MarketingHeader } from "../components/marketing/MarketingHeader";
 import { MarketingHero } from "../components/marketing/MarketingHero";
 import { useMarketingPalette } from "../components/marketing/marketingPalette";
@@ -88,6 +89,8 @@ export function MarketingPage() {
       <SoundFamiliar />
 
       <ProductTour />
+
+      <DemoBreak signedIn={signedIn} />
 
       {/* Getting started — a genuine sequence, so numbering earns its
           keep here. Inter rather than Fraunces for this one heading:

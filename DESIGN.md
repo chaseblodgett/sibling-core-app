@@ -314,6 +314,11 @@ components:
     shadow: "tier 2 on the front object"
     textSize: "px only, 13px at the smallest"
     background: "none of its own, it sits on {colors.surface}"
+  demo-break:
+    backgroundColor: "{colors.canvas}"
+    border: "1px solid {colors.hairline}, top and bottom"
+    padding: "40px vertical (48px from md)"
+    layout: "heading and body left-aligned, the shared demo button at the right from md, stacked full-width below that"
   tasks-visual:
     form: "vignette-frame"
     rowTitleSize: "15px (16px from sm)"
@@ -926,6 +931,10 @@ the page never shows one card in four colours. They share these rules:
   width down to 320px, with its padding and the widest date. Measure
   again after changing a visual's text or sizes. Type is in px, as in
   `vignette-frame`.
+
+**`demo-break`** — `components/marketing/DemoBreak.tsx`, documented
+with the marketing page's own sections above since it carries no content
+beyond that page's own copy.
 
 **`tasks-visual`** — `components/marketing/TasksVisual.tsx`, an app
 window (`vignette-frame`) open on the Tasks page. Five rows with the
@@ -1630,6 +1639,17 @@ the visuals are `tour-visual` under "Cards & Containers"):
   text side has.
 - Only the visuals come in on scroll (`scroll-reveal`), and each loads
   when it's near (`lazy-visual`).
+
+**Demo CTA break** (`components/marketing/DemoBreak.tsx`; `demo-break`
+under "Cards & Containers"): a second, quieter invitation to the demo,
+right after the tour. A paper band between hairlines, but noticeably more
+compact than the page's other paper sections, and with no fill, gradient,
+or illustration — a pause, not a stage, and deliberately quieter than the
+pine band at the bottom of the page. Heading and body left-aligned, the
+shared `DemoButton` at the right from `md`, stacked full-width below that
+on phones (plain flex-column stretch, the same way the hero's own CTAs
+stack full-width). Rendered only when signed out: every word of its copy
+is about the demo, which a signed-in visitor is never offered.
 
 **Header** (`components/marketing/MarketingHeader.tsx`; look and states
 under "Navigation", mobile layout under "Collapsing Strategy"):
