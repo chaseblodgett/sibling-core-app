@@ -354,7 +354,7 @@ components:
     replays: false
   lazy-visual:
     mountWithin: 600px
-    placeholder: "quiet still panel, filling the reserved height"
+    placeholder: "quiet still panel, filling the reserved height; empty space for a visual with no panel of its own"
     errorFallback: "shared PreviewBoundary"
 ---
 
@@ -684,7 +684,9 @@ hero, how a product visual comes in on the marketing page — each one
 plays `fadeRise` (through `withReducedMotion`) once, the first
 time about 25% of it scrolls into view (a smaller share, about 10%, for
 one taller than the viewport, so it doesn't have to leave the screen
-entirely to ever cross 25%). It never replays. Headings and body text
+entirely to ever cross 25%). It never replays. The trigger is a hook,
+`components/marketing/useReveal.ts`, for a visual that has to move its own
+parts instead of coming in whole. Headings and body text
 next to it never animate, and are in the first render like everywhere
 else on the page. An instance already on screen, or already scrolled
 past, when the page loads (a `#section` deep link) is simply shown, with
@@ -696,7 +698,8 @@ within about 600px of the viewport, behind Suspense and the shared
 `PreviewBoundary` error boundary (also used by the hero's own vignette),
 showing a quiet still panel until then or if it fails to load. The panel
 and the visual both fill the height the page reserves for them, so
-nothing shifts.
+nothing shifts. A visual that sits straight on the page's ground passes
+`placeholder={null}`, so no card shows where none will be.
 
 ## Shapes
 

@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { Suspense, useLayoutEffect, useRef, useState } from "react";
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { cardRadius } from "../../theme/theme";
 import { PreviewBoundary } from "./PreviewBoundary";
 import type { ReservedHeight } from "./VignetteFrame";
@@ -19,6 +19,9 @@ interface LazyVisualProps {
   /** Reserved so mounting later causes no layout shift, at every width
    * down to 320px. The visual fills it. */
   height: ReservedHeight;
+  /** Shown until the visual loads, and for good if it fails. Pass `null`
+   * for a visual that has no panel of its own. */
+  placeholder?: ReactNode;
 }
 
 /**
@@ -27,7 +30,7 @@ interface LazyVisualProps {
  * failed chunk or a render error leaves the placeholder in place instead
  * of breaking the rest of the page.
  */
-export function LazyVisual({ component: Visual, height }: LazyVisualProps) {
+export function LazyVisual({ component: Visual, height, placeholder = <StillPanel /> }: LazyVisualProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
 
@@ -47,8 +50,6 @@ export function LazyVisual({ component: Visual, height }: LazyVisualProps) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-
-  const placeholder = <StillPanel />;
 
   return (
     <Box ref={ref} sx={height}>
