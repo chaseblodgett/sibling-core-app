@@ -13,9 +13,14 @@ const HOLD = 90;
 const CHAT_HOLD = 55;
 
 // The least window height the stage fits in: the most it measures on either
-// side of the breakpoint, header included (625px and 467px), and a little
+// side of the breakpoint, header included (625px and 481px), and a little
 // to spare. In rem, so that larger text asks for a taller window.
 const MIN_HEIGHT = { xs: "39.5rem", md: "32rem" };
+
+// The least window height, from md, for the chat and the list at their
+// bigger size. They'd fit in less (the stage measures 627px at most), but
+// they'd crowd it.
+const LARGE_MIN_HEIGHT = "46rem";
 
 /**
  * A messy group chat that turns into a Caretree list as the page scrolls.
@@ -29,8 +34,11 @@ export function SoundFamiliar() {
   const captionId = useId();
   const headingId = useId();
   const reducedMotion = usePrefersReducedMotion();
-  const { ref: fitRef, fits } = useFits();
+  const { ref: fitRef, fits } = useFits(true);
+  const { ref: largeRef, fits: fitsLarge } = useFits(false);
   const staged = fits && !reducedMotion;
+  // Side by side, they have half the width each, too little for it.
+  const large = staged && fitsLarge;
 
   const { containerRef, travelRefs, transforms } = useTravel(staged);
 
@@ -50,12 +58,11 @@ export function SoundFamiliar() {
         ref={fitRef}
         aria-hidden
         sx={{
-          position: "absolute",
-          visibility: "hidden",
-          width: "1px",
+          ...probe,
           height: { xs: `calc(100svh - ${MIN_HEIGHT.xs})`, md: `calc(100svh - ${MIN_HEIGHT.md})` },
         }}
       />
+      <Box ref={largeRef} aria-hidden sx={{ ...probe, height: { xs: 0, md: `calc(100svh - ${LARGE_MIN_HEIGHT})` } }} />
       {/* Passes the top of the screen at the moment the chat turns. */}
       <Box
         ref={turnRef}
@@ -89,7 +96,7 @@ export function SoundFamiliar() {
             }}
           >
             <Box sx={{ mb: staged ? { xs: 3, md: 0 } : { xs: 4, md: 5 } }}>
-              <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 36 }, mb: 1 }}>
+              <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 48 }, mb: 1 }}>
                 Sound familiar?
               </Typography>
               <Typography id={captionId} sx={{ color: "text.secondary" }}>
@@ -113,12 +120,13 @@ export function SoundFamiliar() {
               <GroupChat
                 labelledBy={captionId}
                 staged={staged}
+                large={large}
                 arrived={arrived || !staged}
                 resolved={staged && turned}
                 transforms={transforms}
                 travelRefs={travelRefs}
               />
-              <CaretreeList staged={staged} shown={turned || !staged} travelRefs={travelRefs} />
+              <CaretreeList staged={staged} large={large} shown={turned || !staged} travelRefs={travelRefs} />
             </Box>
           </Container>
         </Box>
@@ -127,18 +135,23 @@ export function SoundFamiliar() {
   );
 }
 
+const probe = { position: "absolute", visibility: "hidden", width: "1px" };
+
 /**
- * Whether the window is tall enough for the stage: the element has a height
- * only if there is some to spare.
+ * Whether the window is taller than a limit: the probe it returns a ref for
+ * has a height only if there is some to spare.
  *
  * Not a `min-height` media query, because on a phone that can change as the
  * browser's own bars come and go, which would swap the layout in the middle
  * of a scroll. `svh` doesn't move. A browser without it gets no height, and
  * so the layout that needs none.
+ *
+ * `initial` is only for the first render, which is corrected before it's
+ * painted.
  */
-function useFits() {
+function useFits(initial: boolean) {
   const ref = useRef<HTMLDivElement>(null);
-  const [fits, setFits] = useState(true);
+  const [fits, setFits] = useState(initial);
 
   useLayoutEffect(() => {
     const element = ref.current!;

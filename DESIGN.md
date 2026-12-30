@@ -290,20 +290,24 @@ components:
     backgroundColor: "sender's garden colour, background of the pair"
     textColor: "sender's garden colour, text of the pair"
     rounded: "{rounded.lg}, 4px at the corner beside the avatar"
-    padding: "8px 12px"
-    maxWidth: "460px, avatar included (88% below sm)"
-    fontSize: "16px (14px below 360px)"
-    avatarSize: 28px
+    padding: "8px 12px (12px 16px large)"
+    maxWidth: "460px, avatar included (88% below sm; 540px or 88% large)"
+    fontSize: "16px (14px below 360px, 18px large)"
+    avatarSize: "28px (36px large)"
   caretree-list:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.canvas}"
     border: "1px solid {colors.hairline}"
     rounded: "{rounded.lg}"
     shadow: "tier 1"
-    iconTile: "36px, 10px radius, the feature's garden colour"
+    rowPadding: "16px 12px (16px from sm, 24px large)"
+    titleSize: "14px (16px from md, 18px large)"
+    iconTile: "36px (48px large), 10px radius, the feature's garden colour"
   sound-familiar:
     track: "190svh, less the header"
     turnsAfter: "55svh of the 90svh the stage holds"
     minWindowHeight: "39.5rem (32rem from md)"
+    large: "from md, in a window at least 46rem tall"
+    headingSize: "28px (48px from md)"
     timings: "chatTimeline in theme/motion.ts"
   scroll-reveal:
     variant: "{motion.fadeRise} via withReducedMotion"
@@ -477,7 +481,7 @@ third face in.
 |---|---|---|---|---|
 | `{typography.display}` | 64px | 600 | Fraunces | Marketing hero's headline: this size from `lg` up, then 48px at `md`, 56px at `sm` and 40px at `xs`, always at line height 1.05 |
 | `{typography.heading-1}` | 48px | 600 | Fraunces | MUI's `h1` default. Not used as is: only the marketing hero uses that variant, with the `display` sizes and line height |
-| `{typography.heading-2}` | 36px | 600 | Fraunces | Marketing section openers |
+| `{typography.heading-2}` | 36px | 600 | Fraunces | Marketing section openers. "Sound familiar?" is 48px from `md`, because it stands alone on a stage (`sound-familiar`) |
 | `{typography.page-title}` | 30px | 600 | Fraunces | Every page's own title (MUI `h4`) |
 | `{typography.heading-3}` | 28px | 600 | Inter | (reserved; unused in-app today) |
 | `{typography.heading-5}` | 20px | 600 | Inter | Stat numbers (MUI `h5`) |
@@ -624,16 +628,16 @@ dialog opening), feedback confirming an action worked (a checkbox
 completing, a skeleton resolving to real content), a product
 visual's single scroll-triggered entrance on the marketing page
 (`ScrollReveal`, below), or that page's group chat turning into a list
-(`sound-familiar` in "Cards & Containers"). **When it isn't:** pure decoration, or anything
-that loops or plays continuously — there are two named exceptions. The
-first is a loading skeleton's shimmer sweep, which is one-way and still
-freezes to a static panel under reduced motion rather than looping
-indefinitely. The second is the marketing hero vignette
+(`sound-familiar` in "Cards & Containers"). **When it isn't:** pure
+decoration, or anything that loops or plays continuously — there are two
+named exceptions. The first is a loading skeleton's shimmer sweep, which
+is one-way and still freezes to a static panel under reduced motion rather
+than looping indefinitely. The second is the marketing hero vignette
 (`vignetteTimeline` above): it loops only because it has a visible pause
 control, it pauses itself on hover, keyboard focus, when scrolled
-off-screen, and when the tab is hidden, and under reduced motion it
-never animates at all, showing its final state statically from first
-render. The full rules are under `hero-vignette` in "Cards & Containers".
+off-screen, and when the tab is hidden, and under reduced motion it never
+animates at all, showing its final state statically from first render. The
+full rules are under `hero-vignette` in "Cards & Containers".
 
 **Scroll reveal** (`components/marketing/ScrollReveal.tsx`): below the
 hero, how a product visual comes in on the marketing page — each one
@@ -825,9 +829,10 @@ never a messaging app's blue, and holds the sender's name, the time and
 the message, all in the text colour of the same pair. The corner beside
 the avatar is squared off. Daniel's messages are on the right, because
 he's who the demo signs a visitor in as. The mess is in the layout:
-uneven widths, edges that don't quite line up, and gaps that follow the
-time between messages. Nothing is tilted. The chat is an ordered list,
-and each message reads "Sarah, 9:14 PM: …" to a screen reader.
+uneven widths, edges that don't line up, and gaps that follow the time
+between messages, with more of all that from `md`. Nothing is tilted. The
+chat is an ordered list, and each message reads "Sarah, 9:14 PM: …" to a
+screen reader.
 
 **`caretree-list`** — `components/marketing/CaretreeList.tsx`, what three
 of those messages come to: a task, a document and an expense, from the
@@ -842,11 +847,19 @@ stage where that chat turns into that list as the page scrolls. The stage
 sticks under the header while its track, 190svh less the header, scrolls
 past. Heading beside the chat from `md`, above it below that.
 
+The section stands alone on its stage, so from `md` it's larger than the
+page around it. The heading is 48px, where other sections have 36px. If
+the window is at least 46rem tall too, the chat and the list both take a
+larger size ("large" in the front matter): text, padding, gaps, avatars
+and icon tiles grow together, and the chat fills a little over half of the
+stage at 1440x900. Shorter windows keep the smaller size. So does the
+layout without a stage, where the two share the width.
+
 | Moment | What happens |
 |---|---|
 | The chat is a third of the way up the window | Its messages come in one by one, 240ms apart, each like `fadeRise`. Only once |
 | 55svh into the hold | The two messages that turn into nothing fade out. The other three move to their rows and fade as they get there, the list's frame fades in behind them, and each row follows. 0.68s in all |
-| Back above that point | The same in reverse, a little quicker |
+| Back above that point | The three messages fade in and move back at once, with nothing waiting its turn, and the other two come in last. 0.36s in all |
 
 - **Scroll picks the state, a clock plays it.** Nothing is tied to the
   scroll position, so nobody can stop it halfway. Turning around in the
@@ -862,10 +875,11 @@ past. Heading beside the chat from `md`, above it below that.
 - **Reduced motion, or a window too short for the stage**: no track and
   nothing sticky. The chat and then the list are simply both there, side
   by side from `md`. The height limit is the stage's measured height plus
-  a little, in rem. It's checked against `svh`, not with a `min-height`
-  query, which could flip in the middle of a scroll as a phone's browser
-  bars come and go. Changing either takes effect at once. If the section's
-  copy or rows change, measure it again.
+  a little, in rem. It's checked against `svh`, as is the one for the
+  larger size, not with a `min-height` query, which could flip in the
+  middle of a scroll as a phone's browser bars come and go. Changing the
+  setting or the window takes effect at once. If the section's copy or
+  rows change, measure it again.
 - **Screen readers** get both lists at all times, in order, with no live
   region. Nothing in either takes focus.
 

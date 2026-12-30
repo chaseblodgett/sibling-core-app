@@ -31,13 +31,15 @@ interface RowContent {
 interface CaretreeListProps {
   /** Whether it shares a stage with the chat. If not, nothing animates. */
   staged: boolean;
+  /** Whether there's room for the bigger size. */
+  large: boolean;
   /** Whether the chat has turned into this list. */
   shown: boolean;
   travelRefs: RefObject<TravelRefs>;
 }
 
 /** What three of the group chat's messages come to in Caretree. */
-export function CaretreeList({ staged, shown, travelRefs }: CaretreeListProps) {
+export function CaretreeList({ staged, large, shown, travelRefs }: CaretreeListProps) {
   const mode = useTheme().palette.mode;
   const palette = useMarketingPalette(mode);
   const siblings = withSiblingColors(marshSiblings, mode);
@@ -63,7 +65,7 @@ export function CaretreeList({ staged, shown, travelRefs }: CaretreeListProps) {
           <Chip icon={<RepeatIcon />} label={task.recurrence_rule} size="small" variant="outlined" />
         </>
       ),
-      aside: <SiblingAvatar sibling={sibling(task.assignee_id!)} labelled />,
+      aside: <SiblingAvatar sibling={sibling(task.assignee_id!)} labelled large={large} />,
     },
     document: {
       icon: <DocumentIcon />,
@@ -87,7 +89,9 @@ export function CaretreeList({ staged, shown, travelRefs }: CaretreeListProps) {
         </>
       ),
       aside: (
-        <Typography sx={{ ...tabularNums, fontWeight: 600 }}>{formatCents(expense.amount_cents, expense.currency)}</Typography>
+        <Typography sx={{ ...tabularNums, fontSize: large ? 18 : 16, fontWeight: 600 }}>
+          {formatCents(expense.amount_cents, expense.currency)}
+        </Typography>
       ),
     },
   };
@@ -122,8 +126,8 @@ export function CaretreeList({ staged, shown, travelRefs }: CaretreeListProps) {
               display: "flex",
               alignItems: "center",
               gap: 1.5,
-              px: { xs: 1.5, sm: 2 },
-              py: 2,
+              px: large ? 3 : { xs: 1.5, sm: 2 },
+              py: large ? 3 : 2,
               "&:not(:first-of-type)": { borderTop: 1, borderColor: "divider" },
             }}
           >
@@ -133,7 +137,7 @@ export function CaretreeList({ staged, shown, travelRefs }: CaretreeListProps) {
                 flexGrow: 1,
                 minWidth: 0,
                 alignItems: "center",
-                gap: 1.5,
+                gap: large ? 2 : 1.5,
                 opacity: shown ? 1 : 0,
                 ...(staged &&
                   cssTransition({
@@ -149,12 +153,12 @@ export function CaretreeList({ staged, shown, travelRefs }: CaretreeListProps) {
                   display: "grid",
                   placeItems: "center",
                   flexShrink: 0,
-                  width: 36,
-                  height: 36,
+                  width: large ? 48 : 36,
+                  height: large ? 48 : 36,
                   borderRadius: "10px",
                   bgcolor: color.bg,
                   color: color.text,
-                  "& svg": { fontSize: 20 },
+                  "& svg": { fontSize: large ? 26 : 20 },
                 }}
               >
                 {icon}
@@ -165,11 +169,20 @@ export function CaretreeList({ staged, shown, travelRefs }: CaretreeListProps) {
                 }}
                 sx={{ flexGrow: 1, minWidth: 0 }}
               >
-                <Typography sx={{ fontSize: { xs: 14, md: 16 }, fontWeight: 500, lineHeight: 1.4 }}>{title}</Typography>
+                <Typography sx={{ fontSize: large ? 18 : { xs: 14, md: 16 }, fontWeight: 500, lineHeight: 1.4 }}>{title}</Typography>
                 <Typography
                   component="div"
                   variant="body2"
-                  sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, mt: 0.5, color: "text.secondary" }}
+                  sx={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: 1,
+                    mt: large ? 0.75 : 0.5,
+                    fontSize: large ? 16 : 14,
+                    color: "text.secondary",
+                    ...(large && { "& .MuiChip-root": { height: 28, fontSize: 14 } }),
+                  }}
                 >
                   {details}
                 </Typography>

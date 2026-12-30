@@ -18,9 +18,9 @@ interface Message {
   becomes?: RowKind;
   /** Space above, in theme units: replies minutes apart sit close
    * together, ones hours apart don't. */
-  gap: number;
+  gap: { xs: number; md: number };
   /** How far it sits from its own side, so the edges don't line up. */
-  inset: number;
+  inset: { xs: number; md: number };
 }
 
 // docs/MARKETING_COPY.md §3.2, word for word.
@@ -31,16 +31,16 @@ const MESSAGES: Message[] = [
     dateTime: "21:14",
     text: "can someone call the pharmacy, the refill didn't go through again",
     becomes: "task",
-    gap: 0,
-    inset: 0,
+    gap: { xs: 0, md: 0 },
+    inset: { xs: 0, md: 0 },
   },
   {
     sender: siblingDaniel,
     time: "11:52 PM",
     dateTime: "23:52",
     text: "sorry just saw this, long day",
-    gap: 1.5,
-    inset: 1.5,
+    gap: { xs: 1.5, md: 1.5 },
+    inset: { xs: 1.5, md: 7 },
   },
   {
     sender: siblingKevin,
@@ -48,16 +48,16 @@ const MESSAGES: Message[] = [
     dateTime: "07:03",
     text: "wait i thought you had the insurance card",
     becomes: "document",
-    gap: 2,
-    inset: 1,
+    gap: { xs: 2, md: 3 },
+    inset: { xs: 1, md: 5 },
   },
   {
     sender: siblingSarah,
     time: "7:05 AM",
     dateTime: "07:05",
     text: "no that was you in march lol",
-    gap: 0.75,
-    inset: 0,
+    gap: { xs: 0.75, md: 0.5 },
+    inset: { xs: 0, md: 1.5 },
   },
   {
     sender: siblingDaniel,
@@ -65,8 +65,8 @@ const MESSAGES: Message[] = [
     dateTime: "18:40",
     text: "did we ever figure out who's paying the copay back",
     becomes: "expense",
-    gap: 2,
-    inset: 0,
+    gap: { xs: 2, md: 3 },
+    inset: { xs: 0, md: 0 },
   },
 ];
 
@@ -76,8 +76,8 @@ const KEPT = MESSAGES.filter((message) => message.becomes);
 // that size and weight tell apart on screen.
 const visuallyHidden = {
   position: "absolute",
-  width: 1,
-  height: 1,
+  width: "1px",
+  height: "1px",
   overflow: "hidden",
   clipPath: "inset(50%)",
   whiteSpace: "pre",
@@ -87,6 +87,8 @@ interface GroupChatProps {
   labelledBy: string;
   /** Whether it shares a stage with the list. If not, nothing animates. */
   staged: boolean;
+  /** Whether there's room for the bigger size. */
+  large: boolean;
   /** Whether the messages have come in. They do so once, one by one. */
   arrived: boolean;
   /** Whether the chat has turned into the list. */
@@ -100,7 +102,7 @@ interface GroupChatProps {
  * The siblings' group chat. Daniel's messages are on the right, because he
  * is who the demo signs a visitor in as.
  */
-export function GroupChat({ labelledBy, staged, arrived, resolved, transforms, travelRefs }: GroupChatProps) {
+export function GroupChat({ labelledBy, staged, large, arrived, resolved, transforms, travelRefs }: GroupChatProps) {
   const siblings = withSiblingColors(marshSiblings, useTheme().palette.mode);
 
   return (
@@ -137,8 +139,8 @@ export function GroupChat({ labelledBy, staged, arrived, resolved, transforms, t
               transform: arrived ? "none" : "translateY(12px)",
               ...(staged && arrived && cssTransition({ opacity: arrival, transform: arrival })),
               alignSelf: own ? "flex-end" : "flex-start",
-              maxWidth: { xs: "88%", sm: 460 },
-              mt: message.gap,
+              maxWidth: { xs: "88%", sm: 460, md: large ? "min(540px, 88%)" : 460 },
+              mt: large ? message.gap.md * 1.5 : message.gap,
               [own ? "mr" : "ml"]: message.inset,
             }}
           >
@@ -153,22 +155,23 @@ export function GroupChat({ labelledBy, staged, arrived, resolved, transforms, t
                 ...(staged && cssTransition(messageTransition(message, resolved))),
               }}
             >
-              <SiblingAvatar sibling={sender} />
+              <SiblingAvatar sibling={sender} large={large} />
               <Typography
                 component="div"
                 sx={{
                   position: "relative",
-                  px: 1.5,
-                  py: 1,
+                  px: large ? 2 : 1.5,
+                  py: large ? 1.5 : 1,
                   // Squared off next to its sender.
                   borderRadius: own ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
                   bgcolor: sender.color.bg,
                   color: sender.color.text,
+                  fontSize: large ? 18 : 16,
                   lineHeight: 1.4,
                   [smallPhone]: { fontSize: 14 },
                 }}
               >
-                <Typography component="div" variant="caption">
+                <Typography component="div" variant="caption" sx={{ fontSize: large ? 14 : 13 }}>
                   <Box component="span" sx={{ fontWeight: 600 }}>
                     {firstName(sender.fullName)}
                   </Box>
@@ -201,10 +204,14 @@ export function GroupChat({ labelledBy, staged, arrived, resolved, transforms, t
 function messageTransition(message: Message, resolved: boolean): Parameters<typeof cssTransition>[0] {
   const { fast, base, slow } = motionDuration;
   // The noise goes first, and comes back last.
-  if (!message.becomes) return { opacity: resolved ? [base] : [base, slow] };
+  if (!message.becomes) return { opacity: resolved ? [base] : [base, fast] };
+  // On the way back nothing waits. A change that turns around in the middle
+  // would leave the later messages hanging. The easing starts slowly
+  // enough for each to fade in before it has moved far.
+  if (!resolved) return { transform: [slow], opacity: [fast] };
   const offset = KEPT.indexOf(message) * chatTimeline.stagger;
   return {
     transform: [slow, chatTimeline.depart + offset],
-    opacity: [fast, resolved ? chatTimeline.land + offset : offset],
+    opacity: [fast, chatTimeline.land + offset],
   };
 }
