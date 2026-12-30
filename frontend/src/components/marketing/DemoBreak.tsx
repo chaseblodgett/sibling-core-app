@@ -33,10 +33,10 @@ export function DemoBreak({ signedIn }: DemoBreakProps) {
           sx={{ alignItems: { xs: "stretch", md: "center" }, justifyContent: "space-between" }}
         >
           <Box sx={{ maxWidth: 640 }}>
-            <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 36 } }}>
+            <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 36 }, textWrap: "balance" }}>
               See it with a family already using it
             </Typography>
-            <Typography sx={{ mt: 1.5, color: "text.secondary" }}>
+            <Typography sx={{ mt: 1.5, color: "text.secondary", textWrap: "pretty" }}>
               The live demo drops you into a sample family mid-caregiving: tasks already assigned, an
               expense already split, a parent's emergency card already filled in. Look around, click
               things. Changes reset in 24 hours and never touch a real family's data.

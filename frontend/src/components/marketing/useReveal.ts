@@ -3,9 +3,7 @@ import type { RefObject } from "react";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 
 // How much of the element has to be on screen before its entrance plays.
-// One taller than the viewport would need to leave the screen entirely
-// before 25% of its own height ever shows, so it gets a much smaller share
-// instead — DESIGN.md's scroll-reveal rule.
+// One taller than the window may never show 25% of itself at once.
 const VISIBLE_RATIO = 0.25;
 const TALL_VISIBLE_RATIO = 0.1;
 
@@ -20,7 +18,6 @@ export function useReveal(ref: RefObject<Element | null>, visibleRatio = VISIBLE
   const [played, setPlayed] = useState(false);
 
   useLayoutEffect(() => {
-    // Nothing to play, so nothing to observe either.
     if (reducedMotion) return;
     const el = ref.current;
     if (!el) return;
@@ -41,8 +38,7 @@ export function useReveal(ref: RefObject<Element | null>, visibleRatio = VISIBLE
     );
     observer.observe(el);
     return () => observer.disconnect();
-    // Runs once per mount; a reducedMotion flip mid-session is handled by
-    // the return value below, not by re-running this effect.
+    // A change of reducedMotion is handled by the return value below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

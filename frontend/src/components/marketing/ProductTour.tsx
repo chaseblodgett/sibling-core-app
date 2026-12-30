@@ -102,7 +102,7 @@ export function ProductTour() {
   return (
     <Box component="section" id="features" aria-labelledby={headingId} sx={{ py: { xs: 8, md: 12 } }}>
       <Container sx={{ maxWidth: 1200 }}>
-        <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 36 } }}>
+        <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 36 }, textWrap: "balance" }}>
           The four things you'll use every week
         </Typography>
         {FEATURES.map(({ headline, body, points, icon: Icon, color, visual, visualHeight }, index) => (
@@ -120,7 +120,7 @@ export function ProductTour() {
               mt: index === 0 ? { xs: 5, md: 7 } : { xs: 10, md: 16 },
             }}
           >
-            <Box sx={{ order: { md: index % 2 } }}>
+            <Box sx={{ order: { md: index % 2 }, textWrap: "pretty" }}>
               <Box
                 aria-hidden
                 sx={{

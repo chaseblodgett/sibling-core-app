@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { DocumentIcon, ExpenseIcon, TaskIcon } from "../../theme/icons";
 import { cardRadius, tabularNums } from "../../theme/theme";
 import { formatCents } from "../../utils/currency";
-import { formatDueDate, isOverdue } from "../../utils/dates";
+import { formatDueDate } from "../../utils/dates";
 import { firstName } from "../../utils/name";
 import { useMarketingPalette } from "./marketingPalette";
 import { buildMarshDocuments } from "./marshDocuments";
@@ -15,13 +15,9 @@ import { buildMarshTasks } from "./marshTasks";
 import { marshSiblings, withSiblingColors } from "./marshShared";
 import { ScrollReveal } from "./ScrollReveal";
 
-// The numeral column: fixed so every step's number (and the hairline
-// through it) lines up in one place regardless of how long a step's own
-// text runs.
+// Fixed, so every numeral and the line through them share one column.
 const GUTTER = 32;
-// The small breathing room the line leaves above and below each numeral
-// (top + bottom padding on its mask box) — not the space between steps,
-// which the line now runs straight through.
+// The gap the line leaves above and below each numeral.
 const NUMERAL_GAP = 0.5;
 
 interface Step {
@@ -31,19 +27,8 @@ interface Step {
 }
 
 /**
- * "Getting started takes minutes" — the h2 alone in a narrower left
- * column from `md`, the three steps as one list beside it (heading then
- * list below `md`). One hairline runs down the steps' shared numeral
- * column from the first numeral to the third, through the space between
- * steps as much as past each one — broken only by a small, equal gap
- * right around each digit — a path, not three circles joined by a pine
- * gradient. The numeral sits on its own step's title's own baseline (CSS
- * grid's own baseline alignment, not a hand-tuned offset), and the line
- * itself is a separate element the full height of its step, so the two
- * can move independently. Each step's own visual sits beside its text
- * from `lg`, below it otherwise, all three sharing one left edge and
- * width so they read as one list, not a row of equal cards. Nothing in a
- * step's visual is interactive.
+ * The three steps to a shared family, as one numbered list. A hairline runs
+ * from the first numeral to the last, broken only around each digit.
  */
 export function HowItWorks() {
   const headingId = useId();
@@ -75,7 +60,7 @@ export function HowItWorks() {
             columnGap: { md: 6, lg: 8 },
           }}
         >
-          <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 36 } }}>
+          <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 36 }, textWrap: "balance" }}>
             Getting started takes minutes
           </Typography>
 
@@ -94,23 +79,12 @@ export function HowItWorks() {
                   display: "grid",
                   gridTemplateColumns: `${GUTTER}px minmax(0, 1fr)`,
                   columnGap: 2.5,
-                  // Baseline-aligns the numeral cell with the content
-                  // cell's own first baseline (the title's), at every
-                  // width, instead of a hand-tuned vertical offset.
+                  // The numeral sits on its title's baseline.
                   alignItems: "baseline",
-                  // The space before the NEXT step, folded into this
-                  // step's own box (padding, not a margin outside it) so
-                  // the line below — sized to this same box — runs
-                  // through that space instead of stopping short of it.
+                  // Padding rather than a gap, so the line runs through it.
                   ...(index < steps.length - 1 && { pb: { xs: 5, md: 6 } }),
                 }}
               >
-                {/* The line itself: independent of the numeral's own
-                    cell (which only needs to be as tall as the digit),
-                    sized to this whole step's rendered height — content,
-                    visual, and the padding above — so its length is
-                    never a guessed, fixed number. Absent after the last
-                    step, so the path ends at its numeral. */}
                 {index < steps.length - 1 && (
                   <Box
                     aria-hidden
@@ -126,14 +100,7 @@ export function HowItWorks() {
                   />
                 )}
 
-                {/* Painted over the line in the page's own ground colour,
-                    so the numeral reads as a small, even gap in the path
-                    rather than a circle sitting on top of it. The glyph
-                    sits in its own fixed-height, flex-centred box — a
-                    plain CSS line-height on the digit itself isn't exact
-                    across fonts, so centring it this way is what keeps
-                    the padding around it (and so the gap) even on both
-                    sides, rather than leaning on font metrics. */}
+                {/* The page's own ground, to break the line around the numeral. */}
                 <Box aria-hidden sx={{ position: "relative", zIndex: 1, bgcolor: "background.default", py: NUMERAL_GAP }}>
                   <Box sx={{ height: { xs: 24, md: 28 }, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <Typography
@@ -165,7 +132,7 @@ export function HowItWorks() {
                     <Typography variant="h3" component="h3" sx={{ fontSize: 19 }}>
                       {step.title}
                     </Typography>
-                    <Typography sx={{ mt: 1, color: "text.secondary" }}>{step.body}</Typography>
+                    <Typography sx={{ mt: 1, color: "text.secondary", textWrap: "pretty" }}>{step.body}</Typography>
                   </Box>
                   <ScrollReveal>
                     <Box>{step.visual}</Box>
@@ -180,10 +147,6 @@ export function HowItWorks() {
   );
 }
 
-// Step 1 — the code at a size that makes it the step's own hero, the
-// same label FamilyPage's own invite-code field uses. Inter, not
-// monospace: Caretree only has the two typefaces, and the app's own
-// field isn't monospace either.
 function InviteCodeVisual() {
   return (
     <Box role="group" aria-label="Invite code, 38APY4NB">
@@ -200,9 +163,6 @@ function InviteCodeVisual() {
   );
 }
 
-// Step 2 — the three Marsh siblings as people who've joined, the way
-// FamilyPage's own member list pairs an avatar with a name: no code here,
-// that's step 1's picture, not this one's.
 function JoiningVisual() {
   const mode = useTheme().palette.mode;
   const siblings = withSiblingColors(marshSiblings, mode);
@@ -246,15 +206,9 @@ function JoiningVisual() {
   );
 }
 
-// Step 3 — a task, an expense, and a document the chat section never
-// shows (that one resolves to Refill metformin, the endocrinologist
-// copay, and the insurance card), each a short seed title so it stays on
-// one line at the visual's usual width. Never an ellipsis: where a row
-// is too narrow for both, the detail drops to its own line below the
-// title first; if the title alone still doesn't fit, it wraps rather
-// than being cut off — "SAMPLE" on the document's own label has to stay
-// readable. This is the one visual of the three with a full card — the
-// other two are quiet, unboxed text.
+// Records the chat section doesn't show, with titles short enough for one
+// line. A narrow row drops its detail to a second line, and never cuts off
+// the title: the document's has to keep its SAMPLE label.
 function CoordinateVisual() {
   const mode = useTheme().palette.mode;
   const palette = useMarketingPalette(mode);
@@ -265,10 +219,7 @@ function CoordinateVisual() {
       icon: <TaskIcon fontSize="small" />,
       color: palette.clay,
       title: task.title,
-      detail:
-        task.status !== "done" && isOverdue(task.due_date!)
-          ? `${formatDueDate(task.due_date!)} · overdue`
-          : formatDueDate(task.due_date!),
+      detail: formatDueDate(task.due_date!),
     },
     {
       icon: <ExpenseIcon fontSize="small" />,
@@ -341,12 +292,9 @@ function CoordinateVisual() {
   );
 }
 
-// None of these three appear in the group-chat section's own resolved
-// list (Refill metformin, the endocrinologist copay, the insurance
-// card) — a different task, expense, and document from the same seed.
 function buildRecords(now: Date) {
   return {
-    task: buildMarshTasks(now).find(({ id }) => id === "marsh-task-setup-shower-chair")!,
+    task: buildMarshTasks(now).find(({ id }) => id === "marsh-task-grocery-delivery")!,
     doc: buildMarshDocuments(now).find(({ id }) => id === "marsh-document-home-safety-assessment")!,
     ...buildMarshExpenses(now).find(({ expense }) => expense.id === "marsh-expense-groceries-weekly-run")!,
   };

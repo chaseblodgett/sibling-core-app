@@ -8,7 +8,7 @@ import type { Balance, Contribution, Task } from "../../types";
 
 /**
  * Mirrors ContributionService.GetContributions
- * (backend/api/internal/service/contribution_service.go:40-85): tasks
+ * (backend/api/internal/service/contribution_service.go:41-87): tasks
  * completed per member, then expenses fronted (count and cents) per
  * member, every member included even at zero.
  *

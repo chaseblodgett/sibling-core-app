@@ -30,6 +30,7 @@ export function FairnessSpotlight() {
             mt: { xs: 2.5, md: 3 },
             mb: { xs: 7, md: 10 },
             color: "text.secondary",
+            textWrap: "pretty",
           }}
         >
           <Typography sx={{ fontSize: { xs: 16, lg: 18 } }}>

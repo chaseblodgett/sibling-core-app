@@ -307,7 +307,7 @@ components:
     turnsAfter: "55svh of the 90svh the stage holds"
     minWindowHeight: "39.5rem (32rem from md)"
     large: "from md, in a window at least 46rem tall"
-    headingSize: "28px (48px from md)"
+    headingSize: "28px (42px at md, 48px from lg)"
     timings: "chatTimeline in theme/motion.ts"
   tour-visual:
     height: "fills the space ProductTour reserves for it, per width"
@@ -542,7 +542,7 @@ third face in.
 |---|---|---|---|---|
 | `{typography.display}` | 64px | 600 | Fraunces | Marketing hero's headline: this size from `lg` up, then 48px at `md`, 56px at `sm` and 40px at `xs`, always at line height 1.05 |
 | `{typography.heading-1}` | 48px | 600 | Fraunces | MUI's `h1` default. Not used as is: only the marketing hero uses that variant, with the `display` sizes and line height |
-| `{typography.heading-2}` | 36px | 600 | Fraunces | Marketing section openers. "Sound familiar?" is 48px from `md`, because it stands alone on a stage (`sound-familiar`) |
+| `{typography.heading-2}` | 36px | 600 | Fraunces | Marketing section openers. "Sound familiar?" is 42px at `md` and 48px from `lg`, because it stands alone on a stage (`sound-familiar`) |
 | `{typography.page-title}` | 30px | 600 | Fraunces | Every page's own title (MUI `h4`) |
 | `{typography.heading-3}` | 28px | 600 | Inter | Product tour headlines, 24px below `md` |
 | `{typography.heading-5}` | 20px | 600 | Inter | Stat numbers (MUI `h5`) |
@@ -571,6 +571,9 @@ third face in.
 - Card/section titles (`h6`) are 600 weight, not a lighter "subtitle"
   weight — a title should read as a title.
 - Sentence case everywhere; never all-caps labels.
+- Marketing headings use `text-wrap: balance`, and the paragraphs and
+  bullets under them `text-wrap: pretty`, so no line ends up as one lone
+  word.
 
 ## Layout
 
@@ -916,8 +919,8 @@ sticks under the header while its track, 190svh less the header, scrolls
 past. Heading beside the chat from `md`, above it below that.
 
 The section stands alone on its stage, so from `md` it's larger than the
-page around it. The heading is 48px, where other sections have 36px. If
-the window is at least 46rem tall too, the chat and the list both take a
+page around it. The heading is 48px (42px at `md`, so it stays on one
+line), where other sections have 36px. If the window is at least 46rem tall too, the chat and the list both take a
 larger size ("large" in the front matter): text, padding, gaps, avatars
 and icon tiles grow together, and the chat fills a little over half of the
 stage at 1440x900. Shorter windows keep the smaller size. So does the

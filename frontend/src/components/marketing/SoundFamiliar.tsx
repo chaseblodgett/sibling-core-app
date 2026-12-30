@@ -96,7 +96,7 @@ export function SoundFamiliar() {
             }}
           >
             <Box sx={{ mb: staged ? { xs: 3, md: 0 } : { xs: 4, md: 5 } }}>
-              <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 48 }, mb: 1 }}>
+              <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 42, lg: 48 }, mb: 1 }}>
                 Sound familiar?
               </Typography>
               <Typography id={captionId} sx={{ color: "text.secondary" }}>

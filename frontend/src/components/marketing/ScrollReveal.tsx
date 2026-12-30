@@ -9,13 +9,7 @@ interface ScrollRevealProps {
   children: ReactNode;
 }
 
-/**
- * Plays a product visual's entrance (`fadeRise` through
- * `withReducedMotion`) once, the first time it scrolls into view, and
- * never again. The visual is always in the DOM at full opacity to a
- * screen reader — only the sighted, animated `opacity`/`transform` are
- * gated.
- */
+/** Plays a product visual's entrance once, the first time it scrolls into view. */
 export function ScrollReveal({ children }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const { revealed, reducedMotion } = useReveal(ref);
