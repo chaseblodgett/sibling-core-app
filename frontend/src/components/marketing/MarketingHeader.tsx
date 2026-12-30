@@ -1,12 +1,13 @@
 import { AppBar, Box, Button, Divider, GlobalStyles, IconButton, Toolbar, Tooltip, useMediaQuery, useScrollTrigger } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { useEffect, useRef, useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { elevationShadow, glassHeaderSx } from "../../theme/elevation";
 import { CloseIcon, MenuIcon } from "../../theme/icons";
 import { cssTransition, motionDuration } from "../../theme/motion";
 import { Logo } from "../Logo";
+import { sectionLinkProps } from "./sectionLink";
 
 const NAV_LINKS = [
   { id: "features", label: "Features" },
@@ -20,8 +21,8 @@ const HEADER_HEIGHT = 64;
 /** How much of the top of the screen the bar covers. */
 export const HEADER_OFFSET = `calc(${HEADER_HEIGHT}px + env(safe-area-inset-top))`;
 
-// Mounted with the header, so these apply to this page only. The padding
-// keeps focused controls, as well as anchor targets, clear of the bar.
+// Mounted with the header, so these apply on every marketing page. The
+// padding keeps focused controls, as well as anchor targets, clear of the bar.
 const scrollStyles = (
   <GlobalStyles
     styles={{
@@ -59,6 +60,8 @@ interface MarketingHeaderProps {
 export function MarketingHeader({ signedIn, primaryCta }: MarketingHeaderProps) {
   const theme = useTheme();
   const { loading } = useAuth();
+  const { pathname } = useLocation();
+  const onHome = pathname === "/";
   const scrolled = useScrollTrigger({ disableHysteresis: true, threshold: 8 });
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [menuOpen, setMenuOpen] = useState(false);
@@ -140,11 +143,24 @@ export function MarketingHeader({ signedIn, primaryCta }: MarketingHeaderProps) 
           "& a, & button": { scrollMarginTop: `calc(-1 * ${HEADER_OFFSET})` },
         }}
       >
-        <Logo size={28} />
+        {onHome ? (
+          <Logo size={28} />
+        ) : (
+          // No horizontal padding, only minHeight: padding on the sides
+          // would shift the logo from where it sits on /.
+          <Box
+            component={RouterLink}
+            to="/"
+            aria-label="Caretree, home"
+            sx={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: "inherit", textDecoration: "none" }}
+          >
+            <Logo size={28} />
+          </Box>
+        )}
         <Box component="nav" aria-label="Main" sx={{ display: { xs: "none", md: "flex" }, gap: 0.5, ml: 3 }}>
           {NAV_LINKS.map((link) => (
             // MUI's 64px minimum is wider than "FAQ", which made the gaps uneven.
-            <Button key={link.id} href={`#${link.id}`} color="inherit" sx={{ minWidth: 40, minHeight: 36 }}>
+            <Button key={link.id} {...sectionLinkProps(link.id, onHome)} color="inherit" sx={{ minWidth: 40, minHeight: 36 }}>
               {link.label}
             </Button>
           ))}
@@ -220,7 +236,13 @@ export function MarketingHeader({ signedIn, primaryCta }: MarketingHeaderProps) 
         }}
       >
         {NAV_LINKS.map((link) => (
-          <Button key={link.id} href={`#${link.id}`} color="inherit" onClick={() => setMenuOpen(false)} sx={menuItemSx}>
+          <Button
+            key={link.id}
+            {...sectionLinkProps(link.id, onHome)}
+            color="inherit"
+            onClick={() => setMenuOpen(false)}
+            sx={menuItemSx}
+          >
             {link.label}
           </Button>
         ))}

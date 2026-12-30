@@ -1440,7 +1440,11 @@ default look acceptable against `{colors.canvas}`?
 in an effect keyed on `location.pathname`, matched against its own
 `navItems` array — one list drives both the nav links and the title, so
 there's nothing to keep in sync by hand. Pages outside `Layout` (Login,
-Signup) use the small `hooks/useDocumentTitle.ts` hook instead.
+Signup, and the public marketing pages) use the small
+`hooks/useDocumentTitle.ts` hook instead. It takes the title string to
+show. Called with none, it resets the tab to plain "Caretree" instead —
+`MarketingPage.tsx` calls it this way, so arriving at `/` from `/login`
+or one of the other public pages resets whatever title that page had set.
 
 ### Responsive nav (`components/Layout.tsx`, `components/Sidebar.tsx`, `components/MobileTabBar.tsx`, `components/MoreSheet.tsx`)
 
@@ -1704,7 +1708,9 @@ via a catch-all `<Route path="*">` as the last route.
 ### Public marketing page (`pages/MarketingPage.tsx`)
 
 Lives at `/`, outside `ProtectedRoute` and outside the authenticated
-`Layout` — its own sticky header (below), not the app nav bar.
+`Layout` — wrapped instead in `components/marketing/MarketingLayout.tsx`,
+the shared header-plus-footer shell every public marketing page uses
+(`/`, `/about`, `/privacy`, `/terms`), not the app nav bar.
 Deliberately built on the same MUI + this spec's tokens as
 the authenticated app, not a separate visual system: this app's own
 garden tag palette *is* the product's visual identity, so the sign-up
@@ -1831,14 +1837,21 @@ under "Navigation", mobile layout under "Collapsing Strategy"):
   on a link click, on Escape (focus returns to the button), when keyboard
   focus moves out of the header (so it never covers the focused control),
   and when the window grows past `md`. Its rows are 48px tall.
-- The section links are plain `#id` anchors. For this page only, the
-  header sets `scroll-padding-top` on `html` to its own height, so anchor
-  targets and focused controls stop below the bar, and turns on smooth
-  scrolling under `prefers-reduced-motion: no-preference`. Don't add
-  `scroll-margin-top` to a section, since the two add up. The bar's own
-  controls use a negative one to cancel the padding; without it, focusing
-  them scrolls the page.
-  `MarketingPage.tsx` scrolls to the hash itself when it mounts, because
-  the browser looks for the section before React has rendered it.
+- The section links are plain `#id` anchors on `/`, so the browser's own
+  smooth scroll still runs them. On every other public page they're
+  router links to `/#id` instead. Both forms come from the shared
+  `sectionLinkProps(id, onHome)` helper (`components/marketing/sectionLink.ts`).
+- The header sets `scroll-padding-top` on `html` to its own height, so
+  anchor targets and focused controls stop below the bar, and turns on
+  smooth scrolling under `prefers-reduced-motion: no-preference`. Don't
+  add `scroll-margin-top` to a section, since the two add up. The bar's
+  own controls use a negative one to cancel the padding; without it,
+  focusing them scrolls the page. `MarketingPage.tsx` scrolls to the
+  hash itself when it mounts, because the browser looks for the section
+  before React has rendered it.
+- The logo links to `/` on every page but `/` itself, named "Caretree,
+  home" to screen readers, with a visible focus ring and at least 44px
+  of height. Only its height grows to that target. It sits in the same
+  spot on `/` and everywhere else.
 - The page root uses `overflow-x: clip`; `hidden` would make it a scroll
   container and stop the header from sticking.
