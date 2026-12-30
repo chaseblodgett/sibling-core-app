@@ -8,7 +8,7 @@ import { ActivityItem } from "../ActivityFeed";
 import { Logo } from "../Logo";
 import { useMarketingPalette } from "./marketingPalette";
 import { buildMarshActivity } from "./marshActivity";
-import { buildMarshFamily, offsetDays } from "./marshShared";
+import { buildMarshFamily, offsetDays, siblingKevin } from "./marshShared";
 import { pxTypeSx } from "./pxType";
 
 const FEED_LENGTH = 6;
@@ -132,7 +132,7 @@ function Letter({ familyName, entries }: { familyName: string; entries: Activity
           Your weekly Caretree digest
         </Typography>
         <Typography variant="body2" sx={{ mt: 2 }}>
-          Here's your weekly Caretree digest, Kevin:
+          Here's your weekly Caretree digest, <Box component="span" sx={{ whiteSpace: "nowrap" }}>{siblingKevin.fullName}:</Box>
         </Typography>
         <Typography variant="body2" sx={{ mt: 2, fontWeight: 600 }}>
           {familyName}

@@ -17,9 +17,9 @@ var digestCadenceIntervals = map[string]time.Duration{
 	"weekly": 7 * 24 * time.Hour,
 }
 
-// digestVerbPhrase mirrors the frontend's ActivityFeed.tsx VERB_PHRASE
-// map, so a digest email reads the same way the in-app feed does. Keep
-// the two in sync if a new activity verb is ever added.
+// digestVerbPhrase mirrors the VERB_PHRASE map in the frontend's
+// src/utils/activity.ts, so a digest email reads the same way the in-app
+// feed does. Keep the two in sync if a new activity verb is ever added.
 var digestVerbPhrase = map[string]func(label string) string{
 	"task.created":      func(label string) string { return "added a task: " + label },
 	"task.completed":    func(label string) string { return "completed " + label },

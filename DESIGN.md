@@ -923,8 +923,9 @@ the page never shows one card in four colours. They share these rules:
   app's own pieces is the feature's garden hue, never pine.
 - `ProductTour.tsx` reserves the height, because the visual itself is a
   separate chunk. The numbers are measured from the content at every
-  width down to 320px. Measure again after changing a visual's text or
-  sizes. Type is in px, as in `vignette-frame`.
+  width down to 320px, with its padding and the widest date. Measure
+  again after changing a visual's text or sizes. Type is in px, as in
+  `vignette-frame`.
 
 **`tasks-visual`** — `components/marketing/TasksVisual.tsx`, an app
 window (`vignette-frame`) open on the Tasks page. Five rows with the

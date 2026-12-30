@@ -64,7 +64,7 @@ function TaskRow({ task, note }: { task: Task; note?: TaskNote }) {
           <Chip
             label={formatDueDate(task.due_date!)}
             size="small"
-            color={isOverdue(task.due_date!) ? "error" : "default"}
+            color={task.status !== "done" && isOverdue(task.due_date!) ? "error" : "default"}
             variant="outlined"
             sx={tabularNums}
           />
