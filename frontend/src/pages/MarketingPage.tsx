@@ -13,6 +13,7 @@ import { useMarketingPalette } from "../components/marketing/marketingPalette";
 import { ProductTour } from "../components/marketing/ProductTour";
 import { SoundFamiliar } from "../components/marketing/SoundFamiliar";
 import { useAuth } from "../context/AuthContext";
+import { lightColors } from "../theme/colors";
 
 export function MarketingPage() {
   const theme = useTheme();
@@ -106,7 +107,9 @@ export function MarketingPage() {
               to={primaryCta.to}
               variant="contained"
               size="large"
-              sx={{ bgcolor: "common.white", color: "primary.main", "&:hover": { bgcolor: "grey.100" } }}
+              // The button stays white in both themes, so its label keeps the
+              // light theme's pine: dark's brighter one is only 3.3:1 on it.
+              sx={{ bgcolor: "common.white", color: lightColors.primary, "&:hover": { bgcolor: "grey.100" } }}
             >
               {primaryCta.label}
             </Button>
