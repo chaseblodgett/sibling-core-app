@@ -110,6 +110,21 @@ export const pop: Variants = {
   },
 };
 
+// A bar growing out of its zero baseline. It slides rather than scales, so
+// its rounded end keeps its shape; the parent clips it at the baseline.
+export const growFromBaseline: Variants = {
+  hidden: {
+    x: "-100%",
+  },
+  visible: {
+    x: 0,
+    transition: {
+      duration: motionDuration.count,
+      ease: motionEase.out,
+    },
+  },
+};
+
 export const staggerChildren: Variants = {
   hidden: { opacity: 0 },
   visible: {

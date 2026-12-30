@@ -240,7 +240,12 @@ can bring up directly, instead of something you just carry quietly.
 
 *(Visual: the contribution leaderboard, one row per sibling, ranked by tasks
 completed then dollars fronted, zero-contribution siblings included rather
-than hidden.)*
+than hidden. Its labels are "Tasks finished" and "Money fronted". Each
+measure ends in its value, "6" and "$306.60", and its detail line reads "6 of
+20 tasks finished" and "6 expenses, $306.60 of $956.90". For screen readers
+only, the first column is "Sibling" and the caption is "Tasks finished and
+money fronted by each Marsh sibling". The numbers come from the demo family's
+records.)*
 
 ### 5. Emergency card spotlight
 

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { tokenStorage } from "../api/tokenStorage";
 import { DemoBreak } from "../components/marketing/DemoBreak";
+import { FairnessSpotlight } from "../components/marketing/FairnessSpotlight";
 import { HowItWorks } from "../components/marketing/HowItWorks";
 import { MarketingHeader } from "../components/marketing/MarketingHeader";
 import { MarketingHero } from "../components/marketing/MarketingHero";
@@ -44,6 +45,8 @@ export function MarketingPage() {
       <ProductTour />
 
       <DemoBreak signedIn={signedIn} />
+
+      <FairnessSpotlight />
 
       <HowItWorks />
 

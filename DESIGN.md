@@ -319,6 +319,16 @@ components:
     border: "1px solid {colors.hairline}, top and bottom"
     padding: "40px vertical (48px from md)"
     layout: "heading and body left-aligned, the shared demo button at the right from md, stacked full-width below that"
+  contribution-chart:
+    form: "one row per sibling, two measures side by side, each from its own zero baseline; no box, no gridlines, no row rules"
+    taskMark: "one per finished task, 12px tall, 34px wide from lg (26px md, 20px sm, 32px on phones), 4px corners, 6px apart (5px from sm to lg)"
+    taskColor: "the clay pair's border colour"
+    moneyBar: "12px tall, square at the baseline, 4px corners at the end, scaled to the largest amount"
+    moneyColor: "the sage pair's border colour"
+    baseline: "1px {colors.hairline-strong}, one unbroken line per measure (a 28px tick per measure on phones)"
+    rowHeight: "96px (104px from md)"
+    value: "{colors.ink}, 600, 28px from lg (22px md, 18px below), tabular, right-aligned"
+    detail: "13px {colors.slate} under the marks, on hover, focus or tap, in space it always has"
   how-it-works:
     layout: "h2 alone in a 1fr column from md (about a third of the width, top-aligned); the three steps as one list beside it in a 2fr column; heading then list below md"
     gutter: "32px fixed left column, shared by every step, baseline-aligned with the step's own title"
@@ -626,6 +636,10 @@ these rather than hand-rolling a duration or easing curve.
 - `staggerChildren` / `listItem` — a container/child pair: wrap a list
   in `staggerChildren`, each row in `listItem`, and rows cascade in with
   a 60ms stagger instead of all appearing at once.
+- `growFromBaseline` — a chart bar sliding out from behind its zero
+  baseline over `{motion.duration-count}`. It moves instead of scaling,
+  so its rounded end keeps its shape. Its parent has the bar's final
+  width and clips it.
 - `pop` — scale 1→1.15→1, opacity untouched. Feedback on something
   already visible (the hero vignette's assignee avatar, just before
   their task is checked) rather than an entrance, which is why — unlike every
@@ -667,8 +681,8 @@ updating), the entrance of genuinely new content (a list loading in, a
 dialog opening), feedback confirming an action worked (a checkbox
 completing, a skeleton resolving to real content), a product
 visual's single scroll-triggered entrance on the marketing page
-(`ScrollReveal`, below), or that page's group chat turning into a list
-(`sound-familiar` in "Cards & Containers"). **When it isn't:** pure
+(`ScrollReveal`, below, or the `contribution-chart`'s marks), or that
+page's group chat turning into a list (`sound-familiar` in "Cards & Containers"). **When it isn't:** pure
 decoration, or anything that loops or plays continuously — there are two
 named exceptions. The first is a loading skeleton's shimmer sweep, which
 is one-way and still freezes to a static panel under reduced motion rather
@@ -947,6 +961,28 @@ the page never shows one card in four colours. They share these rules:
 with the marketing page's own sections above since it carries no content
 beyond that page's own copy.
 
+**`contribution-chart`** — `components/marketing/ContributionChart.tsx`,
+who has carried what, straight on the page's ground. One row per sibling,
+ranked by tasks finished, then money, then name.
+- Tasks and dollars never share an axis. Each measure has its own header,
+  baseline and column. A finished task is one mark you can count; money
+  is one bar. Both are 12px tall, so the two read as one chart.
+- Clay marks and sage bars are the Tasks and Expenses hues. A sibling's
+  own hue is only on the avatar. Text is ink or slate, never a mark's
+  colour.
+- The bar's sage is 2.93:1 on the light ground, just under the 3:1 a mark
+  should have by itself. It's allowed here because every bar has its
+  value printed at its end. Don't use it for a mark without one.
+- A zero is written "0" beside an empty baseline. It gets no colour, icon
+  or label of its own.
+- It's one real `<table>` with a hidden caption. The marks and the big
+  values are `aria-hidden`; a screen reader gets the detail line instead
+  ("6 of 20 tasks finished"), which is always in the DOM. Hover, focus
+  and tap only make it visible, and nothing moves when they do.
+- Names, values and baselines are there from the start. Each row's marks
+  come in once, when the row scrolls into view: tasks one after another
+  (`staggerChildren` with `scaleIn`), money with `growFromBaseline`.
+
 **`how-it-works`** — `components/marketing/HowItWorks.tsx`'s own
 numeral-and-hairline pattern, documented with the marketing page's own
 sections above. Each step's numeral and hairline live in one 32px gutter
@@ -1128,7 +1164,8 @@ chrome, which the bare pine-on-transparent mark alone would not.
 - Don't add scattered hover/entrance animation on every card — the
   marketing hero's vignette, the group chat that turns into a list
   (`sound-familiar`) and each product visual's single scroll-triggered
-  entrance (`ScrollReveal`) are the only three motion patterns on the
+  entrance (`ScrollReveal`, or a chart's marks growing from their
+  baseline) are the only three motion patterns on the
   marketing page, and headings and body text next to any of them never
   animate in
 
@@ -1164,6 +1201,9 @@ chrome, which the bare pine-on-transparent mark alone would not.
 - **Product tour**: below `md` each feature is its text and then its
   visual, in one column. The visuals keep their text size and grow taller
   instead: rows wrap, and objects that were side by side stack.
+- **Contribution chart**: below `sm` the two measures stack under the
+  sibling's name, each with its own label. Both start at the name's left
+  edge in every row, so they still line up down the page.
 - **Feature/stat grids**: multi-column desktop → 1–2 column mobile.
 
 ## Brand Voice
@@ -1694,9 +1734,21 @@ on phones (plain flex-column stretch, the same way the hero's own CTAs
 stack full-width). Rendered only when signed out: every word of its copy
 is about the demo, which a signed-in visitor is never offered.
 
+**Fairness spotlight** (`components/marketing/FairnessSpotlight.tsx`; the
+chart is `contribution-chart` under "Cards & Containers"): the calmest
+section on the page, on its own ground, with more space above and below
+than its neighbours (128px from `md`, 80px below).
+- The heading, then two paragraphs, side by side from `md`, then the
+  chart across the full width. The second paragraph and the money
+  baseline share a left edge.
+- The text is in the first render and never moves. Only the chart loads
+  when it's near.
+- The page says nobody is singled out, so nothing in the section
+  comments on a sibling's share.
+
 **How it works** (`components/marketing/HowItWorks.tsx`, `#how-it-works`;
 the gutter/hairline pattern is `how-it-works` under "Cards &
-Containers"): the page's own ground, right after the demo break. "Getting
+Containers"): the page's own ground, right after the fairness spotlight. "Getting
 started takes minutes" is Fraunces at the same size as the page's other
 `h2`s, alone in a narrower left column from `md` (about a third of the
 width, top-aligned) while the three steps run as one list beside it —
