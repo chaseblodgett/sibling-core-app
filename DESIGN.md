@@ -349,6 +349,13 @@ components:
     numeralGap: "~8px, evenly split above and below each digit (4px top, 4px bottom), where the ground colour masks the line"
     stepTitle: "19px Inter, h3"
     stepVisual: "beside the text from lg, below it otherwise; one shared left edge and width, heights free to differ"
+  privacy-trust:
+    ground: paper
+    layout: "h2 alone, left-aligned, above an open 2x2 grid of four claims from md; one column below md"
+    cross: "a bottom border on the top row and a right border on the left column, never the outer edges; grid items stretch to their row's full height by default, so the two lines still meet cleanly when a row's claims differ in height"
+    claimTitle: "19px Inter, h3, the bold lead from the copy doc, period kept"
+    claimBody: "{colors.slate}, text-wrap: balance (44ch backstop), about 60 characters per line"
+    belowMd: "a hairline between claims, none above the first"
   tasks-visual:
     form: "vignette-frame"
     rowTitleSize: "15px (16px from sm)"
@@ -1053,6 +1060,21 @@ title) forces its whole column wider than the viewport, and
 a scrollbar. Step 3's row titles wrap rather than truncate — never an
 ellipsis — with the detail dropping to its own line first wherever a row
 is too narrow for both.
+
+**`privacy-trust`** — `components/marketing/PrivacyTrust.tsx`, `#privacy`.
+An h2 sits above a `<ul role="list">` of four claims. No cards, icons or
+colour fills: the claims read as plain fact, not another feature pitch.
+From `md` the four sit in an open 2x2 grid, divided only by a hairline
+cross — a `borderBottom` on the top row and a `borderRight` on the left
+column, never on the grid's outer edges. Below `md` it collapses to one
+column, with a hairline between claims and none above the first. Each
+claim is its own `h3` (19px Inter, the copy doc's bold lead, period kept)
+and a short paragraph, `text-wrap: balance` with a `44ch` backstop so none
+of these two-to-four-line claims ends on a stray last word. Each cross
+line is its own `border*Width` longhand: inside a responsive value, the
+`borderTop`/`borderRight`/`borderBottom` shorthand resets the divider
+colour back to text colour, a trap the next responsive hairline should
+avoid.
 
 **`tasks-visual`** — `components/marketing/TasksVisual.tsx`, an app
 window (`vignette-frame`) open on the Tasks page. Five rows with the
@@ -1825,6 +1847,13 @@ still doesn't fit alone (Step 3). Nothing in a step's visual is
 interactive, and each is a labelled `group` rather than hidden outright,
 since every one shows a real value (the code, the names, the record's
 own title and amount) beyond what the step's own sentence says.
+
+**Privacy & trust** (`components/marketing/PrivacyTrust.tsx`, `#privacy`;
+the grid and its hairline cross are `privacy-trust` under "Cards &
+Containers"): a paper band right after how it works. Four claims about
+data handling, each one backed by its own row in the claim table of
+`docs/MARKETING_COPY.md` §4, with no HIPAA, SOC 2 or "encrypted" language
+anywhere on the page.
 
 **Header** (`components/marketing/MarketingHeader.tsx`; look and states
 under "Navigation", mobile layout under "Collapsing Strategy"):

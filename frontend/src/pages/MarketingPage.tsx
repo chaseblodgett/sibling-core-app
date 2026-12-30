@@ -9,6 +9,7 @@ import { HowItWorks } from "../components/marketing/HowItWorks";
 import { MarketingHero } from "../components/marketing/MarketingHero";
 import { MarketingLayout } from "../components/marketing/MarketingLayout";
 import { useMarketingPalette } from "../components/marketing/marketingPalette";
+import { PrivacyTrust } from "../components/marketing/PrivacyTrust";
 import { ProductTour } from "../components/marketing/ProductTour";
 import { SoundFamiliar } from "../components/marketing/SoundFamiliar";
 import { useMarketingCta } from "../components/marketing/useMarketingCta";
@@ -49,25 +50,7 @@ export function MarketingPage() {
 
       <HowItWorks />
 
-      {/* Why Caretree exists — a quieter, asymmetric pull-quote rather
-          than another centered block, sitting directly before the final
-          CTA as the page's closing thought before it asks for anything. */}
-      <Box id="privacy" sx={{ bgcolor: "background.paper", py: { xs: 8, md: 10 }, borderTop: 1, borderColor: "divider" }}>
-        <Container sx={{ maxWidth: 1200 }}>
-          <Box sx={{ maxWidth: 680, pl: { xs: 2.5, md: 3.5 }, borderLeft: "3px solid", borderColor: "primary.main" }}>
-            <Typography variant="h2" sx={{ fontSize: { xs: 26, md: 32 }, mb: 2 }}>
-              Why Caretree exists
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ fontSize: 18 }}>
-              Caring for a parent long-distance, or just long-term, usually turns into a patchwork of
-              texts, spreadsheets, and whoever happens to remember last. Caretree isn't a hospital portal
-              or a professional care-management tool — it's built for the family doing this themselves:
-              one shared, plain place for the tasks, the money, and the paperwork, so coordinating doesn't
-              default to whichever sibling is easiest to reach.
-            </Typography>
-          </Box>
-        </Container>
-      </Box>
+      <PrivacyTrust />
 
       {/* The one loud gradient on the page — a two-tone pine
           diagonal with a soft highlight, instead of the flat brand-green
