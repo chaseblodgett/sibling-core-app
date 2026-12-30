@@ -20,6 +20,19 @@ export const vignetteTimeline = {
   end: 12,
 };
 
+// Seconds, for the marketing page's group chat: the gap between messages
+// as they arrive, then, from the moment the chat turns into the list, when
+// the kept messages set off, how far apart they go, and when each one
+// starts to fade, with its row following just behind so that their words
+// barely overlap.
+export const chatTimeline = {
+  arrivalGap: 0.24,
+  depart: 0.08,
+  stagger: 0.06,
+  land: 0.32,
+  row: 0.36,
+};
+
 export const motionEase = {
   out: [0.4, 0, 0.2, 1] as const,
   spring: {

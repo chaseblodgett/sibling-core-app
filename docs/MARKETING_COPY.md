@@ -171,7 +171,8 @@ to any of them, the point is the chaos itself:
 - **Daniel, 6:40 PM:** "did we ever figure out who's paying the copay back"
 
 *(Design note for 5c, not copy: this is the set that scroll-resolves into a
-clean Caretree task list, the "before" half of the before/after beat. No
+clean Caretree list of a task, a document and an expense, the "before" half
+of the before/after beat. The other two messages turn into nothing. No
 resolution sentence belongs in this section; the tour answers it.)*
 
 ### 3. Product tour

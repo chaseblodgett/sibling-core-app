@@ -286,6 +286,25 @@ components:
     strike: "1px, drawn over {motion.duration-slow}"
     loopLength: 12s
     minVisibleToPlay: 30%
+  chat-bubble:
+    backgroundColor: "sender's garden colour, background of the pair"
+    textColor: "sender's garden colour, text of the pair"
+    rounded: "{rounded.lg}, 4px at the corner beside the avatar"
+    padding: "8px 12px"
+    maxWidth: "460px, avatar included (88% below sm)"
+    fontSize: "16px (14px below 360px)"
+    avatarSize: 28px
+  caretree-list:
+    backgroundColor: "{colors.surface}"
+    border: "1px solid {colors.hairline}"
+    rounded: "{rounded.lg}"
+    shadow: "tier 1"
+    iconTile: "36px, 10px radius, the feature's garden colour"
+  sound-familiar:
+    track: "190svh, less the header"
+    turnsAfter: "55svh of the 90svh the stage holds"
+    minWindowHeight: "39.5rem (32rem from md)"
+    timings: "chatTimeline in theme/motion.ts"
   scroll-reveal:
     variant: "{motion.fadeRise} via withReducedMotion"
     visibleRatio: "25% (10% for a visual taller than the viewport)"
@@ -595,12 +614,17 @@ moves and for the wait between Daniel's avatar and his checkbox,
 `{motion.duration-count}` for the amounts, and `{motion.duration-fast}`
 and `{motion.duration-base}` for the fades in the feed.
 
+`chatTimeline`, beside it, is the same kind of schedule for the marketing
+page's group chat (`sound-familiar`): the gap between messages as they
+arrive, and when each part of the change into the list starts.
+
 **When motion is allowed:** a state change (a tab switching, a status
 updating), the entrance of genuinely new content (a list loading in, a
 dialog opening), feedback confirming an action worked (a checkbox
-completing, a skeleton resolving to real content), or a product
+completing, a skeleton resolving to real content), a product
 visual's single scroll-triggered entrance on the marketing page
-(`ScrollReveal`, below). **When it isn't:** pure decoration, or anything
+(`ScrollReveal`, below), or that page's group chat turning into a list
+(`sound-familiar` in "Cards & Containers"). **When it isn't:** pure decoration, or anything
 that loops or plays continuously — there are two named exceptions. The
 first is a loading skeleton's shimmer sweep, which is one-way and still
 freezes to a static panel under reduced motion rather than looping
@@ -612,8 +636,8 @@ never animates at all, showing its final state statically from first
 render. The full rules are under `hero-vignette` in "Cards & Containers".
 
 **Scroll reveal** (`components/marketing/ScrollReveal.tsx`): below the
-hero, the marketing page's only other sanctioned entrance — each product
-visual plays `fadeRise` (through `withReducedMotion`) once, the first
+hero, how a product visual comes in on the marketing page — each one
+plays `fadeRise` (through `withReducedMotion`) once, the first
 time about 25% of it scrolls into view (a smaller share, about 10%, for
 one taller than the viewport, so it doesn't have to leave the screen
 entirely to ever cross 25%). It never replays. Headings and body text
@@ -678,6 +702,7 @@ not tied to any resource, used wherever that control itself appears:
 | Close | `CloseOutlined` |
 | Pause | `PauseOutlined` |
 | Play | `PlayArrowOutlined` |
+| Repeats (recurring task) | `RepeatOutlined` |
 
 ## Components
 
@@ -792,6 +817,57 @@ The loop lasts 12s, on the beats in `vignetteTimeline`:
   amount is hidden from them, beside its final value.
 - **Loading**: a separate chunk, with the empty `vignette-frame` in its
   place until it arrives, and for good if it fails.
+
+**`chat-bubble`** — `components/marketing/GroupChat.tsx`, the siblings'
+group chat. A bubble is flat, with no border or shadow, so it never reads
+as a card. It's tinted with its sender's garden colour, never pine and
+never a messaging app's blue, and holds the sender's name, the time and
+the message, all in the text colour of the same pair. The corner beside
+the avatar is squared off. Daniel's messages are on the right, because
+he's who the demo signs a visitor in as. The mess is in the layout:
+uneven widths, edges that don't quite line up, and gaps that follow the
+time between messages. Nothing is tilted. The chat is an ordered list,
+and each message reads "Sarah, 9:14 PM: …" to a screen reader.
+
+**`caretree-list`** — `components/marketing/CaretreeList.tsx`, what three
+of those messages come to: a task, a document and an expense, from the
+same records the demo account holds. Rows are split by hairlines. Each
+has an icon tile in its feature's garden colour, a title, and the details
+its own page shows. The total is plain ink, not the pine chip of the
+Expenses page, because pine is for the dominant action here. Row titles
+aren't headings.
+
+**`sound-familiar`** — `components/marketing/SoundFamiliar.tsx`, the
+stage where that chat turns into that list as the page scrolls. The stage
+sticks under the header while its track, 190svh less the header, scrolls
+past. Heading beside the chat from `md`, above it below that.
+
+| Moment | What happens |
+|---|---|
+| The chat is a third of the way up the window | Its messages come in one by one, 240ms apart, each like `fadeRise`. Only once |
+| 55svh into the hold | The two messages that turn into nothing fade out. The other three move to their rows and fade as they get there, the list's frame fades in behind them, and each row follows. 0.68s in all |
+| Back above that point | The same in reverse, a little quicker |
+
+- **Scroll picks the state, a clock plays it.** Nothing is tied to the
+  scroll position, so nobody can stop it halfway. Turning around in the
+  middle carries on from wherever everything is, because these are CSS
+  transitions.
+- **Colour carries over**: Sarah, Kevin and Daniel have the colours of
+  tasks, documents and expenses, so each message lands on an icon tile of
+  its own hue.
+- **The moves are measured** (`useTravel.ts`), from layout boxes rather
+  than what's on screen, and again whenever one changes size.
+- **Nothing resizes**: the chat and the list share one grid cell, and
+  only opacity and transform change, so there is no layout shift.
+- **Reduced motion, or a window too short for the stage**: no track and
+  nothing sticky. The chat and then the list are simply both there, side
+  by side from `md`. The height limit is the stage's measured height plus
+  a little, in rem. It's checked against `svh`, not with a `min-height`
+  query, which could flip in the middle of a scroll as a phone's browser
+  bars come and go. Changing either takes effect at once. If the section's
+  copy or rows change, measure it again.
+- **Screen readers** get both lists at all times, in order, with no live
+  region. Nothing in either takes focus.
 
 **`hero-backdrop`** — `components/marketing/HeroBackdrop.tsx`, the ground
 behind the marketing hero and its transparent header. Three quiet layers,
@@ -913,10 +989,11 @@ chrome, which the bare pine-on-transparent mark alone would not.
 - Don't mix link-blue with pine — one navigates, one acts
 - Don't introduce a third typeface beyond Fraunces + Inter
 - Don't add scattered hover/entrance animation on every card — the
-  marketing hero's vignette and each product visual's single
-  scroll-triggered entrance (`ScrollReveal`) are the only two motion
-  patterns on the marketing page, and headings and body text next to
-  either of them never animate in
+  marketing hero's vignette, the group chat that turns into a list
+  (`sound-familiar`) and each product visual's single scroll-triggered
+  entrance (`ScrollReveal`) are the only three motion patterns on the
+  marketing page, and headings and body text next to any of them never
+  animate in
 
 ## Responsive Behavior
 
@@ -1446,6 +1523,13 @@ Strategy"):
   `aria-disabled`, because `disabled` would drop keyboard focus. The
   label is `{colors.ink}`, not the disabled grey, because it's still
   worth reading.
+
+**Sound familiar?** (`components/marketing/SoundFamiliar.tsx`; the chat,
+the list and the change between them under "Cards & Containers"):
+- A paper band right after the hero, with nothing but its heading, one
+  line and the chat. No sentence explains what the chat turns into.
+- The sticky stage needs every ancestor to stay out of the way: no
+  `overflow` but `visible` or `clip`.
 
 **Header** (`components/marketing/MarketingHeader.tsx`; look and states
 under "Navigation", mobile layout under "Collapsing Strategy"):

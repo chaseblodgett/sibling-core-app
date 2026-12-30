@@ -17,6 +17,7 @@ import { MarketingHeader } from "../components/marketing/MarketingHeader";
 import { MarketingHero } from "../components/marketing/MarketingHero";
 import { useMarketingPalette } from "../components/marketing/marketingPalette";
 import type { MarketingPalette } from "../components/marketing/marketingPalette";
+import { SoundFamiliar } from "../components/marketing/SoundFamiliar";
 import { useAuth } from "../context/AuthContext";
 import { ActivityIcon, CalendarIcon, DocumentIcon, ExpenseIcon, TaskIcon } from "../theme/icons";
 import { cardRadius } from "../theme/theme";
@@ -115,6 +116,8 @@ export function MarketingPage() {
       <MarketingHeader signedIn={signedIn} primaryCta={primaryCta} />
 
       <MarketingHero signedIn={signedIn} primaryCta={primaryCta} />
+
+      <SoundFamiliar />
 
       {/* Scenarios — an asymmetric pairing instead of four identical
           tiles: one larger card carries a small embedded mockup, the

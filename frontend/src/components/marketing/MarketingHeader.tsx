@@ -17,7 +17,8 @@ const NAV_LINKS = [
 
 const MENU_ID = "marketing-menu";
 const HEADER_HEIGHT = 64;
-const HEADER_OFFSET = `calc(${HEADER_HEIGHT}px + env(safe-area-inset-top))`;
+/** How much of the top of the screen the bar covers. */
+export const HEADER_OFFSET = `calc(${HEADER_HEIGHT}px + env(safe-area-inset-top))`;
 
 // Mounted with the header, so these apply to this page only. The padding
 // keeps focused controls, as well as anchor targets, clear of the bar.

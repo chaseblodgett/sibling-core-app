@@ -19,3 +19,4 @@ export { default as MenuIcon } from "@mui/icons-material/MenuOutlined"; // Nav m
 export { default as CloseIcon } from "@mui/icons-material/CloseOutlined"; // Dismiss/close
 export { default as PauseIcon } from "@mui/icons-material/PauseOutlined"; // Pause (hero vignette)
 export { default as PlayIcon } from "@mui/icons-material/PlayArrowOutlined"; // Play/resume (hero vignette)
+export { default as RepeatIcon } from "@mui/icons-material/RepeatOutlined"; // Repeats (a recurring task)
