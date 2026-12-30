@@ -20,3 +20,4 @@ export { default as CloseIcon } from "@mui/icons-material/CloseOutlined"; // Dis
 export { default as PauseIcon } from "@mui/icons-material/PauseOutlined"; // Pause (hero vignette)
 export { default as PlayIcon } from "@mui/icons-material/PlayArrowOutlined"; // Play/resume (hero vignette)
 export { default as RepeatIcon } from "@mui/icons-material/RepeatOutlined"; // Repeats (a recurring task)
+export { default as ExpandIcon } from "@mui/icons-material/ExpandMoreOutlined"; // Expand/collapse (FAQ accordion)

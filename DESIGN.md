@@ -356,6 +356,14 @@ components:
     claimTitle: "19px Inter, h3, the bold lead from the copy doc, period kept"
     claimBody: "{colors.slate}, text-wrap: balance (44ch backstop), about 60 characters per line"
     belowMd: "a hairline between claims, none above the first"
+  faq-accordion:
+    ground: page
+    layout: "one centred 800px column; heading left-aligned above it; rows divided by full-width hairlines, including above the first and below the last"
+    row: "h3 > button filling the row, 56px min height, no side padding; question 18px/600/{colors.ink} left, a chevron from theme/icons.ts right, pulled 6px out of its own glyph inset to meet the hairline's end, that turns 180deg when open"
+    hover: "hover-capable devices only; question and chevron to {colors.primary}, cssTransition on color, no background fill"
+    panel: "grid-template-rows 0fr to 1fr; visibility hidden while closed, flipping to visible on open and back to hidden only once the collapse finishes"
+    answer: "{colors.slate}, 16px, about 65 characters per line; closed rows stay in the DOM"
+    jsonLd: "FAQPage, one script tag, built from the same data as the rows"
   tasks-visual:
     form: "vignette-frame"
     rowTitleSize: "15px (16px from sm)"
@@ -700,10 +708,10 @@ page's group chat (`sound-familiar`): the gap between messages as they
 arrive, and when each part of the change into the list starts.
 
 **When motion is allowed:** a state change (a tab switching, a status
-updating), the entrance of genuinely new content (a list loading in, a
-dialog opening), feedback confirming an action worked (a checkbox
-completing, a skeleton resolving to real content), a product
-visual's single scroll-triggered entrance on the marketing page
+updating, an FAQ row expanding), the entrance of genuinely new content
+(a list loading in, a dialog opening), feedback confirming an action
+worked (a checkbox completing, a skeleton resolving to real content), a
+product visual's single scroll-triggered entrance on the marketing page
 (`ScrollReveal`, below, or the `contribution-chart`'s marks), or that
 page's group chat turning into a list (`sound-familiar` in "Cards & Containers"). **When it isn't:** pure
 decoration, or anything that loops or plays continuously — there are two
@@ -1076,6 +1084,17 @@ line is its own `border*Width` longhand: inside a responsive value, the
 colour back to text colour, a trap the next responsive hairline should
 avoid.
 
+**`faq-accordion`** — `components/marketing/Faq.tsx`, `#faq`. A centred
+800px column, eight `h3 > button` rows in a `<ul role="list">`, hairlines
+above the first and below each row, 56px min height, no side padding.
+The question (18px/600) sits left, a `theme/icons.ts` chevron right,
+pulled out by its own glyph's 6px inset to meet the hairline's end.
+Hover-capable devices turn both `primary.main`, via `cssTransition` on
+`color`, with no background fill. The panel expands with
+`grid-template-rows` 0fr to 1fr. The region role is on the inner box,
+which is hidden while closed, so screen readers find a region only for
+open rows.
+
 **`tasks-visual`** — `components/marketing/TasksVisual.tsx`, an app
 window (`vignette-frame`) open on the Tasks page. Five rows with the
 page's own chips: three overdue, two that repeat, one with its note open.
@@ -1224,11 +1243,11 @@ chrome, which the bare pine-on-transparent mark alone would not.
 - Don't introduce a third typeface beyond Fraunces + Inter
 - Don't add scattered hover/entrance animation on every card — the
   marketing hero's vignette, the group chat that turns into a list
-  (`sound-familiar`) and each product visual's single scroll-triggered
+  (`sound-familiar`), each product visual's single scroll-triggered
   entrance (`ScrollReveal`, or a chart's marks growing from their
-  baseline) are the only three motion patterns on the
-  marketing page, and headings and body text next to any of them never
-  animate in
+  baseline), and the FAQ row expanding (`faq-accordion`) are the only
+  four motion patterns on the marketing page, and headings and body text
+  next to any of them never animate in
 
 ## Responsive Behavior
 
@@ -1854,6 +1873,15 @@ Containers"): a paper band right after how it works. Four claims about
 data handling, each one backed by its own row in the claim table of
 `docs/MARKETING_COPY.md` §4, with no HIPAA, SOC 2 or "encrypted" language
 anywhere on the page.
+
+**FAQ** (`components/marketing/Faq.tsx`, `faqData.ts`, `#faq`; the row and
+panel pattern is `faq-accordion` under "Cards & Containers"): the page's
+own ground, right after privacy and trust. `faqData.ts` is the only
+source for the eight questions, each copied from
+`docs/MARKETING_COPY.md` §5 — it feeds both the rows and the FAQPage
+JSON-LD, so the two can't drift. The privacy answer's "Privacy & trust"
+links to `#privacy` as a plain same-page anchor, the way the header's own
+section links work on `/`.
 
 **Header** (`components/marketing/MarketingHeader.tsx`; look and states
 under "Navigation", mobile layout under "Collapsing Strategy"):

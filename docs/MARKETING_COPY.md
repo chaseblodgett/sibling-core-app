@@ -291,7 +291,7 @@ out to its label.)*
 
 ### 8. FAQ
 
-See §5 below for full Q&A copy.
+Heading: **Frequently asked questions**. See §5 below for full Q&A copy.
 
 ### 9. Final CTA
 

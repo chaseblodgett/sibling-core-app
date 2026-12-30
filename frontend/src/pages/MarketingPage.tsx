@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { DemoBreak } from "../components/marketing/DemoBreak";
 import { EmergencyCardSpotlight } from "../components/marketing/EmergencyCardSpotlight";
+import { Faq } from "../components/marketing/Faq";
 import { FairnessSpotlight } from "../components/marketing/FairnessSpotlight";
 import { HowItWorks } from "../components/marketing/HowItWorks";
 import { MarketingHero } from "../components/marketing/MarketingHero";
@@ -52,11 +53,12 @@ export function MarketingPage() {
 
       <PrivacyTrust />
 
+      <Faq />
+
       {/* The one loud gradient on the page — a two-tone pine
           diagonal with a soft highlight, instead of the flat brand-green
           band this section used to be. */}
       <Box
-        id="faq"
         sx={{
           position: "relative",
           overflow: "hidden",
