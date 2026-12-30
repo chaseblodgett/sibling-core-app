@@ -319,6 +319,14 @@ components:
     border: "1px solid {colors.hairline}, top and bottom"
     padding: "40px vertical (48px from md)"
     layout: "heading and body left-aligned, the shared demo button at the right from md, stacked full-width below that"
+  how-it-works:
+    layout: "h2 alone in a 1fr column from md (about a third of the width, top-aligned); the three steps as one list beside it in a 2fr column; heading then list below md"
+    gutter: "32px fixed left column, shared by every step, baseline-aligned with the step's own title"
+    numeral: "Fraunces, 24px (28px from md), {colors.ink}, decorative, centred in its own fixed-height box so the gap around it is even"
+    connector: "1px {colors.hairline} down the gutter, numeral 1 to numeral 3 — one element per step sized to that step's own rendered height (including the space before the next step), so it runs through the gap between steps rather than stopping short of it"
+    numeralGap: "~8px, evenly split above and below each digit (4px top, 4px bottom), where the ground colour masks the line"
+    stepTitle: "19px Inter, h3"
+    stepVisual: "beside the text from lg, below it otherwise; one shared left edge and width, heights free to differ"
   tasks-visual:
     form: "vignette-frame"
     rowTitleSize: "15px (16px from sm)"
@@ -935,6 +943,38 @@ the page never shows one card in four colours. They share these rules:
 **`demo-break`** — `components/marketing/DemoBreak.tsx`, documented
 with the marketing page's own sections above since it carries no content
 beyond that page's own copy.
+
+**`how-it-works`** — `components/marketing/HowItWorks.tsx`'s own
+numeral-and-hairline pattern, documented with the marketing page's own
+sections above. Each step's numeral and hairline live in one 32px gutter
+column, shared by every step so they always line up; the numeral is a
+plain Fraunces digit, `aria-hidden` along with its hairline, since the
+`<ol>` already gives each step its position — a visible number here
+would double up with a screen reader's own "1 of 3." The numeral's own
+grid row uses CSS's own baseline alignment (`align-items: baseline`) so
+it sits on the step's title's first line at any width, rather than a
+hand-placed offset that would drift as font sizes or line-heights
+change. The hairline is a separate element: one per step, absolutely
+positioned against that step's own box (not its numeral's), stretched to
+the step's full rendered height — content, visual, and the space before
+the next step, folded into this step's own padding rather than a margin
+outside it — so the line runs through that gap instead of stopping short
+of it, with no hardcoded length. The next step's segment picks up
+exactly where the last one ends. The numeral sits on top of the line in
+a small box painted the section's own ground colour, which is what reads
+as a gap rather than a line drawn through the digit — an even ~8px (4px
+above, 4px below), from a fixed-height, flex-centred inner box around
+the glyph rather than the glyph's own line-height, which isn't exact
+enough across fonts to keep the two sides equal. The last step gets no
+segment below its own numeral, so the line stops there instead of
+trailing off past it. Every grid in this pattern uses `minmax(0, …)`
+tracks rather than a bare `fr`, the standard fix for "grid blowout" —
+without it, one wide unbreakable child (the invite code, a long document
+title) forces its whole column wider than the viewport, and
+`overflow-x: clip` on the page root hides the result instead of showing
+a scrollbar. Step 3's row titles wrap rather than truncate — never an
+ellipsis — with the detail dropping to its own line first wherever a row
+is too narrow for both.
 
 **`tasks-visual`** — `components/marketing/TasksVisual.tsx`, an app
 window (`vignette-frame`) open on the Tasks page. Five rows with the
@@ -1650,6 +1690,41 @@ shared `DemoButton` at the right from `md`, stacked full-width below that
 on phones (plain flex-column stretch, the same way the hero's own CTAs
 stack full-width). Rendered only when signed out: every word of its copy
 is about the demo, which a signed-in visitor is never offered.
+
+**How it works** (`components/marketing/HowItWorks.tsx`, `#how-it-works`;
+the gutter/hairline pattern is `how-it-works` under "Cards &
+Containers"): the page's own ground, right after the demo break. "Getting
+started takes minutes" is Fraunces at the same size as the page's other
+`h2`s, alone in a narrower left column from `md` (about a third of the
+width, top-aligned) while the three steps run as one list beside it —
+heading then list, below `md`. An `<ol>` of three steps, each its own
+`h3` beside its own numeral in the shared gutter column, baseline-aligned
+with that title so the two sit on one line at any width. The numerals
+are threaded by one quiet hairline — its length following each step's
+own content, including the space before the next one, so it runs through
+that gap rather than stopping short of it, never a fixed height —
+instead of the filled pine circles and pine gradient a stepper reaches
+for by default — pine is for actions, not for marking position in a
+list. Each step's own visual sits beside its text from `lg` and below it
+otherwise, all three sharing one left edge and width so they read as one
+list rather than three equal cards; their heights are free to differ,
+and only one of the three (Step 3) gets a full bordered card, the other
+two staying quiet, unboxed text. Each step shows something specific from
+the Marsh family rather than a generic icon: the invite code at the size
+that makes it the step's own hero, the same label FamilyPage's own
+invite-code field uses (Step 1); the three Marsh siblings as people
+who've joined, an avatar and a first name each, the way FamilyPage's own
+member list pairs the two, no code repeated here, sized and spaced to
+still fit on one row as narrow as 360px — only below that do they wrap
+(Step 2); and a task, an expense, and a document the chat section's own
+list never shows, as three compact lines, each with a title short enough
+to stay on one line at the visual's usual width. Never an ellipsis: where
+a row is too narrow for both, the detail drops to its own line below the
+title first, and the title itself wraps rather than being cut off if it
+still doesn't fit alone (Step 3). Nothing in a step's visual is
+interactive, and each is a labelled `group` rather than hidden outright,
+since every one shows a real value (the code, the names, the record's
+own title and amount) beyond what the step's own sentence says.
 
 **Header** (`components/marketing/MarketingHeader.tsx`; look and states
 under "Navigation", mobile layout under "Collapsing Strategy"):

@@ -1,68 +1,21 @@
-import ContentCopyIcon from "@mui/icons-material/ContentCopy";
-import {
-  Box,
-  Button,
-  Chip,
-  Container,
-  Grid,
-  Paper,
-  Stack,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Container, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { useEffect } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { tokenStorage } from "../api/tokenStorage";
 import { DemoBreak } from "../components/marketing/DemoBreak";
+import { HowItWorks } from "../components/marketing/HowItWorks";
 import { MarketingHeader } from "../components/marketing/MarketingHeader";
 import { MarketingHero } from "../components/marketing/MarketingHero";
 import { useMarketingPalette } from "../components/marketing/marketingPalette";
 import { ProductTour } from "../components/marketing/ProductTour";
 import { SoundFamiliar } from "../components/marketing/SoundFamiliar";
 import { useAuth } from "../context/AuthContext";
-import { CalendarIcon, TaskIcon } from "../theme/icons";
-
-// Small overlapping initials-circles standing in for "the siblings" in
-// "How it works", Step 2.
-function SiblingStack() {
-  const theme = useTheme();
-  const palette = useMarketingPalette(theme.palette.mode);
-  const people = [
-    { initial: "S", color: palette.sage },
-    { initial: "J", color: palette.clay },
-    { initial: "M", color: palette.dustyBlue },
-  ];
-  return (
-    <Stack direction="row" sx={{ "& > *": { ml: -1.25 }, "& > *:first-of-type": { ml: 0 } }}>
-      {people.map((p) => (
-        <Box
-          key={p.initial}
-          sx={{
-            width: 32,
-            height: 32,
-            borderRadius: "50%",
-            bgcolor: p.color.bg,
-            border: "2px solid",
-            borderColor: "background.default",
-            color: p.color.text,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 13,
-            fontWeight: 600,
-          }}
-        >
-          {p.initial}
-        </Box>
-      ))}
-    </Stack>
-  );
-}
 
 export function MarketingPage() {
   const theme = useTheme();
   const palette = useMarketingPalette(theme.palette.mode);
-  const { clay, gold, primary, primaryPressed } = palette;
+  const { primary, primaryPressed } = palette;
   const { user } = useAuth();
   // A stored token counts even without a user: if the server can't be
   // reached, auth settles with no user but keeps the session, and the demo
@@ -92,142 +45,7 @@ export function MarketingPage() {
 
       <DemoBreak signedIn={signedIn} />
 
-      {/* Getting started — a genuine sequence, so numbering earns its
-          keep here. Inter rather than Fraunces for this one heading:
-          this section is instructional, not editorial, and the
-          typeface shift marks that difference instead of every section
-          opening with the same serif display line. */}
-      <Container id="how-it-works" sx={{ maxWidth: 1200, py: { xs: 8, md: 10 } }}>
-        <Typography variant="h3" sx={{ mb: { xs: 5, md: 7 }, textAlign: "center" }}>
-          Getting started takes minutes
-        </Typography>
-        {/* The connector between circles is a flex-grow sibling inside
-            each Grid item's own row, not an absolutely-positioned line
-            guessing the container's percentages — that guess broke down
-            against the Grid's real gutters and overshot past the last
-            circle. This way each segment's width comes directly from its
-            own column, so it can't misalign no matter the breakpoint. */}
-        <Box>
-          <Grid container spacing={4}>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Stack spacing={1.5}>
-                <Stack direction="row" sx={{ alignItems: "center" }}>
-                  <Box
-                    sx={{
-                      width: 36,
-                      height: 36,
-                      flexShrink: 0,
-                      borderRadius: "50%",
-                      bgcolor: "primary.main",
-                      color: "primary.contrastText",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontWeight: 600,
-                    }}
-                  >
-                    1
-                  </Box>
-                  <Box
-                    aria-hidden
-                    sx={{
-                      display: { xs: "none", sm: "block" },
-                      flexGrow: 1,
-                      height: 2,
-                      ml: 1.5,
-                      background: `linear-gradient(90deg, ${primary}99, ${primary}33)`,
-                    }}
-                  />
-                </Stack>
-                <Typography variant="h6" component="h4">
-                  Create your family
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Start a family in Caretree and you'll get a short invite code to share.
-                </Typography>
-                <Paper
-                  variant="outlined"
-                  sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 1.5, py: 1, mt: 1 }}
-                >
-                  <Typography variant="body2">38APY4NB</Typography>
-                  <ContentCopyIcon fontSize="small" sx={{ color: "text.secondary" }} />
-                </Paper>
-              </Stack>
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Stack spacing={1.5}>
-                <Stack direction="row" sx={{ alignItems: "center" }}>
-                  <Box
-                    sx={{
-                      width: 36,
-                      height: 36,
-                      flexShrink: 0,
-                      borderRadius: "50%",
-                      bgcolor: "primary.main",
-                      color: "primary.contrastText",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontWeight: 600,
-                    }}
-                  >
-                    2
-                  </Box>
-                  <Box
-                    aria-hidden
-                    sx={{
-                      display: { xs: "none", sm: "block" },
-                      flexGrow: 1,
-                      height: 2,
-                      ml: 1.5,
-                      background: `linear-gradient(90deg, ${primary}99, ${primary}33)`,
-                    }}
-                  />
-                </Stack>
-                <Typography variant="h6" component="h4">
-                  Invite your siblings
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Everyone joins with the code in seconds — no new account setup to walk anyone through.
-                </Typography>
-                <Box sx={{ mt: 1 }}>
-                  <SiblingStack />
-                </Box>
-              </Stack>
-            </Grid>
-            <Grid size={{ xs: 12, sm: 4 }}>
-              <Stack spacing={1.5}>
-                <Box
-                  sx={{
-                    width: 36,
-                    height: 36,
-                    flexShrink: 0,
-                    borderRadius: "50%",
-                    bgcolor: "primary.main",
-                    color: "primary.contrastText",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontWeight: 600,
-                  }}
-                >
-                  3
-                </Box>
-                <Typography variant="h6" component="h4">
-                  Coordinate for real
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Tasks, expenses, and documents live in one shared place instead of three group chats.
-                </Typography>
-                <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-                  <Chip icon={<TaskIcon fontSize="small" />} label="Open" size="small" sx={{ bgcolor: clay.bg, color: clay.text }} />
-                  <Chip icon={<CalendarIcon fontSize="small" />} label="Oct 24" size="small" sx={{ bgcolor: gold.bg, color: gold.text }} />
-                </Stack>
-              </Stack>
-            </Grid>
-          </Grid>
-        </Box>
-      </Container>
+      <HowItWorks />
 
       {/* Why Caretree exists — a quieter, asymmetric pull-quote rather
           than another centered block, sitting directly before the final
