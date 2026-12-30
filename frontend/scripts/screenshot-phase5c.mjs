@@ -7,8 +7,8 @@
 // section's reduced-motion fallback — each in both themes. Requires the
 // dev server already running at <baseUrl>.
 //
-// A second mode records PNG frames of the chat resolving, for a GIF built
-// separately with Pillow.
+// --record writes PNG frames of the chat turning into the list, and when
+// each was taken, for a GIF.
 //
 // Usage:
 //   node scripts/screenshot-phase5c.mjs <baseUrl> <outDir>
@@ -76,15 +76,9 @@ async function warmUp(page) {
   await page.waitForTimeout(SETTLE_MS);
 }
 
-// The header is the page's one other `position: sticky` element (besides
-// the chat stage, which needs to stay sticky for its own captures).
-// Chromium's beyond-viewport rendering — used for any element taller than
-// the viewport, and by `locator.screenshot()` in general — pins a sticky
-// element at whatever the real scroll position happens to be rather than
-// scrolling it with the rest of the page, so it floats mid-frame over
-// whatever section is being captured. Dropping it to `static` removes it
-// from every later capture in this page without moving anything else:
-// its static position is already the top of the page.
+// A capture taller than the viewport draws the sticky header wherever the
+// page happens to be scrolled, over the section being captured. Static, it
+// stays at the top of the page and nothing else moves.
 async function neutralizeHeader(page) {
   await page.evaluate(() => {
     const header = document.querySelector("header");
@@ -105,11 +99,8 @@ function chatList(page) {
   return page.getByRole("list", { name: "A real group chat, on a bad week." });
 }
 
-// Three levels above the chat `<ol>` is the box that's sticky while
-// staged: containerRef's grid, then the heading+grid Container, then this
-// one. The same nesting holds under the static (reduced-motion/too-short)
-// layout, which changes styles, not structure — so this also finds the
-// section's plain content box there.
+// The box that sticks while staged, which is also the section's plain
+// content box when it isn't.
 function chatStage(page) {
   return chatList(page).locator("xpath=ancestor::*[3]");
 }
@@ -122,9 +113,7 @@ async function isChatResolved(page) {
 }
 
 // Scrolls down from the section's own top until the list has (or hasn't)
-// taken over from the chat, polling the DOM rather than trusting the
-// stage's internal scroll-distance constants, which can shift as the
-// section is tuned.
+// taken over from the chat.
 async function scrollChatToState(page, info, resolved) {
   for (let y = info.top; y <= info.top + info.height; y += 24) {
     await page.evaluate((y) => window.scrollTo(0, y), y);
@@ -137,18 +126,11 @@ async function scrollChatToState(page, info, resolved) {
   throw new Error(`chat section never reached resolved=${resolved}`);
 }
 
-// The stage fits one viewport at every width this runs at, so a plain
-// clip of its current (correctly "stuck") position is enough — no need
-// for the beyond-viewport path the other captures use below.
 async function captureStage(page, outPath) {
   const box = await chatStage(page).boundingBox();
   await page.screenshot({ path: outPath, clip: box });
 }
 
-// For everything else: scroll the section into view and clip to its own
-// box. `locator.screenshot()` handles sections taller than one viewport on
-// its own (Chromium renders the clip beyond the current viewport), which
-// is also why the header has to be neutralized first.
 async function captureSection(locator, outPath) {
   await locator.scrollIntoViewIfNeeded();
   await locator.screenshot({ path: outPath });
@@ -252,17 +234,10 @@ async function run(baseUrl, outDir) {
       await context.close();
 
       // --- Full page, both widths, as a fresh context. ---
-      // The chat stage's sticky track reserves scroll distance with
-      // nothing to show for most of it; a fullPage capture renders the
-      // whole document at once, with no real scrolling, so the stage
-      // paints at its track's static (unstuck) position and leaves the
-      // rest of that reserved height blank. Capturing under
-      // prefers-reduced-motion sidesteps this: the section drops its
-      // track entirely and lays out chat and list in normal flow, so the
-      // full page has no sticky content anywhere to get this wrong. At
-      // 390, deviceScaleFactor also has to drop to 1 for this one shot —
-      // Chromium's full-page capture repeats the whole page once per
-      // extra pixel ratio at 2x, confirmed by comparing output heights.
+      // Under reduced motion, so the chat section shows the chat and the
+      // list together. Its sticky track would leave a screen of blank
+      // space in a capture that never scrolls. At 1x on a phone, because
+      // Chromium repeats a page this tall at 2x.
       const fullPageContext = await browser.newContext({
         viewport: { width, height: heightFor(width) },
         timezoneId: "UTC",
@@ -311,10 +286,8 @@ function slug(headline) {
 
 // --- Record mode: frames for the chat-resolving GIF. ---
 
-// How far above the stage's engage point to start (chat visible, empty,
-// not yet arrived) and how far past the turn threshold to end up
-// (comfortably resolved) — both measured once against the live page and
-// kept as constants rather than re-derived every run.
+// From just before the messages arrive to well past the turn, in pixels
+// from the section's top.
 const RECORD_START_OFFSET = -260;
 const RECORD_END_OFFSET = 500;
 
@@ -347,6 +320,10 @@ async function record(baseUrl, framesDir, theme) {
     await page.screenshot({ path: file });
     frames.push({ file, t: Date.now() - t0 });
   }
+  async function hold(ms) {
+    const until = Date.now() + ms;
+    while (Date.now() < until) await shoot();
+  }
 
   await page.evaluate((y) => window.scrollTo(0, y), start);
   await page.waitForTimeout(100);
@@ -358,22 +335,20 @@ async function record(baseUrl, framesDir, theme) {
     await shoot();
   }
 
-  // A beat on the finished chat.
-  for (let i = 0; i < 8; i++) await shoot();
+  // Long enough for the last messages to arrive and be read.
+  await hold(2600);
 
   // The change: scroll on through the turn threshold.
   for (let i = 0; i <= 10; i++) {
     await page.evaluate((y) => window.scrollTo(0, y), engaged + ((resolvedTarget - engaged) * i) / 10);
     await shoot();
   }
-  // In case the threshold needs a little more room than measured.
   for (let i = 0; i < 20 && !(await isChatResolved(page)); i++) {
     await page.evaluate(() => window.scrollBy(0, 20));
     await shoot();
   }
 
-  // A beat on the finished list.
-  for (let i = 0; i < 8; i++) await shoot();
+  await hold(2800);
 
   await writeFile(path.join(framesDir, "timestamps.json"), JSON.stringify(frames.map((f) => f.t)));
   console.log(`recorded ${frames.length} frames over ${Date.now() - t0}ms`);
