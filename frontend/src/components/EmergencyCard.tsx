@@ -2,6 +2,7 @@ import type { BoxProps } from "@mui/material";
 import { Box, Divider, Typography } from "@mui/material";
 import type { ElementType } from "react";
 import type { Parent } from "../types";
+import { emergencyCardRadius } from "../theme/theme";
 import { Logo } from "./Logo";
 
 interface EmergencyField {
@@ -50,7 +51,7 @@ export function EmergencyCard({ parent, headingComponent = "h1", showFooter = tr
           bgcolor: "background.paper",
           border: "1px solid",
           borderColor: "divider",
-          borderRadius: 2,
+          borderRadius: `${emergencyCardRadius}px`,
           p: 4,
         },
         ...(Array.isArray(sx) ? sx : [sx]),
@@ -62,7 +63,9 @@ export function EmergencyCard({ parent, headingComponent = "h1", showFooter = tr
       <Typography variant="h4" component={headingComponent} sx={{ fontFamily: "Fraunces, serif" }}>
         Emergency info
       </Typography>
-      <Typography variant="h6" color="text.secondary" gutterBottom>
+      {/* Styled like an h6, but a real heading here would skip levels
+          after the page's own h1 above. */}
+      <Typography variant="h6" component="p" color="text.secondary" gutterBottom>
         {parent.name}
         {parent.relation ? ` — ${parent.relation}` : ""}
       </Typography>

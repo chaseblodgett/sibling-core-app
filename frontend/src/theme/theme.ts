@@ -35,6 +35,9 @@ const radius = {
 // build their own Paper surfaces outside the theme's MuiPaper override.
 export const cardRadius = radius.lg;
 
+// DESIGN.md `{rounded.xl}` — the emergency card's own, larger radius.
+export const emergencyCardRadius = radius.xl;
+
 // `tabular-nums` so money and date figures don't jitter horizontally as
 // their digits change — applied explicitly per-figure rather than
 // globally, since it only matters where numbers update in place.

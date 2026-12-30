@@ -209,7 +209,7 @@ components:
   emergency-card:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.ink}"
-    rounded: 20px
+    rounded: "{rounded.xl}"
     padding: "{spacing.xxl}"
     maxWidth: 560px
     border: "1px solid {colors.hairline}"
@@ -725,7 +725,7 @@ nothing shifts. A visual that sits straight on the page's ground passes
 | `{rounded.sm}` | 6px | Chips, tooltip |
 | `{rounded.md}` | 10px | Buttons, inputs |
 | `{rounded.lg}` | 16px | Cards |
-| `{rounded.xl}` | 20px | Larger feature panels (marketing) |
+| `{rounded.xl}` | 20px | Larger feature panels (marketing), the emergency card |
 | `{rounded.full}` | 9999px | Avatars, pill badges only |
 
 Buttons stay rectangular — not pills — the same sober-but-slightly-
