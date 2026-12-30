@@ -7,6 +7,7 @@ import { DemoButton } from "./DemoButton";
 import { ClayGlow, PreviewBackdrop } from "./HeroBackdrop";
 import { useMarketingPalette } from "./marketingPalette";
 import { PreviewBoundary } from "./PreviewBoundary";
+import type { MarketingCta } from "./useMarketingCta";
 import { VignetteFrame } from "./VignetteFrame";
 
 // Loaded after the headline and buttons, which don't wait for it.
@@ -14,7 +15,7 @@ const HeroVignette = lazy(() => import("./HeroVignette").then((module) => ({ def
 
 interface MarketingHeroProps {
   signedIn: boolean;
-  primaryCta: { label: string; to: string };
+  primaryCta: MarketingCta;
 }
 
 export function MarketingHero({ signedIn, primaryCta }: MarketingHeroProps) {

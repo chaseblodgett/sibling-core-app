@@ -8,6 +8,7 @@ import { CloseIcon, MenuIcon } from "../../theme/icons";
 import { cssTransition, motionDuration } from "../../theme/motion";
 import { Logo } from "../Logo";
 import { sectionLinkProps } from "./sectionLink";
+import type { MarketingCta } from "./useMarketingCta";
 
 const NAV_LINKS = [
   { id: "features", label: "Features" },
@@ -54,7 +55,7 @@ const menuItemSx = {
 
 interface MarketingHeaderProps {
   signedIn: boolean;
-  primaryCta: { label: string; to: string };
+  primaryCta: MarketingCta;
 }
 
 export function MarketingHeader({ signedIn, primaryCta }: MarketingHeaderProps) {

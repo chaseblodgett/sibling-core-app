@@ -12,8 +12,8 @@ interface DemoBreakProps {
  * tour. A paper band between hairlines like the page's other paper
  * sections, but noticeably more compact — this is a pause between two
  * bigger sections, not a stage of its own, and stays clearly quieter than
- * the pine CTA band at the bottom of the page: no fill, no gradient, no
- * illustration, just the same two demo buttons' own shared component.
+ * the final CTA at the bottom of the page: no centred heading, no
+ * illustration, just the same shared demo button.
  */
 export function DemoBreak({ signedIn }: DemoBreakProps) {
   const headingId = useId();

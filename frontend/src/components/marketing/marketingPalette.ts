@@ -15,8 +15,6 @@ export function useMarketingPalette(mode: "light" | "dark") {
       dustyBlue: { bg: "#22303a", border: "#6fa8c9", text: "#cfe3ee" },
       gold: { bg: "#39301a", border: "#d9ab52", text: "#f0ddb0" },
       plum: { bg: "#2f2433", border: "#a97fc0", text: "#e6d4ee" },
-      primary: "#4f9c73",
-      primaryPressed: "#3f8660",
     };
   }
   return {
@@ -25,8 +23,6 @@ export function useMarketingPalette(mode: "light" | "dark") {
     dustyBlue: { bg: "#e2eef5", border: "#4a86a8", text: "#1d425a" },
     gold: { bg: "#f5ecd2", border: "#b98b2e", text: "#5c430f" },
     plum: { bg: "#eee3f2", border: "#8a5aa8", text: "#432a54" },
-    primary: "#2f7a52",
-    primaryPressed: "#255f40",
   };
 }
 

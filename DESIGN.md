@@ -364,6 +364,15 @@ components:
     panel: "grid-template-rows 0fr to 1fr; visibility hidden while closed, flipping to visible on open and back to hidden only once the collapse finishes"
     answer: "{colors.slate}, 16px, about 65 characters per line; closed rows stay in the DOM"
     jsonLd: "FAQPage, one script tag, built from the same data as the rows"
+  final-cta:
+    ground: "paper, hairline on top only"
+    layout: "centred, the only section that is"
+    heading: "40px (64px from md), text-wrap: balance"
+    body: "18px, {colors.slate}, 480px max width"
+    hills: "sage, gold and clay tints, back to front, then {colors.canvas}; each with a 1px {colors.hairline} edge"
+    hillsHeight: "300px (225px below sm)"
+    tree: "the logo mark, 128px (96px below sm), on the front hill"
+    plantLabel: "13px, 600, {colors.ink} on {colors.canvas}, hairline, 4px corners, rotated 4deg, on a 2px {colors.slate} stake"
   tasks-visual:
     form: "vignette-frame"
     rowTitleSize: "15px (16px from sm)"
@@ -1095,6 +1104,16 @@ Hover-capable devices turn both `primary.main`, via `cssTransition` on
 which is hidden while closed, so screen readers find a region only for
 open rows.
 
+**`final-cta`** — `components/marketing/FinalCta.tsx`, with its
+illustration in `GardenHills.tsx`. Centred text on paper, above four
+hills. The logo's tree stands on the nearest one, beside a plant label
+with the invite code from How it works. That hill is paper too, so the
+section has no bottom hairline. The drawing never stretches: a wider
+window shows more of it, and below `sm` all of it but the label is drawn
+at three quarters size. The front hill is drawn last, over the foot of
+the trunk and the stake. Nothing in it moves, and it's hidden from screen
+readers.
+
 **`tasks-visual`** — `components/marketing/TasksVisual.tsx`, an app
 window (`vignette-frame`) open on the Tasks page. Five rows with the
 page's own chips: three overdue, two that repeat, one with its note open.
@@ -1177,7 +1196,7 @@ behind it; past 8px of scroll it takes the Glass header surface
 switching at once under reduced motion. The 1px bottom border is always
 there and only changes colour, so the bar never changes height. Links
 are `{colors.ink}`, not `{colors.slate}`: in light mode slate drops to
-about 4:1 when the glass passes over the pine band.
+about 4:1 when the glass passes over a pine button.
 
 ### Logo & Brand Mark
 
@@ -1769,7 +1788,7 @@ and every CTA button on the page, not just once. `MarketingPage.tsx`
 decides this once and passes it down. A stored session token counts as
 signed in even when auth settles without a user: that means the server
 couldn't be reached, and the session may still be good. An expired token
-is cleared before auth settles. Only the hero leads with
+is cleared before auth settles. Only the hero and the final CTA lead with
 something else (below).
 
 **Hero** (`components/marketing/MarketingHero.tsx`; backdrop and app
@@ -1812,9 +1831,9 @@ the visuals are `tour-visual` under "Cards & Containers"):
 **Demo CTA break** (`components/marketing/DemoBreak.tsx`; `demo-break`
 under "Cards & Containers"): a second, quieter invitation to the demo,
 right after the tour. A paper band between hairlines, but noticeably more
-compact than the page's other paper sections, and with no fill, gradient,
-or illustration — a pause, not a stage, and deliberately quieter than the
-pine band at the bottom of the page. Heading and body left-aligned, the
+compact than the page's other paper sections, and with no illustration —
+a pause, not a stage, and deliberately quieter than the final CTA at the
+bottom of the page. Heading and body left-aligned, the
 shared `DemoButton` at the right from `md`, stacked full-width below that
 on phones (plain flex-column stretch, the same way the hero's own CTAs
 stack full-width). Rendered only when signed out: every word of its copy
@@ -1882,6 +1901,13 @@ source for the eight questions, each copied from
 JSON-LD, so the two can't drift. The privacy answer's "Privacy & trust"
 links to `#privacy` as a plain same-page anchor, the way the header's own
 section links work on `/`.
+
+**Final CTA** (`components/marketing/FinalCta.tsx`; the layout and the
+hills are `final-cta` under "Cards & Containers"): the last section
+before the footer. The buttons follow the hero's rules: the demo is
+contained and "Sign up free" outlined, and a signed-in visitor sees only
+"Go to Dashboard", without the line about setup under it. Pine appears
+only on the contained button and in the tree.
 
 **Header** (`components/marketing/MarketingHeader.tsx`; look and states
 under "Navigation", mobile layout under "Collapsing Strategy"):
