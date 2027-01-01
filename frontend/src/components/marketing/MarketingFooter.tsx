@@ -79,7 +79,7 @@ export function MarketingFooter({ signedIn }: MarketingFooterProps) {
               </Box>
             </FooterColumn>
 
-            <FooterColumn heading="Legal">
+            <FooterColumn heading="Legal" inlineOnPhones>
               <FooterLink component={RouterLink} to="/privacy">
                 Privacy
               </FooterLink>
@@ -99,13 +99,31 @@ export function MarketingFooter({ signedIn }: MarketingFooterProps) {
   );
 }
 
-function FooterColumn({ heading, children }: { heading: string; children: ReactNode }) {
+interface FooterColumnProps {
+  heading: string;
+  children: ReactNode;
+  /** Below `sm`, a full-width row with the heading and links on one line. */
+  inlineOnPhones?: boolean;
+}
+
+function FooterColumn({ heading, children, inlineOnPhones }: FooterColumnProps) {
+  const inlineSx = inlineOnPhones && { display: { xs: "flex", sm: "block" }, alignItems: "baseline", columnGap: 3 };
+
   return (
-    <Box>
-      <Typography variant="overline" sx={{ display: "block", color: "text.primary", lineHeight: 1.4, mb: 1 }}>
+    <Box sx={{ gridColumn: inlineOnPhones ? { xs: "1 / -1", sm: "auto" } : undefined, ...inlineSx }}>
+      <Typography
+        variant="overline"
+        sx={{
+          display: "block",
+          color: "text.primary",
+          fontWeight: 600,
+          lineHeight: 1.4,
+          mb: inlineOnPhones ? { xs: 0, sm: 1 } : 1,
+        }}
+      >
         {heading}
       </Typography>
-      <Box component="ul" role="list" sx={{ listStyle: "none", m: 0, p: 0 }}>
+      <Box component="ul" role="list" sx={{ listStyle: "none", m: 0, p: 0, ...inlineSx }}>
         {children}
       </Box>
     </Box>

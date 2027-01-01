@@ -1,5 +1,6 @@
 import { Box, Container, Typography } from "@mui/material";
 import { useId } from "react";
+import { UnbrokenHyphens } from "./UnbrokenHyphens";
 
 interface Claim {
   title: string;
@@ -56,37 +57,37 @@ export function PrivacyTrust() {
             m: 0,
             p: 0,
             display: "grid",
-            gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" },
+            gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" },
             "& > li": {
               borderColor: "divider",
               borderStyle: "solid",
               borderWidth: 0,
             },
-            // Below md: a hairline between claims, none above the first or
+            // Below sm: a hairline between claims, none above the first or
             // below the last.
             "& > li:not(:first-of-type)": {
-              borderTopWidth: { xs: 1, md: 0 },
-              pt: { xs: 5, md: 0 },
+              borderTopWidth: { xs: 1, sm: 0 },
+              pt: { xs: 5, sm: 0 },
             },
             "& > li:not(:last-of-type)": {
-              pb: { xs: 5, md: 0 },
+              pb: { xs: 5, sm: 0 },
             },
-            // From md: the cross — a line under the top row, another right
+            // From sm: the cross — a line under the top row, another right
             // of the left column, met by stretching every cell to its
             // row's own height.
             "& > li:nth-of-type(-n+2)": {
-              borderBottomWidth: { md: 1 },
-              pb: { md: 6 },
+              borderBottomWidth: { sm: 1 },
+              pb: { sm: 5, md: 6 },
             },
             "& > li:nth-of-type(n+3)": {
-              pt: { md: 6 },
+              pt: { sm: 5, md: 6 },
             },
             "& > li:nth-of-type(odd)": {
-              borderRightWidth: { md: 1 },
-              pr: { md: 4 },
+              borderRightWidth: { sm: 1 },
+              pr: { sm: 3, md: 4 },
             },
             "& > li:nth-of-type(even)": {
-              pl: { md: 4 },
+              pl: { sm: 3, md: 4 },
             },
           }}
         >
@@ -95,10 +96,8 @@ export function PrivacyTrust() {
               <Typography variant="h3" component="h3" sx={{ fontSize: 19 }}>
                 {claim.title}
               </Typography>
-              {/* `balance` keeps a short claim's lines even with no stray
-                  last word; `44ch` backstops browsers without it. */}
-              <Typography sx={{ mt: 1, color: "text.secondary", textWrap: "balance", maxWidth: "44ch" }}>
-                {claim.body}
+              <Typography sx={{ mt: 1, color: "text.secondary", textWrap: "pretty", maxWidth: "52ch" }}>
+                <UnbrokenHyphens text={claim.body} />
               </Typography>
             </Box>
           ))}

@@ -248,7 +248,7 @@ components:
   footer-region:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.ink} for the column headings and logo wordmark, {colors.slate} for links, the tagline and the copyright line"
-    typography: "{typography.body-sm}, 500 weight, for links; regular weight for the tagline and the copyright line; 12px uppercase overline for each column heading"
+    typography: "{typography.body-sm}, 500 weight, for links; regular weight for the tagline and the copyright line; 12px 600 uppercase overline for each column heading"
     padding: "{spacing.section} top and bottom; the shared Container gutter left and right"
     border: "1px solid {colors.hairline} on top, except directly under Final CTA's hills on /, which are already this same colour"
   marketing-header:
@@ -351,11 +351,11 @@ components:
     stepVisual: "beside the text from lg, below it otherwise; one shared left edge and width, heights free to differ"
   privacy-trust:
     ground: paper
-    layout: "h2 alone, left-aligned, above an open 2x2 grid of four claims from md; one column below md"
+    layout: "h2 alone, left-aligned, above an open 2x2 grid of four claims from sm; one column below sm"
     cross: "a bottom border on the top row and a right border on the left column, never the outer edges; grid items stretch to their row's full height by default, so the two lines still meet cleanly when a row's claims differ in height"
     claimTitle: "19px Inter, h3, the bold lead from the copy doc, period kept"
-    claimBody: "{colors.slate}, text-wrap: balance (44ch backstop), about 60 characters per line"
-    belowMd: "a hairline between claims, none above the first"
+    claimBody: "{colors.slate}, text-wrap: pretty, 52ch max; hyphenated words never break"
+    belowSm: "a hairline between claims, none above the first"
   faq-accordion:
     ground: page
     layout: "one centred 800px column; heading left-aligned above it; rows divided by full-width hairlines, including above the first and below the last"
@@ -1101,13 +1101,14 @@ is too narrow for both.
 **`privacy-trust`** — `components/marketing/PrivacyTrust.tsx`, `#privacy`.
 An h2 sits above a `<ul role="list">` of four claims. No cards, icons or
 colour fills: the claims read as plain fact, not another feature pitch.
-From `md` the four sit in an open 2x2 grid, divided only by a hairline
+From `sm` the four sit in an open 2x2 grid, divided only by a hairline
 cross — a `borderBottom` on the top row and a `borderRight` on the left
-column, never on the grid's outer edges. Below `md` it collapses to one
+column, never on the grid's outer edges. Below `sm` it collapses to one
 column, with a hairline between claims and none above the first. Each
 claim is its own `h3` (19px Inter, the copy doc's bold lead, period kept)
-and a short paragraph, `text-wrap: balance` with a `44ch` backstop so none
-of these two-to-four-line claims ends on a stray last word. Each cross
+and a short paragraph that fills its cell up to `52ch`, with
+`text-wrap: pretty` so it doesn't end on a stray last word.
+`UnbrokenHyphens` keeps "out-of-the-loop" on one line. Each cross
 line is its own `border*Width` longhand: inside a responsive value, the
 `borderTop`/`borderRight`/`borderBottom` shorthand resets the divider
 colour back to text colour, a trap the next responsive hairline should
@@ -1191,8 +1192,10 @@ don't use it on finished content, and don't ship the page with one left.
 **`architecture-diagram`** — `components/marketing/ArchitectureDiagram.tsx`,
 on `/about`. What calls what: the browser, the Go API's layers and jobs,
 Supabase, and Resend. Boxes and connectors are cells of one grid,
-so every connector ends on a box at any width. In the stack, services'
-calls to storage and Resend run down the right side, around the boxes
+so every connector ends on a box at any width. In the row, the request path
+runs straight from the browser to Postgres, and services reaches down far
+enough for its calls to storage and Resend to pass under repositories. In
+the stack, those two calls run down the right side, around the boxes
 between. No garden colours: on the public pages each of those stands for
 a feature. Screen readers get one paragraph in place of the drawing.
 
@@ -1982,8 +1985,9 @@ under "Navigation", mobile layout under "Collapsing Strategy"):
 **Footer** (`components/marketing/MarketingFooter.tsx`, `siteLinks.ts`;
 `footer-region` above): logo and tagline beside three labelled columns from
 `md`, each its own `<ul>` inside one `nav aria-label="Footer"`; from `sm`
-those three columns run under the logo instead, two across only below that.
-Every row shares one height, so rows line up across columns. Try the demo
-is a real button, not a link, since it starts the demo rather than
-navigating, and it's absent once signed in. GitHub and LinkedIn carry the
-usual new-tab hint.
+those three columns run under the logo instead. Below `sm`, Product and
+Company sit side by side, and Legal is a full-width row under them with its
+heading and links on one line. Every row shares one height, so rows line up
+across columns. Try the demo is a real button, not a link, since it starts
+the demo rather than navigating, and it's absent once signed in. GitHub and
+LinkedIn carry the usual new-tab hint.

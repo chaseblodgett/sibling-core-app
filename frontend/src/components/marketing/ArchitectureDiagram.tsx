@@ -1,5 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { cardRadius } from "../../theme/theme";
+import { UnbrokenHyphens } from "./UnbrokenHyphens";
 import { visuallyHidden } from "./visuallyHidden";
 
 // `xs` is the stack, `md` the row.
@@ -30,20 +31,20 @@ export function ArchitectureDiagram() {
         sx={{
           display: "grid",
           // Tracks are boxes, the gaps arrows cross, and the hosts' padding and label rows.
-          // In the row layout, Services spans rows 4 to 7, which also hold Resend, the
-          // gap above Supabase, its label and file storage.
+          // In the row layout, Services reaches down to Resend's row, so its two calls
+          // run straight under Repositories.
           gridTemplateColumns: {
             xs: "12px minmax(0, 1fr) 12px minmax(0, 1fr) 16px 12px",
-            md: "minmax(0, 1fr) 40px 20px minmax(0, 1fr) 40px minmax(0, 0.8fr) 20px 40px 20px minmax(0, 1fr) 20px",
+            md: "minmax(0, 1fr) 24px 20px minmax(0, 1fr) 32px minmax(0, 1fr) 32px minmax(0, 1fr) 20px 24px 20px minmax(0, 1fr) 20px",
           },
           gridTemplateRows: {
             xs: `auto 28px ${LABEL_ROW} auto 28px auto 28px auto 12px 28px ${LABEL_ROW} auto 12px auto 12px 28px auto`,
-            md: `${LABEL_ROW} auto 32px auto 12px ${LABEL_ROW} auto 32px auto 20px`,
+            md: `${LABEL_ROW} auto 28px auto 20px 20px auto 20px`,
           },
         }}
       >
-        <Host name="Go API" areas={{ xs: "3 / 1 / 10 / 7", md: "1 / 3 / 11 / 8" }} />
-        <Host name="Supabase" areas={{ xs: "11 / 1 / 16 / 7", md: "6 / 9 / 11 / 12" }} />
+        <Host name="Go API" areas={{ xs: "3 / 1 / 10 / 7", md: "1 / 3 / 9 / 10" }} />
+        <Host name="Supabase" areas={{ xs: "11 / 1 / 16 / 7", md: "1 / 11 / 6 / 14" }} />
 
         <Part
           name="Browser"
@@ -51,27 +52,26 @@ export function ArchitectureDiagram() {
           areas={{ xs: "1 / 2 / 2 / 5", md: "2 / 1 / 3 / 2" }}
           standalone
         />
-        <Part name="Handlers" detail="HTTP" areas={{ xs: "4 / 2 / 5 / 3", md: "2 / 6 / 3 / 7" }} />
+        <Part name="Handlers" detail="HTTP" areas={{ xs: "4 / 2 / 5 / 3", md: "2 / 4 / 3 / 5" }} />
         <Part
           name="Background jobs"
           detail="Digest, demo cleanup"
-          areas={{ xs: "4 / 4 / 5 / 5", md: "4 / 4 / 8 / 5" }}
-          alignSelf="center"
+          areas={{ xs: "4 / 4 / 5 / 5", md: "4 / 4 / 5 / 5" }}
         />
-        <Part name="Services" detail="Rules" areas={{ xs: "6 / 2 / 7 / 5", md: "4 / 6 / 8 / 7" }} />
-        <Part name="Repositories" detail="SQL" areas={{ xs: "8 / 2 / 9 / 5", md: "9 / 6 / 10 / 7" }} />
-        <Part name="Postgres" areas={{ xs: "12 / 2 / 13 / 5", md: "9 / 10 / 10 / 11" }} />
-        <Part name="Private file storage" areas={{ xs: "14 / 2 / 15 / 5", md: "7 / 10 / 8 / 11" }} />
-        <Part name="Resend" detail="Email" areas={{ xs: "17 / 2 / 18 / 5", md: "4 / 10 / 5 / 11" }} standalone />
+        <Part name="Services" detail="Rules" areas={{ xs: "6 / 2 / 7 / 5", md: "2 / 6 / 8 / 7" }} />
+        <Part name="Repositories" detail="SQL" areas={{ xs: "8 / 2 / 9 / 5", md: "2 / 8 / 3 / 9" }} />
+        <Part name="Postgres" areas={{ xs: "12 / 2 / 13 / 5", md: "2 / 12 / 3 / 13" }} />
+        <Part name="Private file storage" areas={{ xs: "14 / 2 / 15 / 5", md: "4 / 12 / 5 / 13" }} />
+        <Part name="Resend" detail="Email" areas={{ xs: "17 / 2 / 18 / 5", md: "7 / 11 / 8 / 14" }} standalone />
 
-        {/* Row: browser to handlers, down the layers, jobs to services, then out to what each layer calls. */}
-        <Arrow layout="md" direction="right" area="2 / 2 / 3 / 6" />
-        <Arrow layout="md" direction="down" area="3 / 6 / 4 / 7" />
-        <Arrow layout="md" direction="down" area="8 / 6 / 9 / 7" />
-        <Arrow layout="md" direction="right" area="4 / 5 / 8 / 6" />
-        <Arrow layout="md" direction="right" area="4 / 7 / 5 / 10" />
-        <Arrow layout="md" direction="right" area="7 / 7 / 8 / 10" />
-        <Arrow layout="md" direction="right" area="9 / 7 / 10 / 10" />
+        {/* Row: the request path, browser to Postgres, then jobs to services, and services to storage and Resend. */}
+        <Arrow layout="md" direction="right" area="2 / 2 / 3 / 4" />
+        <Arrow layout="md" direction="right" area="2 / 5 / 3 / 6" />
+        <Arrow layout="md" direction="right" area="2 / 7 / 3 / 8" />
+        <Arrow layout="md" direction="right" area="2 / 9 / 3 / 12" />
+        <Arrow layout="md" direction="right" area="4 / 5 / 5 / 6" />
+        <Arrow layout="md" direction="right" area="4 / 7 / 5 / 12" />
+        <Arrow layout="md" direction="right" area="7 / 7 / 8 / 11" />
 
         {/* Stack: the same arrows in the same order, with services' two calls on one side line. */}
         <Arrow layout="xs" direction="down" area="2 / 2 / 4 / 3" />
@@ -126,15 +126,13 @@ interface PartProps extends HostProps {
   detail?: string;
   /** Not inside a `Host`. */
   standalone?: boolean;
-  alignSelf?: "center";
 }
 
-function Part({ name, detail, areas, standalone, alignSelf }: PartProps) {
+function Part({ name, detail, areas, standalone }: PartProps) {
   return (
     <Box
       sx={{
         gridArea: areas,
-        alignSelf,
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
@@ -151,7 +149,9 @@ function Part({ name, detail, areas, standalone, alignSelf }: PartProps) {
         {name}
       </Typography>
       {detail && (
-        <Typography sx={{ fontSize: 13, lineHeight: "18px", color: "text.secondary" }}>{detail}</Typography>
+        <Typography sx={{ fontSize: 13, lineHeight: "18px", color: "text.secondary" }}>
+          <UnbrokenHyphens text={detail} />
+        </Typography>
       )}
     </Box>
   );
