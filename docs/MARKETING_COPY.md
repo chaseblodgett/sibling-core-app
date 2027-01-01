@@ -672,3 +672,42 @@ text equivalent are UI strings, not user-approved copy.
 
 **Links:** "See the code on GitHub" (https://github.com/chaseblodgett),
 "Connect on LinkedIn" (https://www.linkedin.com/in/chase-blodgett/).
+
+---
+
+## 11. Metadata & social card
+
+Strings for `<head>`: the description and canonical each public page sets,
+and the Open Graph / Twitter card a link preview shows. Crawlers and link
+unfurlers don't run JavaScript, so the `/` values live statically in
+`frontend/index.html`; the other routes swap theirs in via
+`hooks/useDocumentMeta.ts`, each page passing its own title and description.
+Change a string here first, then in code.
+
+**Site-wide (and `/`):**
+- **Description** (the hero subhead, Option 1, verbatim): For siblings
+  sharing care for a parent, Caretree puts tasks, expenses, and documents in
+  one shared place everyone can see, so it's never a mystery who's actually
+  carrying what.
+- **`og:title` / `twitter:title`:** `Caretree · So no one sibling carries it all.`
+- **`og:description` / `twitter:description`:** the description above.
+- **`og:image:alt` / `twitter:image:alt`:** Caretree's wordmark above the
+  line "So no one sibling carries it all."
+- **`og:site_name`:** Caretree. **`og:locale`:** en_US. **`og:type`:** website.
+- **Tab title:** plain "Caretree" (unchanged).
+
+**Per route** (tab title is `"<Page> · Caretree"`; `og:title` and
+`twitter:title` follow it, and `og:description` / `twitter:description` follow
+the description):
+
+| Route | Title | Description |
+|---|---|---|
+| `/about` | About | Why Caretree exists, who it's for, and how it's built: a React app talking to a Go API, with Postgres and private file storage on Supabase. |
+| `/privacy` | Privacy | What Caretree keeps, where it lives, and who can see it. No ads, no analytics, no tracking scripts, and nothing about your family is ever sold. |
+| `/terms` | Terms | Caretree's terms in plain language: a free project run by one person, not a medical record or an emergency service. What your family adds stays yours. |
+| `/login` | Log in | Log in to Caretree to see your family's tasks, expenses, and documents in one shared place, or try the live demo without signing up. |
+| `/signup` | Sign up | Create a free Caretree account and give your siblings one shared place for a parent's tasks, expenses, and documents. |
+
+Each non-home description stays under 160 characters. The `/` one is the
+subhead and runs 176, accepted so it matches the hero word for word. None
+mentions an app store, an installable app, invite links, or HIPAA.
