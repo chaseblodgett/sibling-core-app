@@ -403,6 +403,13 @@ components:
     mountOnFirstTab: true
     placeholder: "quiet still panel, filling the reserved height; empty space for a visual with no panel of its own"
     errorFallback: "shared PreviewBoundary"
+  prose-page:
+    column: "680px, centred; holds the title block and each section"
+    h1: "Fraunces, 36px on phones, 48px from md"
+    intro: "18px, {colors.slate}"
+    updated: "{colors.slate}, a <time> element, omitted on a page with no date"
+    h2: "Fraunces, 22px"
+    body: "16px, {colors.slate}, 1.65 line-height"
 ---
 
 ## Overview
@@ -1155,6 +1162,13 @@ Safari would otherwise show them as rings; the strengths in the front
 matter are averages over it. Light and dark are tuned separately. It's
 the only decorative background in the system: don't reuse it behind app
 screens, and if it's ever the first thing you notice, turn it down.
+
+**`prose-page`** — `components/marketing/ProsePage.tsx`, the shell behind
+`/privacy`, `/terms`, and `/about`: a Fraunces h1, an 18px intro, an
+optional "last updated" date, then a run of `ProseSection`s (a Fraunces h2
+at 22px over a 16px body). The title block and each section sit in a
+centred 680px column. Anything else on the page, like the diagram on
+`/about`, can use the full page width.
 
 ### Inputs & Forms
 
