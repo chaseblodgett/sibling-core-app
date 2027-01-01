@@ -246,6 +246,7 @@ async function run(baseUrl, outDir) {
 
         const faqSection = sectionPage.getByRole("region", { name: "Frequently asked questions" });
         await faqSection.getByRole("button").first().click();
+        await sectionPage.mouse.move(0, 0); // so no question is captured in its hover colour
         await sectionPage.waitForTimeout(SETTLE_MS); // let the open transition finish
         await captureSection(faqSection, path.join(outDir, `faq-open-${tag}.png`));
         console.log(`done: faq-open ${tag}`);
