@@ -247,10 +247,10 @@ components:
     rounded: "{rounded.sm}"
   footer-region:
     backgroundColor: "{colors.canvas}"
-    textColor: "{colors.charcoal}"
-    typography: "{typography.body-sm}"
-    padding: "{spacing.section} {spacing.xxl}"
-    border: "1px solid {colors.hairline}"
+    textColor: "{colors.ink} for the column headings and logo wordmark, {colors.slate} for links, the tagline and the copyright line"
+    typography: "{typography.body-sm}, 500 weight, for links; regular weight for the tagline and the copyright line; 12px uppercase overline for each column heading"
+    padding: "{spacing.section} top and bottom; the shared Container gutter left and right"
+    border: "1px solid {colors.hairline} on top, except directly under Final CTA's hills on /, which are already this same colour"
   marketing-header:
     backgroundColor: transparent
     height: 64px
@@ -1938,3 +1938,12 @@ under "Navigation", mobile layout under "Collapsing Strategy"):
   spot on `/` and everywhere else.
 - The page root uses `overflow-x: clip`; `hidden` would make it a scroll
   container and stop the header from sticking.
+
+**Footer** (`components/marketing/MarketingFooter.tsx`, `siteLinks.ts`;
+`footer-region` above): logo and tagline beside three labelled columns from
+`md`, each its own `<ul>` inside one `nav aria-label="Footer"`; from `sm`
+those three columns run under the logo instead, two across only below that.
+Every row shares one height, so rows line up across columns. Try the demo
+is a real button, not a link, since it starts the demo rather than
+navigating, and it's absent once signed in. GitHub and LinkedIn carry the
+usual new-tab hint.

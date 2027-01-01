@@ -1,8 +1,7 @@
 import { Button } from "@mui/material";
-import { useStartDemo } from "../../hooks/useStartDemo";
+import { DEMO_LOADING_LABEL, useStartDemo } from "../../hooks/useStartDemo";
 
 const DEMO_LABEL = "Try the live demo";
-const DEMO_LOADING_LABEL = "Setting up your sample family…";
 
 /**
  * "Try the live demo" — the hero's contained button for a signed-out

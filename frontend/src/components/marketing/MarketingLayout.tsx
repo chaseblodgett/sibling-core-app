@@ -1,5 +1,6 @@
-import { Box, Container, Typography } from "@mui/material";
+import { Box } from "@mui/material";
 import type { ReactNode } from "react";
+import { MarketingFooter } from "./MarketingFooter";
 import { MarketingHeader } from "./MarketingHeader";
 import { useMarketingCta } from "./useMarketingCta";
 
@@ -21,13 +22,7 @@ export function MarketingLayout({ children }: { children: ReactNode }) {
         {children}
       </Box>
 
-      <Box component="footer" sx={{ py: 4, borderTop: 1, borderColor: "divider" }}>
-        <Container sx={{ maxWidth: 1200 }}>
-          <Typography variant="body2" color="text.secondary">
-            Caretree — built for siblings coordinating care for a parent.
-          </Typography>
-        </Container>
-      </Box>
+      <MarketingFooter signedIn={signedIn} />
     </Box>
   );
 }

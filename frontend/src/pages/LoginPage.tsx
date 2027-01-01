@@ -8,7 +8,7 @@ import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { useStartDemo } from "../hooks/useStartDemo";
+import { DEMO_LOADING_LABEL, useStartDemo } from "../hooks/useStartDemo";
 import { elevationShadow } from "../theme/elevation";
 import { cardRadius } from "../theme/theme";
 
@@ -146,7 +146,7 @@ export function LoginPage() {
               <Divider>or</Divider>
 
               <Button variant="text" onClick={startDemo} disabled={demoLoading} fullWidth>
-                {demoLoading ? "Setting up your sample family…" : "Try the live demo"}
+                {demoLoading ? DEMO_LOADING_LABEL : "Try the live demo"}
               </Button>
             </>
           )}

@@ -7,6 +7,7 @@ import type { MarshSibling } from "./marshShared";
 import { marshSiblings, siblingDaniel, siblingKevin, siblingSarah, withSiblingColors } from "./marshShared";
 import { SiblingAvatar } from "./SiblingAvatar";
 import type { RowKind, TravelRefs } from "./useTravel";
+import { visuallyHidden as visuallyHiddenBase } from "./visuallyHidden";
 import { smallPhone } from "./VignetteFrame";
 
 interface Message {
@@ -73,15 +74,9 @@ const MESSAGES: Message[] = [
 const KEPT = MESSAGES.filter((message) => message.becomes);
 
 // For the punctuation that only a screen reader needs, between the parts
-// that size and weight tell apart on screen.
-const visuallyHidden = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  overflow: "hidden",
-  clipPath: "inset(50%)",
-  whiteSpace: "pre",
-};
+// that size and weight tell apart on screen. `whiteSpace: "pre"` keeps that
+// punctuation's own spacing.
+const visuallyHidden = { ...visuallyHiddenBase, whiteSpace: "pre" };
 
 interface GroupChatProps {
   labelledBy: string;

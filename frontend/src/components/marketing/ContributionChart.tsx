@@ -23,16 +23,8 @@ import type { SiblingWithColor } from "./marshShared";
 import { buildMarshTasks } from "./marshTasks";
 import { SiblingAvatar } from "./SiblingAvatar";
 import { useReveal } from "./useReveal";
+import { visuallyHidden } from "./visuallyHidden";
 import type { Contribution } from "../../types";
-
-const visuallyHidden = {
-  position: "absolute",
-  width: "1px",
-  height: "1px",
-  overflow: "hidden",
-  clipPath: "inset(50%)",
-  whiteSpace: "nowrap",
-};
 
 const TASKS_LABEL = "Tasks finished";
 const MONEY_LABEL = "Money fronted";

@@ -3,6 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useNotify } from "../context/NotificationContext";
 
+// Shared by every caller's loading label (the hero, the footer), so the
+// copy can't drift between them.
+export const DEMO_LOADING_LABEL = "Setting up your sample family…";
+
 // Shared by the marketing hero and the login page — both just need a
 // button that spins up a demo account, drops the user straight into the
 // app, and surfaces a plain-spoken toast if the backend call fails.
