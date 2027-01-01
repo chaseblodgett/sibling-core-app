@@ -1,5 +1,7 @@
 // Copy: docs/MARKETING_COPY.md §5, in order.
 
+import { toJsonLd } from "./structuredData";
+
 export interface FaqLink {
   text: string;
   href: string;
@@ -54,10 +56,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
 ];
 
-/**
- * FAQPage structured data for the eight questions above. Every `<` is
- * written as `\u003c`, so an answer can't close the script tag early.
- */
+/** FAQPage structured data for the eight questions above. */
 export function faqJsonLd(): string {
   const schema = {
     "@context": "https://schema.org",
@@ -71,5 +70,5 @@ export function faqJsonLd(): string {
       },
     })),
   };
-  return JSON.stringify(schema).replace(/</g, "\\u003c");
+  return toJsonLd(schema);
 }

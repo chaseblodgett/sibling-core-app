@@ -10,6 +10,8 @@ import { MarketingLayout } from "../components/marketing/MarketingLayout";
 import { PrivacyTrust } from "../components/marketing/PrivacyTrust";
 import { ProductTour } from "../components/marketing/ProductTour";
 import { SoundFamiliar } from "../components/marketing/SoundFamiliar";
+import { HOME_DESCRIPTION } from "../components/marketing/marketingMeta";
+import { softwareApplicationJsonLd } from "../components/marketing/structuredData";
 import { useMarketingCta } from "../components/marketing/useMarketingCta";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
@@ -19,10 +21,7 @@ export function MarketingPage() {
   // No title, so arriving here from another page resets the tab to plain
   // "Caretree" instead of keeping that page's own. The description is the
   // hero subhead, the same as index.html's static one.
-  useDocumentMeta({
-    description:
-      "For siblings sharing care for a parent, Caretree puts tasks, expenses, and documents in one shared place everyone can see, so it's never a mystery who's actually carrying what.",
-  });
+  useDocumentMeta({ description: HOME_DESCRIPTION });
 
   // The browser looks for the hash's section before React has rendered it,
   // so a direct load of /#features has to be scrolled here instead.
@@ -53,6 +52,8 @@ export function MarketingPage() {
       <Faq />
 
       <FinalCta signedIn={signedIn} primaryCta={primaryCta} />
+
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: softwareApplicationJsonLd() }} />
     </MarketingLayout>
   );
 }

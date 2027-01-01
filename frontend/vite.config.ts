@@ -1,7 +1,50 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import type { Plugin } from 'vite'
 
 const FALLBACK_SITE_URL = 'http://localhost:4173'
+
+// The signed-in app's routes: crawlers have nothing to index behind the login.
+const PRIVATE_PATHS = ['/app', '/family', '/parents', '/tasks', '/calendar', '/expenses', '/documents', '/settings']
+const PUBLIC_PATHS = ['/', '/about', '/privacy', '/terms', '/login', '/signup']
+
+const robotsTxt = (siteUrl: string) =>
+  ['User-agent: *', 'Allow: /', ...PRIVATE_PATHS.map((path) => `Disallow: ${path}`), '', `Sitemap: ${siteUrl}/sitemap.xml`, ''].join('\n')
+
+// No lastmod or priority: there's no real value to put in them.
+const sitemapXml = (siteUrl: string) =>
+  [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...PUBLIC_PATHS.map((path) => `  <url><loc>${siteUrl}${path}</loc></url>`),
+    '</urlset>',
+    '',
+  ].join('\n')
+
+// Emits robots.txt and sitemap.xml into dist/, and serves the same strings
+// from the dev server so both environments agree.
+function siteFiles(siteUrl: string): Plugin {
+  const files: Record<string, { source: string; type: string }> = {
+    'robots.txt': { source: robotsTxt(siteUrl), type: 'text/plain; charset=utf-8' },
+    'sitemap.xml': { source: sitemapXml(siteUrl), type: 'application/xml; charset=utf-8' },
+  }
+  return {
+    name: 'caretree-site-files',
+    generateBundle() {
+      for (const [fileName, { source }] of Object.entries(files)) {
+        this.emitFile({ type: 'asset', fileName, source })
+      }
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const file = files[(req.url ?? '').split('?')[0].slice(1)]
+        if (!file) return next()
+        res.setHeader('Content-Type', file.type)
+        res.end(file.source)
+      })
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -17,6 +60,6 @@ export default defineConfig(({ mode }) => {
   process.env.VITE_SITE_URL = configured || FALLBACK_SITE_URL
 
   return {
-    plugins: [react()],
+    plugins: [react(), siteFiles(process.env.VITE_SITE_URL)],
   }
 })
