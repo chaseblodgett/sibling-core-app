@@ -2,6 +2,7 @@ import {
   Button,
   Divider,
   FormControlLabel,
+  Link,
   MenuItem,
   Paper,
   Select,
@@ -10,6 +11,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import { notificationPreferencesApi } from "../api/notificationPreferences";
 import { ApiError } from "../api/client";
 import { ConvertDemoDialog } from "../components/ConvertDemoDialog";
@@ -23,6 +25,10 @@ const CADENCE_LABEL: Record<DigestCadence, string> = {
   daily: "Daily",
   weekly: "Weekly",
 };
+
+// Shared so the privacy line below the card wraps inside the card's own
+// right edge instead of running wider than it.
+const SETTINGS_CARD_MAX_WIDTH = 480;
 
 export function SettingsPage() {
   const { user } = useAuth();
@@ -90,7 +96,7 @@ export function SettingsPage() {
         Notification preferences apply to every family you're part of.
       </Typography>
 
-      <Paper sx={{ p: 3, maxWidth: 480 }}>
+      <Paper sx={{ p: 3, maxWidth: SETTINGS_CARD_MAX_WIDTH }}>
         <Typography variant="h6" component="h2" gutterBottom>
           Email notifications
         </Typography>
@@ -145,6 +151,11 @@ export function SettingsPage() {
           </>
         )}
       </Paper>
+
+      <Typography sx={{ color: "text.secondary", fontSize: 13, mt: 2, maxWidth: SETTINGS_CARD_MAX_WIDTH }}>
+        The <Link component={RouterLink} to="/privacy">privacy page</Link> says what Caretree keeps and how to have
+        your account deleted.
+      </Typography>
 
       <ConvertDemoDialog open={convertDialogOpen} onClose={() => setConvertDialogOpen(false)} />
     </>

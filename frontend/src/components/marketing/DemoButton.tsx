@@ -4,9 +4,9 @@ import { DEMO_LOADING_LABEL, useStartDemo } from "../../hooks/useStartDemo";
 const DEMO_LABEL = "Try the live demo";
 
 /**
- * "Try the live demo" — the hero's contained button for a signed-out
- * visitor. The label stays sized to its own text, so the button grows
- * while the demo spins up rather than showing a spinner at a fixed width.
+ * "Try the live demo" — the contained button for a signed-out visitor.
+ * The label stays sized to its own text, so the button grows while the
+ * demo spins up rather than showing a spinner at a fixed width.
  */
 export function DemoButton() {
   const { start, loading } = useStartDemo();

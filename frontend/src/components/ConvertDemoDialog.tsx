@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useNotify } from "../context/NotificationContext";
+import { AuthConsentNote } from "./AuthConsentNote";
 import { FormDialog } from "./FormDialog";
 
 // Same rules as SignupPage.tsx — this dialog's form is a stand-in for that
@@ -111,6 +112,7 @@ export function ConvertDemoDialog({ open, onClose }: ConvertDemoDialogProps) {
       saving={submitting}
       saveLabel="Create account"
       noValidate
+      footerNote={<AuthConsentNote />}
     >
       {serverError && <Alert severity="error">{serverError}</Alert>}
       {/* The one thing a visitor can't guess from the form alone: the Marsh

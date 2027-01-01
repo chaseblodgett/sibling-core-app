@@ -1,4 +1,4 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from "@mui/material";
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from "@mui/material";
 import type { FormEvent, ReactNode } from "react";
 
 interface FormDialogProps {
@@ -23,6 +23,8 @@ interface FormDialogProps {
   // onSave ever runs, leaving that caller's own errors stale instead of
   // being recomputed.
   noValidate?: boolean;
+  // Shown below the action buttons, outside the scrolling content.
+  footerNote?: ReactNode;
   children: ReactNode;
 }
 
@@ -39,6 +41,7 @@ export function FormDialog({
   saveDisabled,
   saveLabel = "Save",
   noValidate,
+  footerNote,
   children,
 }: FormDialogProps) {
   function handleSubmit(e: FormEvent) {
@@ -55,7 +58,7 @@ export function FormDialog({
             {children}
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
+        <DialogActions sx={{ px: 3, pb: footerNote ? 1 : 2 }}>
           <Button onClick={onClose} color="inherit" disabled={saving}>
             Cancel
           </Button>
@@ -63,6 +66,7 @@ export function FormDialog({
             {saving ? "Saving…" : saveLabel}
           </Button>
         </DialogActions>
+        {footerNote && <Box sx={{ px: 3, pb: 2 }}>{footerNote}</Box>}
       </form>
     </Dialog>
   );

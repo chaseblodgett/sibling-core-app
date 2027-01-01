@@ -3,6 +3,7 @@ import { useTheme } from "@mui/material/styles";
 import { type FormEvent, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
+import { AuthConsentNote } from "../components/AuthConsentNote";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
@@ -159,6 +160,7 @@ export function SignupPage() {
           <Button type="submit" variant="contained" size="large" disabled={submitting} fullWidth>
             {submitting ? "Creating account…" : "Create account"}
           </Button>
+          <AuthConsentNote />
           <Typography variant="body2">
             Already have an account? <Link component={RouterLink} to="/login">Log in</Link>
           </Typography>

@@ -12,7 +12,7 @@ export function TermsPage() {
       <ProsePage
         title="Terms, in plain language"
         intro="Caretree is a free project built and run by one person, Chase Blodgett. Using it means you're okay with what's on this page."
-        updated={{ label: "December 30, 2026", dateTime: "2026-12-30" }}
+        updated={{ label: "January 1, 2027", dateTime: "2027-01-01" }}
       >
         <ProseSection title="What Caretree is">
           <Typography sx={proseBodySx}>
@@ -37,8 +37,9 @@ export function TermsPage() {
 
         <ProseSection title="What you add is yours">
           <Typography sx={proseBodySx}>
-            You keep ownership of everything your family puts in. Caretree stores it and shows it to your family, and
-            that's all. Only add information you have the right to share, especially about your parent.
+            You keep ownership of everything your family puts in. Caretree stores it, shows it to your family, and
+            puts some of it in the emails it sends, and that's all. Only add information you have the right to
+            share, especially about your parent.
           </Typography>
         </ProseSection>
 

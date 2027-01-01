@@ -343,12 +343,15 @@ Heading: **Frequently asked questions**. See §5 below for full Q&A copy.
 | "free... no paid tier today" | No billing/pricing/Stripe code at all | repo-wide search, no hits |
 | "Try the live demo" / no signup / "resets in 24 hours" | `POST /auth/demo`, isolated seeded family, 24h auto-expiry, no real emails | `service/demo_service.go`, `mailer` no-op guards |
 | "Access follows family membership. Only people who've joined your family can see what's in it. Joining takes your invite code and nothing else, so share it the way you'd share a house key." | Every family-scoped handler checks membership before acting; joining needs only a valid code, with no owner-approval step | `service/family_service.go` (`RequireMembership` runs on every family-scoped route; `JoinFamily` admits anyone with the code), called from `handler/activity_handler.go`, `export_handler.go`, `family_handler.go`, `contribution_handler.go`, `document_handler.go`, `task_handler.go`, `parent_handler.go`, `expense_handler.go` |
-| /privacy: "a scrambled (hashed) version of your password, never the password itself" | Passwords stored only as a bcrypt hash | `service/auth_service.go` (`SignUp`, `bcrypt.GenerateFromPassword`), `models/user.go` (`PasswordHash *string`, never serialized: `json:"-"`) |
-| /privacy: "If you sign in with Google, the ID Google gives your account instead of a password" | `GoogleSub` stored in place of a password hash for Google-only accounts | `models/user.go` (`GoogleSub`), `service/auth_service.go` (`SignInWithGoogle`) |
+| /privacy: "Your name, your email, and, if you set one, a scrambled (hashed) version of your password, never the password itself" | Passwords stored only as a bcrypt hash, and only when one is set: a Google-first signup creates a user with no password at all | `service/auth_service.go` (`SignUp`, `bcrypt.GenerateFromPassword`; `SignInWithGoogle`, which leaves `PasswordHash` unset for a brand-new account), `models/user.go` (`PasswordHash *string`, never serialized: `json:"-"`) |
+| /privacy: "If you sign in with Google, the ID Google gives your account" | `GoogleSub` stored in place of, or linked alongside, a password hash | `models/user.go` (`GoogleSub`), `service/auth_service.go` (`SignInWithGoogle`, `userRepo.LinkGoogleAccount`) |
 | /privacy: "Parents and their key info..., tasks and notes, expenses..., and documents" | `Parent`, `Task`, `TaskNote`, `Expense`, `Document` models all exist and are family-scoped | `models/parent.go`, `models/task.go`, `models/task_note.go`, `models/expense.go`, `models/document.go` |
-| /privacy: "A record of activity... An entry keeps the name of the thing even after the thing is deleted" | Activity entries snapshot actor/subject names at write time; `subject_id` has no foreign key, so deleting the task/expense/document/parent never removes or blanks its activity entries | `models/activity.go` (doc comment, `SubjectLabel`), `supabase/migrations/20261028000000_add_activity_log.sql` (`subject_id uuid` with no `references`, comment explains why) |
+| /privacy: "Who added or finished what, and who joined... An entry keeps the name of the thing even after the thing is deleted" | Every `logActivity` call site only ever logs a creation, completion, upload, or join, never an edit; entries snapshot actor/subject names at write time, and `subject_id` has no foreign key, so deleting the task/expense/document/parent never removes or blanks its activity entries | `service/task_service.go` (`task.created`, `task.completed`), `service/expense_service.go` (`expense.created`), `service/document_service.go` (`document.uploaded`), `service/parent_service.go` (`parent.created`), `service/family_service.go` (`member.joined`), `models/activity.go` (doc comment, `SubjectLabel`), `supabase/migrations/20261028000000_add_activity_log.sql` (`subject_id uuid` with no `references`, comment explains why) |
+| /privacy: "Server logs... your IP address, your browser type, and the address it asked for" | `middleware.RequestLogger()` is Echo's default request logger, applied to every request; its default config logs remote IP, user agent, and URI | `backend/api/cmd/server/main.go` (`e.Use(middleware.RequestLogger())`), `github.com/labstack/echo/v5/middleware` (`RequestLogger`'s default `RequestLoggerConfig`) |
+| /privacy: "Everyone in your family can see your name and email" | `GET /families/:id/members` only checks membership, not role, before returning every `Member`, which carries `Email` | `handler/family_handler.go` (`ListMembers`: `RequireMembership` only, no role check), `models/member.go` (`Member.Email`) |
+| /privacy: "If you turn your demo into a real account, that account is kept" | `ConvertDemo` updates the user row in place (`is_demo` cleared) rather than creating or deleting anything; the cleanup job explicitly skips any account whose `is_demo` has been cleared this way | `service/demo_service.go` (`ConvertDemo`), `repository/user_repository.go` (`ConvertFromDemo`: sets `is_demo = false`), `service/demo_cleanup_service.go` (doc comment: "Converted-out accounts... are never touched") |
 | /privacy: "Email addresses you invite... saved with your family" | `FamilyInvite.Email` persisted alongside `FamilyID` | `service/family_service.go` (`InviteMember`), `repository/family_repository.go` (`CreateInvite`) |
-| /privacy: "Everything except files is in a Postgres database hosted by Supabase. Files are in Supabase's private storage" | Supabase Postgres + a private (`public = false`) storage bucket | `supabase/config.toml` (`[storage.buckets.documents]`) |
+| /privacy: "Everything except files and server logs is in a Postgres database hosted by Supabase. Files are in Supabase's private storage" | Supabase Postgres + a private (`public = false`) storage bucket; server logs go to the process's own log output, never a database table | `supabase/config.toml` (`[storage.buckets.documents]`), `cmd/server/main.go` (`middleware.RequestLogger()` writes via `echo.Context.Logger()`, not a repository) |
 | /privacy: "The demo... expires after 24 hours, and the sample family, its files, and its accounts are deleted soon after" | 24h demo expiry; cleanup job deletes storage objects, then the family row (cascades), then the demo user rows | `demoseed/apply.go` (`demoDuration = 24 * time.Hour`), `service/demo_cleanup_service.go` (`cleanupFamily`: `storage.Delete`, `familyRepo.Delete`, `userRepo.Delete`), `scheduler/democleanup.go` |
 | /privacy: "Caretree sends family invites, a note when a task is assigned to you, and a digest if you ask for one" | `Mailer` interface has exactly these three sends | `mailer/mailer.go` (`SendFamilyInvite`, `SendTaskAssigned`, `SendDigest`) |
 | /privacy: "The digest is off until you turn it on" | New users default to `DigestCadence: "none"` | `service/notification_preferences_service.go` (`defaultNotificationPreferences`) |
@@ -362,6 +365,7 @@ Heading: **Frequently asked questions**. See §5 below for full Q&A copy.
 | /privacy: "You can delete tasks, expenses, and documents yourself, and a family's owner can delete a parent's profile" | Task/expense/document deletes require only non-viewer membership; parent delete requires the `owner` role | `handler/task_handler.go`, `handler/expense_handler.go`, `handler/document_handler.go` (`requireNotViewer`), `handler/parent_handler.go` (`DeleteParent`: `requester.Role != "owner"`) |
 | /privacy: "There's no button yet for deleting a whole family or your account" | No family-delete or account-delete route is registered anywhere | `handler/family_handler.go` (`RegisterRoutes` has no family `DELETE`), `handler/auth_handler.go` (`RegisterRoutes` has no account-deletion route) |
 | /terms: "Money... Caretree doesn't move money, and settling up happens between you" | Balances are computed arithmetic over logged splits; no payment processor integration anywhere | `service/expense_service.go` (`GetBalances`), repo-wide search for `stripe`/`payment`, no hits |
+| /terms: "Caretree stores it, shows it to your family, and puts some of it in the emails it sends" | A task's title goes out in its assignment email; a digest email's lines are built from activity entries carrying task titles, expense descriptions, and document names | `mailer/mailer.go` (`TaskAssignedEmail.TaskTitle`), `service/digest_service.go` (`describeActivity`, `sendDigest`) |
 | /about: "React 19, TypeScript, and MUI, with a custom theme in light and dark" | Matches installed versions; a custom MUI theme with a light/dark mode toggle | `frontend/package.json` (`react ^19.2.8`, `@mui/material`, `typescript`), `frontend/src/theme/theme.ts`, `frontend/src/context/ThemeModeContext.tsx` |
 | /about: "Go with Echo, in three layers... Services are unit-tested against mocked repositories" | `handler`/`service`/`repository` packages; service tests use generated repository mocks | `backend/api/go.mod` (`labstack/echo/v5`), `backend/api/internal/{handler,service,repository}`, e.g. `service/task_service_test.go` importing `test/mock/mock_repository` |
 | /about: "Postgres and private file storage, both on Supabase. The browser never talks to either one directly" | API-proxied storage access, private bucket; `frontend/src/api/supabaseClient.ts` creates a Supabase client but nothing in the frontend imports it, so it's dead code, not a path the browser actually uses | `supabase/config.toml`, `backend/api/internal/storage/supabase.go` (only `Upload`/`Download`/`Delete`, no signed/public URL), `frontend/src/api/supabaseClient.ts` (unreferenced anywhere else in `frontend/src`) |
@@ -501,39 +505,45 @@ Neither legal page below has been reviewed by a lawyer.
 paid for what, a scan of an insurance card. This page says what's kept,
 where it lives, and who can see it.
 
-*Last updated December 30, 2026*
+*Last updated January 1, 2027*
 
 **What Caretree stores**
-- **Your account.** Your name, your email, and a scrambled (hashed)
-  version of your password, never the password itself. If you sign in
-  with Google, the ID Google gives your account instead of a password.
+- **Your account.** Your name, your email, and, if you set one, a
+  scrambled (hashed) version of your password, never the password
+  itself. If you sign in with Google, the ID Google gives your
+  account.
 - **What your family adds.** Parents and their key info (doctor,
   medications, allergies, insurance, emergency contact), tasks and
   notes, expenses and who owes what, and documents.
-- **A record of activity.** Who added, changed, or finished what, so
-  your family can see it. An entry keeps the name of the thing even
-  after the thing is deleted.
+- **A record of activity.** Who added or finished what, and who
+  joined, so your family can see it. An entry keeps the name of the
+  thing even after the thing is deleted.
 - **Email addresses you invite.** If you invite a sibling by email,
   their address is saved with your family.
+- **Server logs.** When your browser contacts Caretree's server, the
+  server's log records your IP address, your browser type, and the
+  address it asked for.
 
 **Where it lives**
-Everything except files is in a Postgres database hosted by Supabase.
-Files are in Supabase's private storage. There are no public links to
-them: each download goes through Caretree's own server, which first
-checks that you belong to that family.
+Everything except files and server logs is in a Postgres database
+hosted by Supabase. Files are in Supabase's private storage. There are
+no public links to them: each download goes through Caretree's own
+server, which first checks that you belong to that family.
 
 **Who can see it**
 Only people who've joined your family. Joining takes your invite code
 and nothing else, so anyone you give it to can get in, and so can
 anyone they pass it to. Viewers can see everything and change nothing.
-I run the servers and the database, so I'm technically able to see
-what's stored too.
+Everyone in your family can see your name and email. I run the
+servers and the database, so I'm technically able to see what's
+stored too.
 
 **The demo**
 Each demo is its own sample family with made-up people, separate from
 every real family. It expires after 24 hours, and the sample family,
-its files, and its accounts are deleted soon after. Please don't put
-real medical details in it.
+its files, and its accounts are deleted soon after. If you turn your
+demo into a real account, that account is kept. Please don't put real
+medical details in it.
 
 **Emails**
 Caretree sends family invites, a note when a task is assigned to you,
@@ -568,7 +578,7 @@ and I'll do it by hand.
 **Intro:** Caretree is a free project built and run by one person,
 Chase Blodgett. Using it means you're okay with what's on this page.
 
-*Last updated December 30, 2026*
+*Last updated January 1, 2027*
 
 - **What Caretree is.** A shared place for a family to keep track of a
   parent's care: tasks, expenses, documents, and key info. It's free,
@@ -579,9 +589,10 @@ Chase Blodgett. Using it means you're okay with what's on this page.
 - **Your account.** Use a real email address and keep your password to
   yourself. You're responsible for who you give your invite code to.
 - **What you add is yours.** You keep ownership of everything your
-  family puts in. Caretree stores it and shows it to your family, and
-  that's all. Only add information you have the right to share,
-  especially about your parent.
+  family puts in. Caretree stores it, shows it to your family, and
+  puts some of it in the emails it sends, and that's all. Only add
+  information you have the right to share, especially about your
+  parent.
 - **Fair use.** Don't use Caretree to break the law, to get into a
   family that isn't yours, or to disrupt it for other people. I can
   remove an account that does.
@@ -594,6 +605,18 @@ Chase Blodgett. Using it means you're okay with what's on this page.
   can't afford to lose.
 - **Changes.** If these terms change, this page changes, along with the
   date at the top.
+
+### Links from the app
+
+Not yet approved by Chase.
+
+- **Signup, and the convert-demo dialog:** "By creating an account,
+  you're okay with the terms. The privacy page says what's kept."
+  ("terms" links to `/terms`, "privacy page" to `/privacy`, both
+  opening in a new tab.)
+- **Settings:** "The privacy page says what Caretree keeps and how to
+  have your account deleted." ("privacy page" links to `/privacy`, in
+  the same tab.)
 
 ### /about
 

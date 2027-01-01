@@ -248,7 +248,7 @@ components:
   footer-region:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.ink} for the column headings and logo wordmark, {colors.slate} for links, the tagline and the copyright line"
-    typography: "{typography.body-sm}, 500 weight, for links; regular weight for the tagline and the copyright line; 12px 600 uppercase overline for each column heading"
+    typography: "{typography.body-sm}, 500 weight, for links; regular weight for the tagline and the copyright line; 12px uppercase overline, 600 weight, for each column heading"
     padding: "{spacing.section} top and bottom; the shared Container gutter left and right"
     border: "1px solid {colors.hairline} on top, except directly under Final CTA's hills on /, which are already this same colour"
   marketing-header:
@@ -1536,6 +1536,13 @@ which would sit on the login/signup card like a hole punched through
 to a light theme. Any future embedded third-party widget should get
 the same check: does it have a dark variant, and if not, does its
 default look acceptable against `{colors.canvas}`?
+
+### Account-creation consent line (`components/AuthConsentNote.tsx`)
+
+Under "Create account" on the signup card and in the convert-demo
+dialog's footer (`FormDialog`'s `footerNote` prop): a line linking to
+`/terms` and `/privacy`, each opening in a new tab so neither form
+loses what's already typed.
 
 ### Per-page browser tab titles
 

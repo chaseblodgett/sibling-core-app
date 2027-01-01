@@ -14,35 +14,39 @@ export function PrivacyPage() {
       <ProsePage
         title="Privacy, in plain language"
         intro="Caretree holds things that matter: a parent's medications, who paid for what, a scan of an insurance card. This page says what's kept, where it lives, and who can see it."
-        updated={{ label: "December 30, 2026", dateTime: "2026-12-30" }}
+        updated={{ label: "January 1, 2027", dateTime: "2027-01-01" }}
       >
         <ProseSection title="What Caretree stores">
           <ProseList>
             <li>
-              <Lead>Your account.</Lead> Your name, your email, and a scrambled (hashed) version of your password,
-              never the password itself. If you sign in with Google, the ID Google gives your account instead of a
-              password.
+              <Lead>Your account.</Lead> Your name, your email, and, if you set one, a scrambled (hashed) version of
+              your password, never the password itself. If you sign in with Google, the ID Google gives your
+              account.
             </li>
             <li>
               <Lead>What your family adds.</Lead> Parents and their key info (doctor, medications, allergies,
               insurance, emergency contact), tasks and notes, expenses and who owes what, and documents.
             </li>
             <li>
-              <Lead>A record of activity.</Lead> Who added, changed, or finished what, so your family can see it. An
-              entry keeps the name of the thing even after the thing is deleted.
+              <Lead>A record of activity.</Lead> Who added or finished what, and who joined, so your family can see
+              it. An entry keeps the name of the thing even after the thing is deleted.
             </li>
             <li>
               <Lead>Email addresses you invite.</Lead> If you invite a sibling by email, their address is saved with
               your family.
+            </li>
+            <li>
+              <Lead>Server logs.</Lead> When your browser contacts Caretree's server, the server's log records your
+              IP address, your browser type, and the address it asked for.
             </li>
           </ProseList>
         </ProseSection>
 
         <ProseSection title="Where it lives">
           <Typography sx={proseBodySx}>
-            Everything except files is in a Postgres database hosted by Supabase. Files are in Supabase's private
-            storage. There are no public links to them: each download goes through Caretree's own server, which first
-            checks that you belong to that family.
+            Everything except files and server logs is in a Postgres database hosted by Supabase. Files are in
+            Supabase's private storage. There are no public links to them: each download goes through Caretree's own
+            server, which first checks that you belong to that family.
           </Typography>
         </ProseSection>
 
@@ -50,15 +54,16 @@ export function PrivacyPage() {
           <Typography sx={proseBodySx}>
             Only people who've joined your family. Joining takes your invite code and nothing else, so anyone you
             give it to can get in, and so can anyone they pass it to. Viewers can see everything and change nothing.
-            I run the servers and the database, so I'm technically able to see what's stored too.
+            Everyone in your family can see your name and email. I run the servers and the database, so I'm
+            technically able to see what's stored too.
           </Typography>
         </ProseSection>
 
         <ProseSection title="The demo">
           <Typography sx={proseBodySx}>
             Each demo is its own sample family with made-up people, separate from every real family. It expires after
-            24 hours, and the sample family, its files, and its accounts are deleted soon after. Please don't put
-            real medical details in it.
+            24 hours, and the sample family, its files, and its accounts are deleted soon after. If you turn your
+            demo into a real account, that account is kept. Please don't put real medical details in it.
           </Typography>
         </ProseSection>
 
