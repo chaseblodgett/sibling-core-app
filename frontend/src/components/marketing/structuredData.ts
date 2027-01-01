@@ -3,7 +3,7 @@ import { GITHUB_URL, LINKEDIN_URL } from "./siteLinks";
 
 /**
  * Serializes schema.org data for a `<script type="application/ld+json">`.
- * Every `<` is written as `<`, so a string can't close the script tag
+ * Every `<` is written as `\u003c`, so a string can't close the script tag
  * early.
  */
 export function toJsonLd(schema: object): string {
