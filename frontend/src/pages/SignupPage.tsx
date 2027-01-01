@@ -7,7 +7,7 @@ import { AuthConsentNote } from "../components/AuthConsentNote";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { elevationShadow } from "../theme/elevation";
 import { cardRadius } from "../theme/theme";
 
@@ -22,7 +22,11 @@ interface FieldErrors {
 }
 
 export function SignupPage() {
-  useDocumentTitle("Sign up");
+  useDocumentMeta({
+    title: "Sign up",
+    description:
+      "Create a free Caretree account and give your siblings one shared place for a parent's tasks, expenses, and documents.",
+  });
   const { signUp, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const theme = useTheme();

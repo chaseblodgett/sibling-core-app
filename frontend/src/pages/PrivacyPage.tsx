@@ -4,10 +4,14 @@ import { MarketingLayout } from "../components/marketing/MarketingLayout";
 import { OpensInNewTab } from "../components/marketing/OpensInNewTab";
 import { Lead, ProseList, ProsePage, ProseSection, proseBodySx } from "../components/marketing/ProsePage";
 import { DELETION_CONTACT_URL } from "../components/marketing/siteLinks";
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 export function PrivacyPage() {
-  useDocumentTitle("Privacy");
+  useDocumentMeta({
+    title: "Privacy",
+    description:
+      "What Caretree keeps, where it lives, and who can see it. No ads, no analytics, no tracking scripts, and nothing about your family is ever sold.",
+  });
 
   return (
     <MarketingLayout>

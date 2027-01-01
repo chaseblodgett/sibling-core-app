@@ -1544,17 +1544,28 @@ dialog's footer (`FormDialog`'s `footerNote` prop): a line linking to
 `/terms` and `/privacy`, each opening in a new tab so neither form
 loses what's already typed.
 
-### Per-page browser tab titles
+### Per-page titles and meta (`hooks/useDocumentMeta.ts`)
 
 `Layout.tsx` sets `document.title` to `"<current nav item> · Caretree"`
 in an effect keyed on `location.pathname`, matched against its own
 `navItems` array — one list drives both the nav links and the title, so
 there's nothing to keep in sync by hand. Pages outside `Layout` (Login,
-Signup, and the public marketing pages) use the small
-`hooks/useDocumentTitle.ts` hook instead. It takes the title string to
-show. Called with none, it resets the tab to plain "Caretree" instead —
-`MarketingPage.tsx` calls it this way, so arriving at `/` from `/login`
-or one of the other public pages resets whatever title that page had set.
+Signup, and the public marketing pages) use `useDocumentMeta({ title,
+description })` instead, each page passing its own strings from
+`docs/MARKETING_COPY.md` §11 right at the call. It sets the tab to
+`"<title> · Caretree"` (plain "Caretree" with no title — `MarketingPage.tsx`
+calls it this way, so arriving at `/` from another page resets the tab), and
+rewrites the description, canonical link, `og:url`, and og/twitter title and
+description to match, with the canonical and `og:url` built from
+`VITE_SITE_URL` plus the current path.
+
+Those tags live statically in `index.html`, carrying the `/` values, because
+crawlers and link unfurlers don't run JavaScript. The hook edits them in
+place rather than rendering React 19 `<title>`/`<meta>` (which would add a
+second copy beside the static ones) and, when a page unmounts, restores the
+`index.html` values it captured at load, so app routes show the site-wide
+ones. `VITE_SITE_URL` is normalized in `vite.config.ts`, which falls back to
+`http://localhost:4173` with a warning when it's unset.
 
 ### Responsive nav (`components/Layout.tsx`, `components/Sidebar.tsx`, `components/MobileTabBar.tsx`, `components/MoreSheet.tsx`)
 

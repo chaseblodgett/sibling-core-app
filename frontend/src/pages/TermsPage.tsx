@@ -2,10 +2,14 @@
 import { Typography } from "@mui/material";
 import { MarketingLayout } from "../components/marketing/MarketingLayout";
 import { ProsePage, ProseSection, proseBodySx } from "../components/marketing/ProsePage";
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 export function TermsPage() {
-  useDocumentTitle("Terms");
+  useDocumentMeta({
+    title: "Terms",
+    description:
+      "Caretree's terms in plain language: a free project run by one person, not a medical record or an emergency service. What your family adds stays yours.",
+  });
 
   return (
     <MarketingLayout>

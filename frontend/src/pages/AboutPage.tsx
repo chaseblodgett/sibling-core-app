@@ -5,7 +5,7 @@ import { MarketingLayout } from "../components/marketing/MarketingLayout";
 import { OpensInNewTab } from "../components/marketing/OpensInNewTab";
 import { Lead, ProseColumn, ProseList, ProsePage, ProseSection, proseBodySx } from "../components/marketing/ProsePage";
 import { GITHUB_URL, LINKEDIN_URL } from "../components/marketing/siteLinks";
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 // Chase: replace all three with your own story before this page ships.
 const STORY_PLACEHOLDERS = [
@@ -15,7 +15,11 @@ const STORY_PLACEHOLDERS = [
 ];
 
 export function AboutPage() {
-  useDocumentTitle("About");
+  useDocumentMeta({
+    title: "About",
+    description:
+      "Why Caretree exists, who it's for, and how it's built: a React app talking to a Go API, with Postgres and private file storage on Supabase.",
+  });
 
   return (
     <MarketingLayout>

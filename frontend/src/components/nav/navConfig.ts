@@ -40,7 +40,7 @@ export const navSections: NavSection[] = [
 ];
 
 // All nav destinations flattened, for the per-page browser-tab-title
-// lookup (DESIGN.md "Per-page browser tab titles") — one list still
+// lookup (DESIGN.md "Per-page titles and meta") — one list still
 // drives both the nav and the title.
 export const allNavItems: NavItem[] = navSections.flatMap((section) => section.items);
 

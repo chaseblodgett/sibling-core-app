@@ -11,14 +11,18 @@ import { PrivacyTrust } from "../components/marketing/PrivacyTrust";
 import { ProductTour } from "../components/marketing/ProductTour";
 import { SoundFamiliar } from "../components/marketing/SoundFamiliar";
 import { useMarketingCta } from "../components/marketing/useMarketingCta";
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 export function MarketingPage() {
   const { signedIn, primaryCta } = useMarketingCta();
 
-  // No title, so arriving here from another page resets the tab instead of
-  // keeping that page's own.
-  useDocumentTitle();
+  // No title, so arriving here from another page resets the tab to plain
+  // "Caretree" instead of keeping that page's own. The description is the
+  // hero subhead, the same as index.html's static one.
+  useDocumentMeta({
+    description:
+      "For siblings sharing care for a parent, Caretree puts tasks, expenses, and documents in one shared place everyone can see, so it's never a mystery who's actually carrying what.",
+  });
 
   // The browser looks for the hash's section before React has rendered it,
   // so a direct load of /#features has to be scrolled here instead.

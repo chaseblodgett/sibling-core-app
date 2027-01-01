@@ -7,7 +7,7 @@ import { ApiError } from "../api/client";
 import { GoogleSignInButton } from "../components/GoogleSignInButton";
 import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { DEMO_LOADING_LABEL, useStartDemo } from "../hooks/useStartDemo";
 import { elevationShadow } from "../theme/elevation";
 import { cardRadius } from "../theme/theme";
@@ -20,7 +20,11 @@ interface FieldErrors {
 }
 
 export function LoginPage() {
-  useDocumentTitle("Log in");
+  useDocumentMeta({
+    title: "Log in",
+    description:
+      "Log in to Caretree to see your family's tasks, expenses, and documents in one shared place, or try the live demo without signing up.",
+  });
   const { login, loginWithGoogle, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
