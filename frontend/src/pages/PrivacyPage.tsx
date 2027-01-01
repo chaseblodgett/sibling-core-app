@@ -1,20 +1,10 @@
 // Not reviewed by a lawyer. Get that done before real families rely on it.
-import { Box, Link, Typography } from "@mui/material";
-import type { ReactNode } from "react";
+import { Link, Typography } from "@mui/material";
 import { MarketingLayout } from "../components/marketing/MarketingLayout";
-import { ProsePage, ProseSection, proseBodySx } from "../components/marketing/ProsePage";
+import { OpensInNewTab } from "../components/marketing/OpensInNewTab";
+import { Lead, ProseList, ProsePage, ProseSection, proseBodySx } from "../components/marketing/ProsePage";
 import { DELETION_CONTACT_URL } from "../components/marketing/siteLinks";
-import { visuallyHidden } from "../components/marketing/visuallyHidden";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-
-// The bold lead that opens each item of "What Caretree stores".
-function Lead({ children }: { children: ReactNode }) {
-  return (
-    <Box component="span" sx={{ fontWeight: 600, color: "text.primary" }}>
-      {children}
-    </Box>
-  );
-}
 
 export function PrivacyPage() {
   useDocumentTitle("Privacy");
@@ -27,7 +17,7 @@ export function PrivacyPage() {
         updated={{ label: "December 30, 2026", dateTime: "2026-12-30" }}
       >
         <ProseSection title="What Caretree stores">
-          <Box component="ul" sx={{ ...proseBodySx, pl: 3, m: 0, display: "flex", flexDirection: "column", gap: 1.5 }}>
+          <ProseList>
             <li>
               <Lead>Your account.</Lead> Your name, your email, and a scrambled (hashed) version of your password,
               never the password itself. If you sign in with Google, the ID Google gives your account instead of a
@@ -45,7 +35,7 @@ export function PrivacyPage() {
               <Lead>Email addresses you invite.</Lead> If you invite a sibling by email, their address is saved with
               your family.
             </li>
-          </Box>
+          </ProseList>
         </ProseSection>
 
         <ProseSection title="Where it lives">
@@ -103,10 +93,7 @@ export function PrivacyPage() {
             profile. There's no button yet for deleting a whole family or your account. To have either one deleted,{" "}
             <Link href={DELETION_CONTACT_URL} target="_blank" rel="noopener noreferrer" underline="always">
               message me on LinkedIn
-              <Box component="span" sx={visuallyHidden}>
-                {" "}
-                (opens in new tab)
-              </Box>
+              <OpensInNewTab />
             </Link>{" "}
             and I'll do it by hand.
           </Typography>

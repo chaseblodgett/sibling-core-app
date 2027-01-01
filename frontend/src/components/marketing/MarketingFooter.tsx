@@ -4,9 +4,9 @@ import { Link as RouterLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { DEMO_LOADING_LABEL, useStartDemo } from "../../hooks/useStartDemo";
 import { Logo } from "../Logo";
+import { OpensInNewTab } from "./OpensInNewTab";
 import { sectionLinkProps } from "./sectionLink";
 import { GITHUB_URL, LINKEDIN_URL } from "./siteLinks";
-import { visuallyHidden } from "./visuallyHidden";
 
 const DEMO_LABEL = "Try the demo";
 
@@ -128,10 +128,7 @@ function ExternalFooterLink({ href, children }: { href: string; children: ReactN
   return (
     <Link href={href} target="_blank" rel="noopener noreferrer" underline="hover" sx={{ ...rowSx, ...linkSx }}>
       {children}
-      <Box component="span" sx={visuallyHidden}>
-        {" "}
-        (opens in new tab)
-      </Box>
+      <OpensInNewTab />
     </Link>
   );
 }

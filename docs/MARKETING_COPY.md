@@ -633,5 +633,19 @@ Below the placeholders, this paragraph is real copy, not a placeholder:
   family activity into a daily or weekly email. If nothing happened,
   nothing is sent.
 
+**Diagram**, between the lead line and the list. The caption, labels and
+text equivalent are UI strings, not user-approved copy.
+- **Caption:** "How the pieces of Caretree fit together."
+- **Labels:** Browser (React single-page app); Go API, holding Handlers
+  (HTTP), Services (Rules), Repositories (SQL) and Background jobs
+  (Digest, demo cleanup); Supabase, holding Postgres and Private file
+  storage; Resend (Email).
+- **For screen readers, in place of the drawing:** "The React single-page
+  app in the browser calls the Go API. Inside the API, handlers call
+  services, and services call repositories. Two background jobs, the
+  digest and the demo cleanup, call services too. Repositories query
+  Postgres. Services use the private file storage and send email through
+  Resend. Postgres and the file storage are both on Supabase."
+
 **Links:** "See the code on GitHub" (https://github.com/chaseblodgett),
 "Connect on LinkedIn" (https://www.linkedin.com/in/chase-blodgett/).

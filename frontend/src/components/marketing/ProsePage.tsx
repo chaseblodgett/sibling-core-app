@@ -29,7 +29,7 @@ interface ProsePageUpdated {
 interface ProsePageProps {
   title: string;
   updated?: ProsePageUpdated;
-  intro: string;
+  intro?: string;
   children: ReactNode;
 }
 
@@ -43,9 +43,11 @@ export function ProsePage({ title, updated, intro, children }: ProsePageProps) {
             <Typography variant="h1" sx={{ fontSize: { xs: 36, md: 48 }, textWrap: "balance" }}>
               {title}
             </Typography>
-            <Typography sx={{ mt: 3, fontSize: 18, lineHeight: 1.6, color: "text.secondary", textWrap: "pretty" }}>
-              {intro}
-            </Typography>
+            {intro && (
+              <Typography sx={{ mt: 3, fontSize: 18, lineHeight: 1.6, color: "text.secondary", textWrap: "pretty" }}>
+                {intro}
+              </Typography>
+            )}
             {updated && (
               <Typography sx={{ mt: 2, color: "text.secondary" }}>
                 Last updated <time dateTime={updated.dateTime}>{updated.label}</time>
@@ -73,5 +75,22 @@ export function ProseSection({ title, children }: ProseSectionProps) {
       </Typography>
       {children}
     </ProseColumn>
+  );
+}
+
+/** A bulleted list whose items each open with a `Lead`. */
+export function ProseList({ children }: { children: ReactNode }) {
+  return (
+    <Box component="ul" sx={{ ...proseBodySx, pl: 3, m: 0, display: "flex", flexDirection: "column", gap: 1.5 }}>
+      {children}
+    </Box>
+  );
+}
+
+export function Lead({ children }: { children: ReactNode }) {
+  return (
+    <Box component="span" sx={{ fontWeight: 600, color: "text.primary" }}>
+      {children}
+    </Box>
   );
 }

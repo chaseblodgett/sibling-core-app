@@ -406,10 +406,23 @@ components:
   prose-page:
     column: "680px, centred; holds the title block and each section"
     h1: "Fraunces, 36px on phones, 48px from md"
-    intro: "18px, {colors.slate}"
+    intro: "18px, {colors.slate}, omitted on /about"
     updated: "{colors.slate}, a <time> element, omitted on a page with no date"
     h2: "Fraunces, 22px"
     body: "16px, {colors.slate}, 1.65 line-height"
+    list: "bulleted, 12px apart, each item opening with a 600 {colors.ink} lead"
+  story-placeholder:
+    border: "1px dashed {colors.slate}"
+    backgroundColor: transparent
+    textColor: "{colors.slate}"
+    rounded: "{rounded.md}"
+    padding: 20px
+  architecture-diagram:
+    layout: "a row up to 960px wide from md, a stack up to 480px below"
+    group: "{colors.canvas}, 1px {colors.hairline}, {rounded.lg}, 13px 600 {colors.slate} label"
+    box: "1px {colors.hairline}, {rounded.md}, 64px min height; {colors.surface} inside a group, {colors.canvas} on its own"
+    label: "14px, 600, {colors.ink}, over a 13px {colors.slate} detail"
+    connector: "1px {colors.slate}, 6px solid head"
 ---
 
 ## Overview
@@ -1164,11 +1177,24 @@ the only decorative background in the system: don't reuse it behind app
 screens, and if it's ever the first thing you notice, turn it down.
 
 **`prose-page`** — `components/marketing/ProsePage.tsx`, the shell behind
-`/privacy`, `/terms`, and `/about`: a Fraunces h1, an 18px intro, an
-optional "last updated" date, then a run of `ProseSection`s (a Fraunces h2
+`/privacy`, `/terms`, and `/about`: a Fraunces h1, an optional 18px
+intro and "last updated" date, then a run of `ProseSection`s (a Fraunces h2
 at 22px over a 16px body). The title block and each section sit in a
 centred 680px column. Anything else on the page, like the diagram on
-`/about`, can use the full page width.
+`/about`, can use the full page width. `ProseList` and `Lead` make a
+bulleted list whose items each open with a bold lead.
+
+**`story-placeholder`** — `pages/AboutPage.tsx`. A dashed outline around
+bracketed text that Chase still has to replace. Dashed means unfinished:
+don't use it on finished content, and don't ship the page with one left.
+
+**`architecture-diagram`** — `components/marketing/ArchitectureDiagram.tsx`,
+on `/about`. What calls what: the browser, the Go API's layers and jobs,
+Supabase, and Resend. Boxes and connectors are cells of one grid,
+so every connector ends on a box at any width. In the stack, services'
+calls to storage and Resend run down the right side, around the boxes
+between. No garden colours: on the public pages each of those stands for
+a feature. Screen readers get one paragraph in place of the drawing.
 
 ### Inputs & Forms
 
