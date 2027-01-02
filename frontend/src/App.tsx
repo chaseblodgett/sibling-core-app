@@ -1,52 +1,65 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
-import { Layout } from "./components/Layout";
-import { ProtectedRoute } from "./components/ProtectedRoute";
+import {
+  CalendarPage,
+  DashboardPage,
+  DocumentsPage,
+  EmergencyCardPage,
+  ExpensesPage,
+  FamilyPage,
+  Layout,
+  NotFoundPage,
+  ParentsPage,
+  SettingsPage,
+  TasksPage,
+} from "./appRoutes";
+import { RouteFallback } from "./components/RouteFallback";
 import { ScrollToTop } from "./components/ScrollToTop";
-import { AboutPage } from "./pages/AboutPage";
-import { CalendarPage } from "./pages/CalendarPage";
-import { DashboardPage } from "./pages/DashboardPage";
-import { DocumentsPage } from "./pages/DocumentsPage";
-import { EmergencyCardPage } from "./pages/EmergencyCardPage";
-import { ExpensesPage } from "./pages/ExpensesPage";
-import { FamilyPage } from "./pages/FamilyPage";
-import { LoginPage } from "./pages/LoginPage";
 import { MarketingPage } from "./pages/MarketingPage";
-import { NotFoundPage } from "./pages/NotFoundPage";
-import { ParentsPage } from "./pages/ParentsPage";
-import { PrivacyPage } from "./pages/PrivacyPage";
-import { SettingsPage } from "./pages/SettingsPage";
-import { SignupPage } from "./pages/SignupPage";
-import { StyleguidePage } from "./pages/StyleguidePage";
-import { TasksPage } from "./pages/TasksPage";
-import { TermsPage } from "./pages/TermsPage";
+
+// The marketing page is the one most visitors land on, so it stays in the
+// entry chunk; every other route loads its own code when it's first visited.
+const LoginPage = lazy(() => import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })));
+const SignupPage = lazy(() => import("./pages/SignupPage").then((module) => ({ default: module.SignupPage })));
+const AboutPage = lazy(() => import("./pages/AboutPage").then((module) => ({ default: module.AboutPage })));
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then((module) => ({ default: module.PrivacyPage })));
+const TermsPage = lazy(() => import("./pages/TermsPage").then((module) => ({ default: module.TermsPage })));
+const StyleguidePage = lazy(() =>
+  import("./pages/StyleguidePage").then((module) => ({ default: module.StyleguidePage })),
+);
+const ProtectedRoute = lazy(() =>
+  import("./components/ProtectedRoute").then((module) => ({ default: module.ProtectedRoute })),
+);
 
 function App() {
   return (
     <>
       <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<MarketingPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/privacy" element={<PrivacyPage />} />
-        <Route path="/terms" element={<TermsPage />} />
-        {import.meta.env.DEV && <Route path="/styleguide" element={<StyleguidePage />} />}
-        <Route element={<ProtectedRoute />}>
-          <Route element={<Layout />}>
-            <Route path="/app" element={<DashboardPage />} />
-            <Route path="/family" element={<FamilyPage />} />
-            <Route path="/parents" element={<ParentsPage />} />
-            <Route path="/parents/:id/card" element={<EmergencyCardPage />} />
-            <Route path="/tasks" element={<TasksPage />} />
-            <Route path="/calendar" element={<CalendarPage />} />
-            <Route path="/expenses" element={<ExpensesPage />} />
-            <Route path="/documents" element={<DocumentsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<NotFoundPage />} />
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<MarketingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          {import.meta.env.DEV && <Route path="/styleguide" element={<StyleguidePage />} />}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<Layout />}>
+              <Route path="/app" element={<DashboardPage />} />
+              <Route path="/family" element={<FamilyPage />} />
+              <Route path="/parents" element={<ParentsPage />} />
+              <Route path="/parents/:id/card" element={<EmergencyCardPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/expenses" element={<ExpensesPage />} />
+              <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
           </Route>
-        </Route>
-      </Routes>
+        </Routes>
+      </Suspense>
     </>
   );
 }

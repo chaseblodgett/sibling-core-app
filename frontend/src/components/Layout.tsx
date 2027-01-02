@@ -1,7 +1,8 @@
 import { Box, Container } from "@mui/material";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
+import { preloadAppPages } from "../appRoutes";
 import { QuickAddProvider, useQuickAdd } from "../context/QuickAddContext";
 import { useGlobalShortcuts } from "../hooks/useGlobalShortcuts";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
@@ -14,11 +15,24 @@ import { DemoBanner } from "./DemoBanner";
 import { DemoTour } from "./demo-tour/DemoTour";
 import { Logo } from "./Logo";
 import { MobileTabBar } from "./MobileTabBar";
+import { RouteFallback } from "./RouteFallback";
 import { Sidebar } from "./Sidebar";
 import { allNavItems } from "./nav/navConfig";
 import { ShortcutsSheet } from "./ShortcutsSheet";
 
 export function Layout() {
+  // Once the shell is up, fetch the other pages' code while the browser is
+  // idle, so a nav click never waits on a download. Safari has no
+  // requestIdleCallback; a short timeout stands in.
+  useEffect(() => {
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preloadAppPages);
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(preloadAppPages, 1000);
+    return () => window.clearTimeout(id);
+  }, []);
+
   return (
     <QuickAddProvider>
       {/* Split out so useQuickAdd() (needed by useGlobalShortcuts below) can
@@ -122,7 +136,12 @@ function LayoutShell() {
                 animate="visible"
                 exit="hidden"
               >
-                <AnimatedOutlet />
+                {/* Inside the keyed child, so a page still downloading
+                    blanks only the content area (the sidebar and tab bar
+                    stay), and the old page can still fade out. */}
+                <Suspense fallback={<RouteFallback variant="content" />}>
+                  <AnimatedOutlet />
+                </Suspense>
               </motion.div>
             </AnimatePresence>
           </Container>
