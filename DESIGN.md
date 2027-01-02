@@ -165,6 +165,12 @@ components:
     textColor: "{colors.link-blue}"
     typography: "{typography.body-sm-medium}"
     padding: "0"
+  button-destructive:
+    backgroundColor: "{colors.semantic-error}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.button-md}"
+    rounded: "{rounded.md}"
+    padding: "10px 18px"
   card-base:
     backgroundColor: "{colors.canvas}"
     rounded: "{rounded.lg}"
@@ -882,6 +888,12 @@ transparent, text `{colors.ink}`, border `1px solid {colors.hairline-strong}`.
 **`button-link`** — Inline text link. Text `{colors.link-blue}` — never
 pine; the two roles (navigate vs. act) stay visually distinct.
 
+**`button-destructive`** — The confirm button of a destructive dialog
+(`color="error"`, filled). Background `{colors.semantic-error}`, text
+`{colors.on-primary}`, shaped like `button-primary`. Both tokens take the
+light theme's overrides there (white on `#c13f30`); in dark the text is the
+dark ink, since white would be only 3.31:1 on the red.
+
 ### Cards & Containers
 
 **`card-base`** — Standard content card. Background `{colors.canvas}`,
@@ -1265,11 +1277,16 @@ new-password field: four 4px segments (2px radius, 4px gap) filled to the
 strength, clay at 1, gold at 2, sage at 3 and 4 (the garden `border` tones
 for the current mode), unfilled in `divider`. The label sits to the right in
 `text.secondary`, 13px, once anything is typed: "Too short", "Okay", "Good",
-"Strong", "Very strong". Below it, the requirements checklist is always
+"Strong", "Very strong". A password long enough to rate that still breaks a
+rule (the email, the 72-byte cap, or a rule error the field is showing,
+e.g. the server's on the reset page) never reads as strong: the bar stops
+at one clay segment and the label reads "Doesn't meet the rules". Below it, the requirements checklist is always
 visible so the rule is known up front: `CheckCircle` (sage) and
 `RadioButtonUnchecked` 16px icons, met rows in `text.primary`, unmet in
-`text.secondary`. A visually hidden `aria-live="polite"` line announces the
-label only when it changes. Colour is never the only signal. The meter is
+`text.secondary`, in a `role="list"` `ul` whose `id` the field names in its
+`aria-describedby` (`PasswordField`'s `describedBy`, after any helper text),
+so the rules are read on focus. A visually hidden `aria-live="polite"` line
+announces the label only when it changes. Colour is never the only signal. The meter is
 guidance; the rule itself (at least 8 characters, at most 72 bytes, not the
 account's email) lives in `utils/password.ts` and matches
 `backend/api/internal/service/validation.go`, so the two change together.

@@ -3,10 +3,14 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import WarningAmberOutlinedIcon from "@mui/icons-material/WarningAmberOutlined";
 import { Box, IconButton, InputAdornment, TextField, Tooltip } from "@mui/material";
 import type { TextFieldProps } from "@mui/material";
-import { type FocusEvent, type KeyboardEvent, useState } from "react";
+import { type FocusEvent, type KeyboardEvent, useId, useState } from "react";
 
 // `type` is owned by the show/hide toggle.
-export type PasswordFieldProps = Omit<TextFieldProps, "type">;
+export type PasswordFieldProps = Omit<TextFieldProps, "type"> & {
+  /** Id of an element that also describes the field (e.g. the strength
+   *  meter's rule checklist), read after the helper text. */
+  describedBy?: string;
+};
 
 /**
  * A password input with a show/hide toggle and a Caps Lock notice. Takes any
@@ -14,6 +18,8 @@ export type PasswordFieldProps = Omit<TextFieldProps, "type">;
  * the Caps Lock line follows it.
  */
 export function PasswordField({
+  id: idProp,
+  describedBy,
   helperText,
   onKeyDown,
   onKeyUp,
@@ -25,6 +31,10 @@ export function PasswordField({
   const [visible, setVisible] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const [focused, setFocused] = useState(false);
+  // TextField derives its helper-text id from this; an aria-describedby set
+  // here replaces TextField's, so it has to name that id too.
+  const generatedId = useId();
+  const id = idProp ?? generatedId;
 
   function readCapsLock(e: KeyboardEvent<HTMLDivElement>) {
     // Some browsers and synthetic keys don't support the query.
@@ -56,6 +66,7 @@ export function PasswordField({
   return (
     <TextField
       {...rest}
+      id={id}
       type={visible ? "text" : "password"}
       helperText={helper}
       onKeyDown={(e) => {
@@ -76,6 +87,12 @@ export function PasswordField({
       }}
       slotProps={{
         ...slotProps,
+        ...(describedBy && {
+          htmlInput: {
+            ...(typeof slotProps?.htmlInput === "object" ? slotProps.htmlInput : {}),
+            "aria-describedby": [helper ? `${id}-helper-text` : undefined, describedBy].filter(Boolean).join(" "),
+          },
+        }),
         input: {
           ...(typeof slotProps?.input === "object" ? slotProps.input : {}),
           endAdornment: (

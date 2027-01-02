@@ -1,5 +1,5 @@
 import { Alert, Box, Button, CircularProgress, Link, Stack, Typography } from "@mui/material";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { authApi } from "../api/auth";
@@ -35,6 +35,7 @@ export function ResetPasswordPage() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<{ message: string; severity: "error" | "warning" } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const rulesId = useId();
 
   useEffect(() => {
     window.history.replaceState(null, "", "/reset-password");
@@ -85,7 +86,7 @@ export function ResetPasswordPage() {
 
   if (invalid) {
     return (
-      <AuthLayout title="Choose a new password">
+      <AuthLayout title="This link has expired">
         <Stack spacing={3} sx={{ alignItems: "flex-start" }}>
           <Alert severity="error" sx={{ alignSelf: "stretch" }}>
             {INVALID_LINK}
@@ -119,10 +120,11 @@ export function ResetPasswordPage() {
             {...bind("password")}
             error={!!fieldErrors.password}
             helperText={fieldErrors.password}
+            describedBy={rulesId}
             autoComplete="new-password"
             fullWidth
           />
-          <PasswordStrengthMeter password={password} />
+          <PasswordStrengthMeter password={password} id={rulesId} ruleError={!!fieldErrors.password} />
         </Box>
         <PasswordField
           label="Confirm new password"

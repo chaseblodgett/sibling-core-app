@@ -1,5 +1,5 @@
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { ApiError } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useNotify } from "../../context/NotificationContext";
@@ -22,6 +22,7 @@ export function PasswordSection({ user }: { user: AuthUser }) {
   const [next, setNext] = useState("");
   const [error, setError] = useState<{ message: string; severity: "error" | "warning" } | null>(null);
   const [saving, setSaving] = useState(false);
+  const rulesId = useId();
 
   const { errors, bind, revalidateOnChange, validateAll, setError: setFieldError, reset } = useBlurValidation(
     { current, next },
@@ -89,10 +90,11 @@ export function PasswordSection({ user }: { user: AuthUser }) {
           {...bind("next")}
           error={!!errors.next}
           helperText={errors.next}
+          describedBy={rulesId}
           autoComplete="new-password"
           fullWidth
         />
-        <PasswordStrengthMeter password={next} email={user.email} />
+        <PasswordStrengthMeter password={next} email={user.email} id={rulesId} ruleError={!!errors.next} />
       </Box>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 1.5, sm: 2 }} sx={{ alignItems: { sm: "center" } }}>
         <Box>

@@ -75,7 +75,7 @@ export function SettingsPage() {
       </Typography>
 
       <Stack spacing={3} sx={{ maxWidth: SETTINGS_MAX_WIDTH }}>
-        <SettingsSection id="profile" title="Profile" description="How you appear to everyone in your families.">
+        <SettingsSection id="profile" title="Profile" description="Your name as your families see it, and the color of your avatar.">
           <ProfileSection user={user} />
         </SettingsSection>
 

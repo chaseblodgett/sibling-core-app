@@ -47,7 +47,6 @@ export function friendlyAuthError(err: unknown, context: AuthErrorContext): stri
     return "Google sign-in didn't go through. Try again, or use your email.";
   }
   if (status === 400) {
-    if (context === "reset") return message || GENERIC;
     const known = SERVER_MESSAGES.find(([match]) => message.includes(match));
     if (known) return known[1];
   }

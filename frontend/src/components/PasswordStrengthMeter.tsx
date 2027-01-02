@@ -2,47 +2,50 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import { Box, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { type CSSProperties, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { gardenTone } from "../utils/familyColor";
 import {
+  passwordProblem,
   passwordRequirements,
   passwordStrength,
   passwordStrengthLabel,
 } from "../utils/password";
+import { visuallyHidden } from "./marketing/visuallyHidden";
 
 interface PasswordStrengthMeterProps {
   password: string;
   /** When given, the checklist also has "Not your email". */
   email?: string;
+  /** Put on the rule checklist; pass the same id to the field's
+   *  `describedBy` so screen readers hear the rules on focus. */
+  id?: string;
+  /** The field shows a rule error the checklist can't see (e.g. the server's
+   *  "not your email" on a form that doesn't know the email). */
+  ruleError?: boolean;
 }
 
 const SEGMENTS = 4;
-
-const visuallyHidden: CSSProperties = {
-  position: "absolute",
-  width: 1,
-  height: 1,
-  margin: -1,
-  padding: 0,
-  overflow: "hidden",
-  clip: "rect(0 0 0 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};
 
 /**
  * A four-segment strength bar with its label, and the requirement checklist
  * underneath. The checklist is always shown so the rule is known before the
  * first keystroke; the bar and label are guidance on top of it. Colour is
  * never the only signal: the label, the filled count and the check icons
- * each carry it too.
+ * each carry it too. A password that breaks a rule never reads as strong:
+ * the bar stops at one segment and the label says so.
  */
-export function PasswordStrengthMeter({ password, email }: PasswordStrengthMeterProps) {
+export function PasswordStrengthMeter({ password, email, id, ruleError = false }: PasswordStrengthMeterProps) {
   const theme = useTheme();
   const mode = theme.palette.mode;
-  const strength = passwordStrength(password);
-  const label = passwordStrengthLabel(password);
   const requirements = passwordRequirements(password, email);
+
+  // "Too short" (no segments) already says what's wrong; any other broken
+  // rule caps the guidance so it can't contradict the field.
+  const problem = password.length > 0 && (ruleError || !!passwordProblem(password, email) || requirements.some((r) => !r.met));
+  const rawStrength = passwordStrength(password);
+  const capped = problem && rawStrength > 0;
+  const strength = capped ? 1 : rawStrength;
+  const label = capped ? "Doesn't meet the rules" : passwordStrengthLabel(password);
 
   const tone = strength === 1 ? "clay" : strength === 2 ? "gold" : "sage";
   const fill = gardenTone(tone, mode).border;
@@ -51,8 +54,8 @@ export function PasswordStrengthMeter({ password, email }: PasswordStrengthMeter
   // Announced only when the label changes, not on every keystroke.
   const [announced, setAnnounced] = useState("");
   useEffect(() => {
-    const id = window.setTimeout(() => setAnnounced(label ? `Password strength: ${label}` : ""), 400);
-    return () => window.clearTimeout(id);
+    const timer = window.setTimeout(() => setAnnounced(label ? `Password strength: ${label}` : ""), 400);
+    return () => window.clearTimeout(timer);
   }, [label]);
 
   return (
@@ -82,7 +85,13 @@ export function PasswordStrengthMeter({ password, email }: PasswordStrengthMeter
           {announced}
         </span>
       </Box>
-      <Box component="ul" sx={{ listStyle: "none", m: 0, mt: 1, p: 0, display: "grid", gap: 0.5 }}>
+      {/* role="list" because Safari drops list semantics under list-style: none. */}
+      <Box
+        component="ul"
+        id={id}
+        role="list"
+        sx={{ listStyle: "none", m: 0, mt: 1, p: 0, display: "grid", gap: 0.5 }}
+      >
         {requirements.map((req) => (
           <Box
             component="li"

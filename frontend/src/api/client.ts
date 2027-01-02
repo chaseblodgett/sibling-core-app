@@ -30,7 +30,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (!response.ok) {
     if (response.status === 401) {
       // Stale or expired token — drop it so the app treats us as logged out.
-      tokenStorage.clear();
+      // Only if it's still the token this request sent: a slow request from
+      // before a password change or a login in another tab must not clear
+      // the newer one.
+      if (token && tokenStorage.get() === token) {
+        tokenStorage.clear();
+      }
     }
     const body = await response.json().catch(() => ({ message: response.statusText }));
     const headerSeconds = Number(response.headers.get("Retry-After"));

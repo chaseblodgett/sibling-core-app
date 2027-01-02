@@ -1,5 +1,5 @@
 import { Alert, Button, CircularProgress, Link, Stack, TextField, Typography } from "@mui/material";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { authApi } from "../api/auth";
@@ -23,6 +23,18 @@ export function ForgotPasswordPage() {
   // The address the link was sent to, once it has been.
   const [sentTo, setSentTo] = useState<string | null>(null);
 
+  // Switching between the form and the sent message replaces what had
+  // focus, so move it on purpose: to the message when it appears, back to
+  // the email field after "Use a different email". Not on first render.
+  const sentRef = useRef<HTMLDivElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (sentTo ? sentRef.current : emailRef.current)?.focus();
+  }, [sentTo]);
+
   const { errors: fieldErrors, bind, revalidateOnChange, validateAll } = useBlurValidation(
     { email },
     { email: (v) => validateEmail(v) },
@@ -37,6 +49,7 @@ export function ForgotPasswordPage() {
     try {
       const address = email.trim();
       await authApi.forgotPassword(address);
+      moveFocus.current = true;
       setSentTo(address);
     } catch (err) {
       // A rate limit is a wait, not a mistake, so it's a warning.
@@ -54,7 +67,7 @@ export function ForgotPasswordPage() {
     >
       {sentTo ? (
         <Stack spacing={3}>
-          <Alert severity="success" role="status">
+          <Alert ref={sentRef} severity="success" role="status" tabIndex={-1} sx={{ outline: "none" }}>
             If there&apos;s a Caretree account for <strong>{sentTo}</strong>, a reset link is on its way. It works for
             one hour. If it hasn&apos;t arrived in a few minutes, check your spam folder.
           </Alert>
@@ -66,7 +79,10 @@ export function ForgotPasswordPage() {
               component="button"
               type="button"
               variant="body2"
-              onClick={() => setSentTo(null)}
+              onClick={() => {
+                moveFocus.current = true;
+                setSentTo(null);
+              }}
               sx={{ color: "text.secondary", textDecorationColor: "currentColor" }}
             >
               Use a different email
@@ -87,6 +103,7 @@ export function ForgotPasswordPage() {
                 revalidateOnChange("email", e.target.value);
               }}
               {...bind("email")}
+              inputRef={emailRef}
               error={!!fieldErrors.email}
               helperText={fieldErrors.email}
               autoComplete="email"

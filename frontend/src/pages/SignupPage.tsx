@@ -1,5 +1,5 @@
 import { Alert, Box, Button, CircularProgress, Divider, Link, Stack, TextField, Typography } from "@mui/material";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { AuthConsentNote } from "../components/AuthConsentNote";
@@ -52,6 +52,7 @@ export function SignupPage() {
   // Stays true once signed in. This page is still on screen while the app's
   // code downloads, and an idle form would look like nothing had happened.
   const [submitting, setSubmitting] = useState(false);
+  const rulesId = useId();
 
   // The same rules as the server (utils/password.ts) and as
   // ConvertDemoDialog, which stands in for this page for demo users.
@@ -172,10 +173,11 @@ export function SignupPage() {
             {...bind("password")}
             error={!!fieldErrors.password}
             helperText={fieldErrors.password}
+            describedBy={rulesId}
             autoComplete="new-password"
             fullWidth
           />
-          <PasswordStrengthMeter password={password} email={email} />
+          <PasswordStrengthMeter password={password} email={email} id={rulesId} ruleError={!!fieldErrors.password} />
         </Box>
         <Stack spacing={1.5}>
           <Button

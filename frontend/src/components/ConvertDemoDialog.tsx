@@ -1,5 +1,5 @@
 import { Alert, Stack, TextField, Typography } from "@mui/material";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useNotify } from "../context/NotificationContext";
@@ -32,6 +32,7 @@ export function ConvertDemoDialog({ open, onClose }: ConvertDemoDialogProps) {
   const [password, setPassword] = useState("");
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const rulesId = useId();
 
   // Same rules as SignupPage: this dialog is a stand-in for that page for
   // demo users, so it validates identically.
@@ -169,10 +170,11 @@ export function ConvertDemoDialog({ open, onClose }: ConvertDemoDialogProps) {
           {...bind("password")}
           error={!!fieldErrors.password}
           helperText={fieldErrors.password}
+          describedBy={rulesId}
           autoComplete="new-password"
           fullWidth
         />
-        <PasswordStrengthMeter password={password} email={email} />
+        <PasswordStrengthMeter password={password} email={email} id={rulesId} ruleError={!!fieldErrors.password} />
       </div>
     </FormDialog>
   );
