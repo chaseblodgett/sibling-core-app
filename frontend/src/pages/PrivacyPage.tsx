@@ -96,15 +96,20 @@ export function PrivacyPage() {
           </Typography>
         </ProseSection>
 
+        <ProseSection title="Resetting your password">
+          <Typography sx={proseBodySx}>
+            If you forget your password, Caretree emails a reset link that works once and expires after an hour.
+          </Typography>
+        </ProseSection>
+
         <ProseSection title="Deleting things">
           <Typography sx={proseBodySx}>
             You can delete tasks, expenses, and documents yourself, and a family's owner can delete a parent's
             profile. You can delete your account in Settings. A family you're the only member of is deleted with it,
             along with its documents. In a family you share, what you added stays with the family, under another
             member, and you're removed from it. If you're a family's only owner, you'll be asked to make someone else
-            an owner first. Activity entries keep their text. If you forget your password, Caretree emails a reset
-            link that works once and expires after an hour. There's no button yet for deleting a whole shared family.
-            To have one deleted,{" "}
+            an owner first. In a shared family, activity entries keep the name and wording they were written with.
+            There's no button yet for deleting a whole shared family. To have one deleted,{" "}
             <Link href={DELETION_CONTACT_URL} target="_blank" rel="noopener noreferrer" underline="always">
               message me on LinkedIn
               <OpensInNewTab />
