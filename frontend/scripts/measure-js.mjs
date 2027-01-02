@@ -45,7 +45,7 @@ if (!url) {
   process.exit(1);
 }
 
-const kb = (n) => (n / 1024).toFixed(1).padStart(8) + " kB";
+const kb = (n) => (n / 1024).toFixed(1).padStart(8) + " KiB";
 const fileName = (u) => new URL(u).pathname.split("/").pop();
 
 const browser = await chromium.launch();
@@ -68,7 +68,10 @@ page.on("response", (res) => {
   pending.push(
     res.body().then((buf) => {
       chunks.push({ url: u, raw: buf.length, gz: gzipSync(buf).length, phase: p });
-    }).catch(() => {}),
+    }).catch((err) => {
+      // Left out of the totals, so say so rather than under-count silently.
+      console.error(`warning: couldn't read ${u} (${err.message}); not counted`);
+    }),
   );
 });
 
@@ -90,7 +93,7 @@ await browser.close();
 
 function printTable(title, rows) {
   console.log(`\n${title}`);
-  console.log(`${"file".padEnd(48)}${"raw".padStart(11)}${"gzip".padStart(11)}`);
+  console.log(`${"file".padEnd(48)}${"raw".padStart(12)}${"gzip".padStart(12)}`);
   for (const c of [...rows].sort((a, b) => b.gz - a.gz)) {
     console.log(`${fileName(c.url).padEnd(48)}${kb(c.raw)}${kb(c.gz)}`);
   }
