@@ -89,7 +89,24 @@ export default defineConfig(async ({ mode }) => {
             // that / already downloads can land here: `$initial` is worked
             // out after tree-shaking, so a page's own MUI components stay
             // in that page's chunks.
-            groups: [{ name: 'initial', tags: ['$initial' as const] }],
+            //
+            // The other two only merge small modules that would each be a
+            // chunk of their own, without their dependencies (which stay
+            // where they are, so nothing new loads with them), to keep the
+            // request count and the entry's preload list down:
+            // - garden: what the marketing page shares with the auth pages'
+            //   brand panel (the hills, the play/pause icons). / loads it.
+            // - authForms: the helpers the auth pages, Settings and the
+            //   demo-convert dialog share. / never loads it.
+            groups: [
+              { name: 'initial', tags: ['$initial' as const] },
+              { name: 'garden', test: /[\\/](GardenHills\.tsx|(PlayArrow|Pause)Outlined\.m?js)$/, includeDependenciesRecursively: false },
+              {
+                name: 'authForms',
+                test: /src[\\/](api[\\/]account|hooks[\\/](useNoindex|useBlurValidation)|utils[\\/](authErrors|validation|password)|components[\\/](PasswordField|PasswordStrengthMeter))\.tsx?$/,
+                includeDependenciesRecursively: false,
+              },
+            ],
           },
         },
       },
