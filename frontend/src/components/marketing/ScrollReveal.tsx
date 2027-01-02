@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useRef } from "react";
 import type { ReactNode } from "react";
 import { fadeRise, withReducedMotion } from "../../theme/motion";
@@ -15,13 +15,13 @@ export function ScrollReveal({ children }: ScrollRevealProps) {
   const { revealed, reducedMotion } = useReveal(ref);
 
   return (
-    <motion.div
+    <m.div
       ref={ref}
       initial="hidden"
       animate={revealed ? "visible" : "hidden"}
       variants={withReducedMotion(fadeRise, reducedMotion)}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }

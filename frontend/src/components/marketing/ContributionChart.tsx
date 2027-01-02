@@ -1,6 +1,6 @@
 import { Box, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { darkColors, lightColors } from "../../theme/colors";
@@ -149,7 +149,7 @@ function SiblingRow({ sibling, contribution, totals }: SiblingRowProps) {
         detail={`${tasks} of ${totals.tasks} tasks finished`}
       >
         <Box
-          component={motion.span}
+          component={m.span}
           {...entrance}
           variants={withReducedMotion(staggerChildren, reducedMotion)}
           sx={{
@@ -161,7 +161,7 @@ function SiblingRow({ sibling, contribution, totals }: SiblingRowProps) {
           {Array.from({ length: tasks }, (_, i) => (
             <Box
               key={i}
-              component={motion.span}
+              component={m.span}
               variants={withReducedMotion(scaleIn, reducedMotion)}
               sx={{ height: BAR_HEIGHT, borderRadius: "4px", bgcolor: palette.clay.border }}
             />
@@ -180,7 +180,7 @@ function SiblingRow({ sibling, contribution, totals }: SiblingRowProps) {
           sx={{ display: "block", overflow: "hidden", width: `${(cents / totals.mostCents) * 100}%` }}
         >
           <Box
-            component={motion.span}
+            component={m.span}
             {...entrance}
             variants={withReducedMotion(growFromBaseline, reducedMotion)}
             sx={{ display: "block", height: BAR_HEIGHT, borderRadius: "0 4px 4px 0", bgcolor: palette.sage.border }}

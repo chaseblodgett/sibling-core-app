@@ -1,6 +1,6 @@
 import { Box, Checkbox, Chip, IconButton, List, ListItem, Tooltip, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { animate, motion, useMotionValue } from "framer-motion";
+import { animateSingleValue, m, useMotionValue } from "framer-motion";
 import { useEffect, useId, useState } from "react";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { elevationShadow } from "../../theme/elevation";
@@ -166,9 +166,9 @@ function TaskRow({ task, assignee, done, popped, onToggle, reducedMotion }: Task
           sx={tabularNums}
         />
       )}
-      <motion.div initial={false} animate={popped ? "active" : "rest"} variants={withReducedMotion(pop, reducedMotion)}>
+      <m.div initial={false} animate={popped ? "active" : "rest"} variants={withReducedMotion(pop, reducedMotion)}>
         <SiblingAvatar sibling={assignee} labelled />
-      </motion.div>
+      </m.div>
     </ListItem>
   );
 }
@@ -196,7 +196,9 @@ function ExpenseSlot({ initial, incoming, siblings, showIncoming, reducedMotion 
       return;
     }
     progress.set(0);
-    const controls = animate(progress, 1, { duration: motionDuration.count, ease: motionEase.out });
+    // animateSingleValue, not animate: the same tween without animate's
+    // sequence and timeline support, which the marketing page never uses.
+    const controls = animateSingleValue(progress, 1, { duration: motionDuration.count, ease: motionEase.out });
     return () => controls.stop();
   }, [showIncoming, reducedMotion, progress]);
 

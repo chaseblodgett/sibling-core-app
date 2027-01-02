@@ -1,5 +1,5 @@
 import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
-import { motion, useTransform } from "framer-motion";
+import { m, useTransform } from "framer-motion";
 import type { MotionValue } from "framer-motion";
 import { tabularNums } from "../../theme/theme";
 import { formatCents } from "../../utils/currency";
@@ -90,7 +90,7 @@ function CountingAmount({ cents, currency, progress }: CountingAmountProps) {
       <Box component="span" sx={{ opacity: 0 }}>
         {formatCents(cents, currency)}
       </Box>
-      <motion.span aria-hidden>{counted}</motion.span>
+      <m.span aria-hidden>{counted}</m.span>
     </Box>
   );
 }
