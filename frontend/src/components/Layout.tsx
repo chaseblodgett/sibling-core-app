@@ -16,6 +16,7 @@ import { DemoBanner } from "./DemoBanner";
 import { DemoTour } from "./demo-tour/DemoTour";
 import { Logo } from "./Logo";
 import { MobileTabBar } from "./MobileTabBar";
+import { RouteErrorBoundary } from "./RouteErrorBoundary";
 import { RouteFallback } from "./RouteFallback";
 import { Sidebar } from "./Sidebar";
 import { allNavItems } from "./nav/navConfig";
@@ -24,7 +25,8 @@ import { ShortcutsSheet } from "./ShortcutsSheet";
 export function Layout() {
   // Once the shell is up, fetch the other pages' code while the browser is
   // idle, so a nav click never waits on a download. Safari has no
-  // requestIdleCallback; a short timeout stands in.
+  // requestIdleCallback; a one-second timeout stands in, late enough that
+  // the current page's own requests go first.
   useEffect(() => {
     if (typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(preloadAppPages);
@@ -141,12 +143,16 @@ function LayoutShell() {
                 animate="visible"
                 exit="hidden"
               >
-                {/* Inside the keyed child, so a page still downloading
-                    blanks only the content area (the sidebar and tab bar
-                    stay), and the old page can still fade out. */}
-                <Suspense fallback={<RouteFallback variant="content" />}>
-                  <AnimatedOutlet />
-                </Suspense>
+                {/* Inside the keyed child, so a page still downloading, or
+                    one that failed to, fills only the content area (the
+                    sidebar and tab bar stay), and the old page can still
+                    fade out. Keyed by path, so moving to another page
+                    clears a failure. */}
+                <RouteErrorBoundary key={location.pathname} variant="content">
+                  <Suspense fallback={<RouteFallback variant="content" />}>
+                    <AnimatedOutlet />
+                  </Suspense>
+                </RouteErrorBoundary>
               </motion.div>
             </AnimatePresence>
           </Container>

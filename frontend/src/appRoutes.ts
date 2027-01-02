@@ -1,5 +1,6 @@
 import { lazy } from "react";
 import type { ComponentType } from "react";
+import { matchPath } from "react-router-dom";
 
 // The signed-in app's shell and pages, split out of the entry chunk so the
 // marketing page doesn't download them.
@@ -23,7 +24,7 @@ function lazyRoute(load: () => Promise<PageModule>) {
       return module;
     });
   const Component = lazy(() => {
-    if (!loaded) return preload();
+    if (!loaded) return foreground(preload);
     const ready = loaded;
     // React reads a thenable's result as soon as then() calls back.
     return { then: (resolve: (module: PageModule) => void) => resolve(ready) } as Promise<PageModule>;
@@ -59,20 +60,40 @@ export const NotFoundPage = lazyRoute(() =>
   import("./pages/NotFoundPage").then((module) => ({ default: module.NotFoundPage })),
 );
 
-const pages = [
-  DashboardPage,
-  FamilyPage,
-  ParentsPage,
-  EmergencyCardPage,
-  TasksPage,
-  CalendarPage,
-  ExpensesPage,
-  DocumentsPage,
-  SettingsPage,
-  NotFoundPage,
+/** The pages under Layout, in App.tsx's order. The catch-all goes last. */
+export const appPages = [
+  { path: "/app", Page: DashboardPage },
+  { path: "/family", Page: FamilyPage },
+  { path: "/parents", Page: ParentsPage },
+  { path: "/parents/:id/card", Page: EmergencyCardPage },
+  { path: "/tasks", Page: TasksPage },
+  { path: "/calendar", Page: CalendarPage },
+  { path: "/expenses", Page: ExpensesPage },
+  { path: "/documents", Page: DocumentsPage },
+  { path: "/settings", Page: SettingsPage },
+  { path: "*", Page: NotFoundPage },
 ];
 
+/**
+ * Starts the shell's and this path's page chunks together, so a first visit
+ * to an app URL fetches them side by side rather than one after the other
+ * (the route gate, then Layout, then the page).
+ */
+export function preloadForPath(pathname: string) {
+  foreground(Layout.preload).catch(() => {});
+  const match = appPages.find(({ path }) => matchPath(path, pathname));
+  if (match) foreground(match.Page.preload).catch(() => {});
+}
+
 let preloaded = false;
+let backgroundLoads = 0;
+let foregroundLoads = 0;
+
+// Counts a fetch someone is waiting on: the page being opened, or its shell.
+function foreground<T>(load: () => Promise<T>) {
+  foregroundLoads++;
+  return load().finally(() => foregroundLoads--);
+}
 
 /**
  * Fetches every app page's chunk, once per session, so moving between them
@@ -82,5 +103,17 @@ let preloaded = false;
 export function preloadAppPages() {
   if (preloaded) return;
   preloaded = true;
-  for (const page of pages) page.preload().catch(() => {});
+  for (const { Page } of appPages) {
+    backgroundLoads++;
+    Page.preload()
+      .catch(() => {})
+      .finally(() => backgroundLoads--);
+  }
+}
+
+/** Whether the only chunks in flight are preloadAppPages()'s. One of those
+ * failing is no reason to reload the page out from under someone: the page
+ * it's for retries when it's opened. */
+export function onlyBackgroundLoadsPending() {
+  return backgroundLoads > 0 && foregroundLoads === 0;
 }
