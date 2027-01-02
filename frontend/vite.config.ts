@@ -70,5 +70,20 @@ export default defineConfig(async ({ mode }) => {
 
   return {
     plugins: [react(), siteFiles(process.env.VITE_SITE_URL), await bundleVisualizer()],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            // One chunk for everything main.tsx imports statically. By
+            // default a module the entry shares with a lazy page goes into
+            // a chunk of its own, and / took nearly 60 requests. Only code
+            // that / already downloads can land here: `$initial` is worked
+            // out after tree-shaking, so a page's own MUI components stay
+            // in that page's chunks.
+            groups: [{ name: 'initial', tags: ['$initial' as const] }],
+          },
+        },
+      },
+    },
   }
 })
