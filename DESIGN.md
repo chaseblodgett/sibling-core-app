@@ -1642,7 +1642,8 @@ description })` instead, each page passing its own strings from
 calls it this way, so arriving at `/` from another page resets the tab), and
 rewrites the description, canonical link, `og:url`, and og/twitter title and
 description to match, with the canonical and `og:url` built from
-`VITE_SITE_URL` plus the current path.
+`VITE_SITE_URL` plus the current path, in lowercase and without a trailing
+slash, because the router also answers to `/About` and `/about/`.
 
 Those tags live statically in `index.html`, carrying the `/` values, because
 crawlers and link unfurlers don't run JavaScript. The hook edits them in

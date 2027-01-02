@@ -374,6 +374,8 @@ async function checkServedBuild(baseUrl) {
   check(robots.ok && /text\/plain/.test(robots.headers.get("content-type") ?? ""), `/robots.txt: status ${robots.status}, type ${robots.headers.get("content-type")}`);
   check(robotsText.includes(`Sitemap: ${SITE_URL}/sitemap.xml`), "/robots.txt: Sitemap line missing or not absolute");
   check(!robotsText.includes("%"), "/robots.txt: leftover placeholder");
+  // Rules match by prefix, so a bare /app would block /apple-touch-icon.png.
+  check(/^Disallow: \/app\$$/m.test(robotsText), "/robots.txt: /app rule missing its $");
 
   const sitemap = await fetch(`${baseUrl}/sitemap.xml`);
   const sitemapText = await sitemap.text();

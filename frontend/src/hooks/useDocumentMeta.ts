@@ -45,15 +45,17 @@ interface DocumentMeta {
 /**
  * Sets the tab title, description, canonical URL, and og/twitter title and
  * description for pages outside Layout's own nav-driven title effect. The
- * canonical and og:url are VITE_SITE_URL plus the current path. Strings come
- * from docs/MARKETING_COPY.md §11.
+ * canonical and og:url are VITE_SITE_URL plus the current path, lowercase and
+ * without a trailing slash. Strings come from docs/MARKETING_COPY.md §11.
  */
 export function useDocumentMeta({ title, description }: DocumentMeta = {}) {
   const { pathname } = useLocation();
 
   useEffect(() => {
     const fullTitle = title ? `${title} · Caretree` : null;
-    const url = `${import.meta.env.VITE_SITE_URL}${pathname}`;
+    // The router also matches /about/ and /About, so the canonical names one
+    // spelling whichever was visited.
+    const url = `${import.meta.env.VITE_SITE_URL}${pathname.replace(/\/+$/, "").toLowerCase() || "/"}`;
 
     document.title = fullTitle ?? "Caretree";
     writeTag("description", description ?? DEFAULTS.description);

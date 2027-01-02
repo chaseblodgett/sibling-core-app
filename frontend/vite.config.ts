@@ -5,7 +5,9 @@ import type { PluginOption, Plugin } from 'vite'
 const FALLBACK_SITE_URL = 'http://localhost:4173'
 
 // The signed-in app's routes: crawlers have nothing to index behind the login.
-const PRIVATE_PATHS = ['/app', '/family', '/parents', '/tasks', '/calendar', '/expenses', '/documents', '/settings']
+// robots.txt matches by prefix, so /app needs the $ (its end) or it would
+// also block /apple-touch-icon.png. Nothing sits under /app.
+const PRIVATE_PATHS = ['/app$', '/family', '/parents', '/tasks', '/calendar', '/expenses', '/documents', '/settings']
 const PUBLIC_PATHS = ['/', '/about', '/privacy', '/terms', '/login', '/signup']
 
 const robotsTxt = (siteUrl: string) =>
