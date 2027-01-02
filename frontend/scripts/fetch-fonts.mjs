@@ -21,7 +21,7 @@
 //   PYTHON=/tmp/fonts-venv/bin/python node scripts/fetch-fonts.mjs
 
 import { execFileSync } from "node:child_process";
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -70,14 +70,22 @@ for (const family of FAMILIES) {
   if (/reserved font name/i.test(text.split("This Font Software is licensed")[0])) {
     throw new Error(`${family.licenceFile} now declares a Reserved Font Name; a cropped file can't keep it`);
   }
-  await writeFile(path.join(outDir, family.licenceFile), text);
 
+  // Cropped beside the real file and then moved over it, so a failure (no
+  // fontTools, say) never leaves an uncropped font in its place.
   const out = path.join(outDir, family.file);
-  await writeFile(out, bytes);
-  // An axis that isn't named here is kept in full.
-  execFileSync(PYTHON, [
-    "-m", "fontTools.varLib.instancer", out, `wght=${family.wght}`, "--no-recalc-timestamp", "--quiet", "-o", out,
-  ], { stdio: "inherit" });
+  const temp = `${out}.tmp`;
+  try {
+    await writeFile(temp, bytes);
+    // An axis that isn't named here is kept in full.
+    execFileSync(PYTHON, [
+      "-m", "fontTools.varLib.instancer", temp, `wght=${family.wght}`, "--no-recalc-timestamp", "--quiet", "-o", temp,
+    ], { stdio: "inherit" });
+    await rename(temp, out);
+  } finally {
+    await rm(temp, { force: true });
+  }
+  await writeFile(path.join(outDir, family.licenceFile), text);
   console.log(`${family.file}: ${bytes.length} bytes, ${(await stat(out)).size} after cropping wght to ${family.wght}`);
   console.log(`  unicode-range: ${latin[2].match(/unicode-range:\s*([^;]+);/)?.[1]}`);
 }
