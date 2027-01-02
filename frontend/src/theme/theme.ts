@@ -68,7 +68,7 @@ export function buildTheme(mode: "light" | "dark"): Theme {
       error: {
         main: colors.error,
         // Text on a filled error button (destructive confirms). MUI's own
-        // pick is white, only ~3.5:1 on the dark theme's lighter red; the
+        // pick is white, only 3.31:1 on the dark theme's lighter red; the
         // primary button's text tone clears AA in both modes.
         contrastText: colors.onPrimary,
       },

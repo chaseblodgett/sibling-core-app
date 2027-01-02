@@ -7,7 +7,7 @@ import { useNotify } from "../../context/NotificationContext";
 import { useBlurValidation } from "../../hooks/useBlurValidation";
 import type { AuthUser, GardenHue } from "../../types";
 import { friendlyAuthError } from "../../utils/authErrors";
-import { GARDEN_HUES, gardenTone, userHue } from "../../utils/familyColor";
+import { GARDEN_HUES, gardenTone, onTone, userHue } from "../../utils/familyColor";
 import { initials } from "../../utils/name";
 import { validateRequired } from "../../utils/validation";
 
@@ -86,7 +86,7 @@ export function ProfileSection({ user }: { user: AuthUser }) {
       <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
         <Avatar
           aria-hidden
-          sx={{ width: 56, height: 56, fontSize: 20, bgcolor: color.border, color: "#fff" }}
+          sx={{ width: 56, height: 56, fontSize: 20, bgcolor: color.border, color: onTone(mode) }}
         >
           {initials(previewName)}
         </Avatar>
@@ -133,9 +133,9 @@ export function ProfileSection({ user }: { user: AuthUser }) {
 
       <Box>
         <Typography variant="body2" sx={{ fontWeight: 600, mb: 1.5 }}>
-          Avatar colour
+          Avatar color
         </Typography>
-        <Box role="radiogroup" aria-label="Avatar colour" sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+        <Box role="radiogroup" aria-label="Avatar color" sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
           {GARDEN_HUES.map(({ hue: option, name }, index) => {
             const selected = option === hue;
             return (
@@ -155,7 +155,7 @@ export function ProfileSection({ user }: { user: AuthUser }) {
                   height: SWATCH_SIZE,
                   borderRadius: "50%",
                   bgcolor: gardenTone(option, mode).border,
-                  color: "#fff",
+                  color: onTone(mode),
                   display: "grid",
                   placeItems: "center",
                   cursor: "pointer",

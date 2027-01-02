@@ -6,7 +6,7 @@ import { useTheme } from "@mui/material/styles";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useThemeMode } from "../context/ThemeModeContext";
-import { userColor } from "../utils/familyColor";
+import { onTone, userColor } from "../utils/familyColor";
 import { initials } from "../utils/name";
 import { moreItems } from "./nav/navConfig";
 
@@ -52,7 +52,7 @@ export function MoreSheet({ open, onClose }: MoreSheetProps) {
     >
       <Box role="presentation" sx={{ pt: 2 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", px: 2.5, pb: 1.5 }}>
-          <Avatar sx={{ width: 36, height: 36, bgcolor: color.border, color: "#fff" }}>{initials(fullName)}</Avatar>
+          <Avatar sx={{ width: 36, height: 36, bgcolor: color.border, color: onTone(theme.palette.mode) }}>{initials(fullName)}</Avatar>
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
               {fullName}

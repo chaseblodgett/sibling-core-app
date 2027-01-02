@@ -62,6 +62,8 @@ export function DeleteAccountDialog({ user, open, onClose }: DeleteAccountDialog
       const status = err instanceof ApiError ? err.status : 0;
       if (status === 409) setServerError({ message, severity: "warning", soleOwner: true });
       else if (status === 403 && user.has_password) setPasswordError(message);
+      // The server's one 400 here is the email mismatch, whose own wording
+      // ("Type your email address exactly to confirm.") fits the field.
       else if (status === 400) setEmailError(err instanceof ApiError && err.message ? err.message : message);
       else setServerError({ message, severity: status === 429 ? "warning" : "error" });
       setDeleting(false);

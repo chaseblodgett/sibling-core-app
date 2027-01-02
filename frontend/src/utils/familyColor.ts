@@ -1,3 +1,4 @@
+import { darkColors } from "../theme/colors";
 import type { Family, GardenHue } from "../types";
 
 export interface FamilyColor {
@@ -90,4 +91,14 @@ export function userHue(user: AvatarOwner): GardenHue {
 /** The color set for a person's avatar (sidebar user menu, More sheet, Settings). */
 export function userColor(user: AvatarOwner, mode: "light" | "dark"): FamilyColor {
   return gardenTone(userHue(user), mode);
+}
+
+/**
+ * Text or icon color on a garden `border` tone (avatar initials, a selected
+ * swatch's check). White in light mode; the dark theme's on-primary ink in
+ * dark, where white is under 3:1 on the brighter borders (ink is ≥ 4.97:1
+ * on all six).
+ */
+export function onTone(mode: "light" | "dark"): string {
+  return mode === "dark" ? darkColors.onPrimary : "#fff";
 }

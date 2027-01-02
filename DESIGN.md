@@ -533,7 +533,7 @@ is using it.
   to read clearly on the dark canvas — desaturated compared to clay so
   the two are never confused. A filled error button takes
   `{colors.on-primary}` text, same as the primary button (white would be
-  only ~3.5:1 on the dark theme's red).
+  only 3.31:1 on the dark theme's red).
 
 ## Light theme
 
@@ -1673,13 +1673,19 @@ A person's own avatar (sidebar user menu, More sheet, Settings) uses
 `userColor(user, mode)`: the hue in `users.avatar_color` when they picked
 one, else a stable hue hashed from their id. `GARDEN_HUES` lists the six
 hues in palette order with their display names. Settings › Profile picks
-the override with a `role="radiogroup"` ("Avatar colour") of six 36px
+the override with a `role="radiogroup"` ("Avatar color") of six 36px
 circular swatches in the hue's `border` tone: `role="radio"` with
 `aria-checked` and the display name as `aria-label`, one tab stop (roving
-`tabindex`; arrows move the choice and wrap, Home/End jump), a white check on
+`tabindex`; arrows move the choice and wrap, Home/End jump), a check on
 the chosen one, and the global focus ring at a 3px offset. A live 56px
 avatar beside the name shows the result before saving. Until someone picks a
 different hue, nothing is stored and the hashed default stays in charge.
+
+Initials and checks on a `border` tone take `onTone(mode)`: white on the
+light palette, the dark ink `{colors.on-primary}` on the dark palette. White
+on the dark borders is under 3:1 (2.12:1 on gold); the ink is at least
+4.97:1 on all six. (`FamilyAvatar`'s default white initials are a separate
+case; its `highContrast` prop is the AA option there.)
 
 ### Icon-button tooltips
 

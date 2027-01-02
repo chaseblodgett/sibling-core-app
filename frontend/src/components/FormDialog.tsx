@@ -61,7 +61,11 @@ export function FormDialog({
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle>{title}</DialogTitle>
       <form onSubmit={handleSubmit} noValidate={noValidate}>
-        <DialogContent>
+        {/* MUI drops DialogContent's top padding only when it directly
+            follows DialogTitle; the form in between defeats that, leaving
+            ~40px above the fields. 8px, not 0, so a floated outlined
+            label isn't clipped. */}
+        <DialogContent sx={{ pt: 1 }}>
           <Stack spacing={2.5} sx={{ mt: 0.5 }}>
             {children}
           </Stack>

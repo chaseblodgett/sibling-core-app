@@ -10,7 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import { useThemeMode } from "../context/ThemeModeContext";
 import { SettingsIcon } from "../theme/icons";
 import { initials } from "../utils/name";
-import { userColor } from "../utils/familyColor";
+import { onTone, userColor } from "../utils/familyColor";
 
 interface SidebarUserMenuProps {
   collapsed: boolean;
@@ -78,7 +78,7 @@ export function SidebarUserMenu({ collapsed }: SidebarUserMenuProps) {
           "&:hover": { bgcolor: "action.hover" },
         }}
       >
-        <Avatar sx={{ width: 32, height: 32, fontSize: 13, bgcolor: color.border, color: "#fff" }}>
+        <Avatar sx={{ width: 32, height: 32, fontSize: 13, bgcolor: color.border, color: onTone(theme.palette.mode) }}>
           {initials(fullName)}
         </Avatar>
         {!collapsed && (
