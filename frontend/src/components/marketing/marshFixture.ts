@@ -24,7 +24,7 @@ export interface MarshFixture {
   /** Non-"done" count across all of buildTasks' ~20 entries —
    * DashboardPage's "Open tasks" rule. */
   openTaskCount: number;
-  /** Daniel's three visible tasks, in display order. */
+  /** The three visible tasks, in display order: one per sibling. */
   tasks: Task[];
   /** The expense slot's starting contents, so it's never empty. */
   initialExpense: ExpenseWithSplits;
@@ -38,8 +38,10 @@ export interface MarshFixture {
 }
 
 // The three tasks the vignette shows, in display order — ids from
-// marshTasks.ts.
-const HERO_TASK_IDS = ["marsh-task-refill-metformin", "marsh-task-pt-appointment", "marsh-task-endocrinologist-followup"];
+// marshTasks.ts. One each for Daniel, Sarah and Kevin, because the page's
+// promise is that no one sibling carries it all. Daniel's comes first: the
+// loop checks that one off.
+const HERO_TASK_IDS = ["marsh-task-refill-metformin", "marsh-task-insurance-hip-claim", "marsh-task-pay-aide-invoice"];
 
 export function buildMarshFixture(now: Date): MarshFixture {
   const family = buildMarshFamily(now);

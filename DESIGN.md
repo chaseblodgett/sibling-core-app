@@ -273,7 +273,7 @@ components:
     heightMd: 608px
     heightMdWide: "568px (from 1000px)"
     heightMobile: 608px
-    heightSmallPhone: 632px
+    heightNarrowPhone: "632px (below 390px)"
     bodyPadding: "8px below 360px, 12px below sm, 16px otherwise"
     heightOverride: "optional per-visual `height` prop, replacing the above"
     placeholderOverride: "optional per-visual `placeholder` prop (or `null` for none), replacing the still mockup below"
@@ -903,8 +903,8 @@ The title bar holds the brand mark (decorative, hidden from screen
 readers) and an optional right-aligned `action`. No traffic-light dots:
 it should read as Caretree, not as a screenshot of a Mac. Its height is
 fixed per breakpoint: 548px at `sm` and at `lg` and up, 608px at `md`
-below 1000px and on phones from 360px, 568px from 1000px up to just
-below `lg`, and 632px below 360px (`smallPhone`), where text wraps the
+below 1000px and on phones from 390px, 568px from 1000px up to just
+below `lg`, and 632px below 390px (`narrowPhone`), where text wraps the
 most. That way the preview can load inside it without moving the page. In
 px, like the theme's type sizes, so the two keep fitting at any browser
 font size. MUI sizes `subtitle1`, chip labels and icons in rem, so the
@@ -919,8 +919,10 @@ inside `vignette-frame`: the demo's Marsh family, on real components and
 the demo's own strings (`marshFixture.ts`). From the top:
 - `FamilySection` with an "Open tasks" count, over three task rows:
   checkbox, title, due-date chip as on the Tasks page, assignee avatar.
-  A done row is struck through in `{colors.slate}`, and the count follows
-  the rows.
+  The rows are one each for Daniel, Sarah and Kevin, because the page's
+  promise is that no one sibling carries it all. A done row is struck
+  through in `{colors.slate}`, and the count follows the rows. Below 390px
+  the rows get 4px above and below, so two long titles stay apart.
 - One expense: description, amount chip, who paid, and a share for each
   of the three siblings.
 - One list of `ActivityItem`, the row `ActivityFeed` uses, always showing

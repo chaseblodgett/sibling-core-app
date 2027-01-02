@@ -9,6 +9,8 @@ import { pxTypeSx } from "./pxType";
 
 // The smallest phones, where the rows need every pixel to fit.
 export const smallPhone = "@media (max-width: 359.95px)";
+// Where the hero's longer task titles wrap onto a third line.
+export const narrowPhone = "@media (max-width: 389.95px)";
 // Where a tour visual's two parts fit beside each other instead of stacked.
 export const sideBySide = "@media (min-width: 680px) and (max-width: 899.95px), (min-width: 1200px)";
 
@@ -26,7 +28,7 @@ export interface ReservedHeight {
 // because most of its text fits on one line from 1000px.
 const HERO_HEIGHT_SX: ReservedHeight = {
   height: { xs: 608, sm: 548, md: 608, lg: 548 },
-  [smallPhone]: { height: 632 },
+  [narrowPhone]: { height: 632 },
   "@media (min-width: 1000px) and (max-width: 1199.95px)": { height: 568 },
 };
 
@@ -112,7 +114,7 @@ function Placeholder() {
           <Shape width={56} height={12} />
         </Stack>
         <Box sx={{ py: 0.5 }}>
-          {["28%", "46%", "52%"].map((width) => (
+          {["28%", "64%", "50%"].map((width) => (
             <Stack key={width} direction="row" spacing={1} sx={{ alignItems: "center", px: 2, height: 44 }}>
               <Shape width={18} height={18} />
               <Box sx={{ flexGrow: 1, pl: 1.5 }}>

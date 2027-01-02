@@ -19,7 +19,7 @@ import type { SiblingWithColor } from "./marshShared";
 import { withSiblingColors } from "./marshShared";
 import { SiblingAvatar } from "./SiblingAvatar";
 import { useVignetteLoop } from "./useVignetteLoop";
-import { smallPhone, VignetteFrame } from "./VignetteFrame";
+import { narrowPhone, smallPhone, VignetteFrame } from "./VignetteFrame";
 
 /**
  * The marketing hero's preview: the demo's Marsh family, playing one short
@@ -134,13 +134,24 @@ function TaskRow({ task, assignee, done, popped, onToggle, reducedMotion }: Task
   const checkboxId = useId();
 
   return (
-    <ListItem disablePadding sx={{ minHeight: 44, pl: 1, pr: 2, gap: 1, [smallPhone]: { py: 0.5, pr: 1, gap: 0.5 } }}>
+    <ListItem
+      disablePadding
+      sx={{
+        minHeight: 44,
+        pl: 1,
+        pr: 2,
+        gap: 1,
+        // Keeps two three-line titles in a row from reading as one.
+        [narrowPhone]: { py: 0.5 },
+        [smallPhone]: { pr: 1, gap: 0.5 },
+      }}
+    >
       <Checkbox id={checkboxId} checked={done} onChange={(event) => onToggle(event.target.checked)} />
       <Typography
         component="label"
         htmlFor={checkboxId}
         variant="body2"
-        sx={{ flexGrow: 1, minWidth: 0, lineHeight: 1.35, cursor: "pointer" }}
+        sx={{ flexGrow: 1, minWidth: 0, lineHeight: 1.35, textWrap: "pretty", cursor: "pointer" }}
       >
         {/* The strike is a 1px background grown from left to right, because
             a text-decoration can't be animated. On an inline element it
