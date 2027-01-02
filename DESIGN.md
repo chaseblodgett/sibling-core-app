@@ -1653,6 +1653,11 @@ second copy beside the static ones) and, when a page unmounts, restores the
 ones. `VITE_SITE_URL` is normalized in `vite.config.ts`, which falls back to
 `http://localhost:4173` with a warning when it's unset.
 
+`index.html` has two `theme-color` tags, one per OS setting, which color a
+phone browser's bar before React runs. `main.tsx` then sets both to
+`{colors.surface}` of the mode in use, and again on every toggle, so the bar
+matches the page for someone whose choice differs from their OS.
+
 ### Responsive nav (`components/Layout.tsx`, `components/Sidebar.tsx`, `components/MobileTabBar.tsx`, `components/MoreSheet.tsx`)
 
 A sidebar app shell (Linear/Notion-style), not the original top app bar.
