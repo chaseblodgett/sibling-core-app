@@ -692,7 +692,13 @@ Change a string here first, then in code.
 - **`og:title` / `twitter:title`:** `Caretree · So no one sibling carries it all.`
 - **`og:description` / `twitter:description`:** the description above.
 - **`og:image:alt` / `twitter:image:alt`:** Caretree's wordmark above the
-  line "So no one sibling carries it all."
+  line "So no one sibling carries it all." Beside it, the app shows a
+  family's tasks, each with a due date and who has it, and a $45 copay split
+  evenly between three siblings.
+- **Social card** (`og-image.png`, drawn by
+  `frontend/scripts/render-og-image.mjs`): the tagline "So no one sibling
+  carries it all.", then "Tasks, expenses, and documents in one shared
+  place.", the description's own words.
 - **`og:site_name`:** Caretree. **`og:locale`:** en_US. **`og:type`:** website.
 - **Tab title:** plain "Caretree" (unchanged).
 

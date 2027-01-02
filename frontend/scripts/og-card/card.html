@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- The social card, 1200x630: what a link preview shows. Not part of the
+     site; scripts/render-og-image.mjs opens it, puts a capture of the
+     marketing hero's real app window in #window, and saves the result as
+     public/og-image.png. Composition rules are in DESIGN.md ("Social
+     card"); colors are its dark tokens. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Caretree social card</title>
+    <style>
+      /* The same files and weight ranges as index.html. */
+      @font-face {
+        font-family: "Inter";
+        font-weight: 400 700;
+        src: url("../../public/fonts/inter-latin.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Fraunces";
+        font-weight: 500 600;
+        src: url("../../public/fonts/fraunces-latin.woff2") format("woff2");
+      }
+      :root {
+        --canvas: #20251c;
+        --ink: #eeeee3;
+        --slate: #a3ab96;
+        --margin: 64px;
+        /* Window size and position. The bottom edge of the card has to fall
+           in the gap under the expense; the render script checks it does. */
+        --window-width: 580px;
+        --window-top: 100px;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: var(--canvas);
+        color: var(--ink);
+      }
+      /* components/Logo.tsx at size 56: wordmark 0.68 of the mark, gap 0.2. */
+      .logo {
+        position: absolute;
+        top: var(--margin);
+        /* The drawing starts 8px inside the mark's box; this lines it up
+           with the text below. */
+        left: calc(var(--margin) - 8px);
+        display: flex;
+        align-items: center;
+        gap: 11.2px;
+        font: 600 38px/1 "Fraunces", serif;
+        font-optical-sizing: auto;
+        letter-spacing: -0.02em;
+      }
+      .copy {
+        position: absolute;
+        bottom: var(--margin);
+        left: var(--margin);
+      }
+      h1 {
+        font: 600 90px/1.02 "Fraunces", serif;
+        font-optical-sizing: auto;
+        letter-spacing: -0.5px;
+        white-space: nowrap;
+      }
+      p {
+        margin-top: 26px;
+        font: 400 28px/1.35 "Inter", sans-serif;
+        color: var(--slate);
+        white-space: nowrap;
+      }
+      /* The capture's own corners are square, so its radius is set here (the
+         script passes it, scaled). Tier-2 shadow, scaled the same way. */
+      #window {
+        position: absolute;
+        top: var(--window-top);
+        right: var(--margin);
+        width: var(--window-width);
+        border-radius: var(--window-radius, 20px);
+        box-shadow: rgba(0, 0, 0, 0.5) 0 27px 59px -16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="logo">
+      <!-- Paths from components/Logo.tsx. -->
+      <svg width="56" height="56" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <g stroke="#4f9c73" stroke-width="5" stroke-linecap="round">
+          <path d="M32 58 C32 50 32 45 32 40" stroke-width="6" />
+          <path d="M32 40 C32 34 32 29 32 23" />
+          <path d="M32 40 C27 36 22 32 17 29" />
+          <path d="M32 40 C37 36 42 32 47 29" />
+        </g>
+        <g fill="#d98a5f">
+          <circle cx="32" cy="19" r="5.5" />
+          <circle cx="14.5" cy="25.5" r="5.5" />
+          <circle cx="49.5" cy="25.5" r="5.5" />
+        </g>
+      </svg>
+      Caretree
+    </div>
+    <div class="copy">
+      <h1>So no<br />one sibling<br />carries it all.</h1>
+      <p>Tasks, expenses, and documents<br />in one shared place.</p>
+    </div>
+    <img id="window" alt="" />
+  </body>
+</html>

@@ -1307,6 +1307,26 @@ warm cream (`#faf7f1`) with clay leaf-nodes — a self-contained
 high-contrast tile reads in a browser tab regardless of OS light/dark
 chrome, which the bare pine-on-transparent mark alone would not.
 
+**Social card** (`frontend/public/og-image.png`, 1200×630) — the image a
+link preview shows, always dark. On a flat `{colors.canvas}` ground: the
+logo top left, the tagline "So no one sibling carries it all." in Fraunces
+600 at 90px over three set lines ("So no / one sibling / carries it all."),
+and one supporting line in Inter 28px, `{colors.slate}`. The 90px size is
+the card's own, above the `typography` scale, because the card is mostly
+seen about 500px wide. On the right is the marketing hero's real app window
+(`vignette-frame`, tier-2 shadow), captured from the running site and never
+redrawn. It runs off the bottom edge in the gap under the expense, so no row
+is cut through. Everything else keeps a 64px margin, since some apps crop or
+round the corners. Pine and clay appear only in the mark and inside the
+window. The layout is `frontend/scripts/og-card/card.html`. Regenerate the
+card after any change to the hero window, the logo or the tagline: run
+`npm run build && npx vite preview --port 4179`, then
+`node scripts/render-og-image.mjs http://localhost:4179`, both from
+`frontend/`. If the window's layout changed, the script stops when the
+bottom edge would cut a row. Update the alt text in
+`docs/MARKETING_COPY.md` §11 and `index.html` if what the card shows
+changes.
+
 ## Do's and Don'ts
 
 ### Do
