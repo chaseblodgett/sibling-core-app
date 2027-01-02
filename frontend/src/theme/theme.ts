@@ -14,8 +14,8 @@ import type { ThemeColors } from "./colors";
 // Display headings (h1/h2/h4 — the page-title tier) use Fraunces, a warm
 // characterful serif, so the app's title moments carry some warmth; every
 // other UI surface (body text, buttons, dense lists/tables) stays on
-// Inter, which is built for legibility at small sizes. Both are loaded in
-// index.html.
+// Inter, which is built for legibility at small sizes. Both are self-hosted, see
+// index.html and DESIGN.md.
 const fontFamily =
   "'Inter', -apple-system, system-ui, 'Segoe UI', Helvetica, sans-serif";
 const displayFontFamily = "'Fraunces', 'Georgia', serif";
