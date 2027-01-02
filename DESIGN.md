@@ -1740,9 +1740,10 @@ The Identity Services script is not in `index.html`: the button requests
 it on mount through `utils/loadGoogleIdentity.ts`, so pages without the
 button never contact Google. The container reserves the button's 40px
 height so the form doesn't jump when it arrives. Google's button has a fixed
-pixel width: the container's own, up to 350px, so it never overflows the
-column on a phone. It is centred in the container, since at 350px it stops
-short of the 420px form column's fields.
+pixel width: the container's own, up to Google's maximum of 400px, so it
+never overflows the column on a phone and fills it exactly there. It is
+centred in the container, so in the 420px form column its edges sit an even
+10px inside the fields'.
 
 ### Account-creation consent line (`components/AuthConsentNote.tsx`)
 
@@ -1753,7 +1754,8 @@ loses what's already typed.
 
 ### Auth layout (`components/auth/`)
 
-`/login` and `/signup` share `AuthLayout` (`title`, optional `subtitle`,
+The four auth pages, `/login`, `/signup`, `/forgot-password` and
+`/reset-password`, share `AuthLayout` (`title`, optional `subtitle`,
 `children`) on the `background.default` ground. From `md` up it is a
 two-column grid: `AuthBrandPanel` on the left at `5fr`, full viewport height
 and sticky, and the form column on the right at `7fr`, the form vertically
@@ -1761,13 +1763,17 @@ centred at a 420px max width. The `h1` is the page title (`h4`, Fraunces),
 the subtitle `body2` in `text.secondary`, and the form starts 32px below. A
 `ThemeToggleButton` sits at the form column's top right. Below `md` there is
 no panel: the logo (a link to `/`) is centred above the form with 32px top
-padding, the side gutters are 16px, and nothing scrolls sideways. On `md`+
-the panel carries the logo, so the form column doesn't repeat it.
+padding, the side gutters are 16px, and nothing scrolls sideways. The panel
+is unmounted there (`useMediaQuery`), not just hidden, so its rotation timer
+doesn't run on phones. On `md`+ the panel carries the logo, so the form
+column doesn't repeat it.
 
 **Brand panel.** `background.paper` with a `divider` right border; the
 marketing hero's `ClayGlow` and `PreviewBackdrop` (pine glow and contour
 lines) behind the moment, the logo wordmark top left, and `GardenHills`
-anchored to the bottom edge, whose paper front hill meets the panel's own
+anchored to the bottom edge. The moment is centred between the logo and the
+visible hills: its area runs 64px into the top of the hills' box, which is
+open sky. The hills' paper front hill meets the panel's own
 ground with no line, as on the marketing page's final CTA. Only motion-free
 marketing pieces are imported (`GardenHills`, `HeroBackdrop`,
 `marketingPalette`, `visuallyHidden`), so the auth pages never load

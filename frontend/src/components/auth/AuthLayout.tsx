@@ -1,4 +1,5 @@
-import { Box, Typography } from "@mui/material";
+import { Box, Typography, useMediaQuery } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import type { ReactNode } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Logo } from "../Logo";
@@ -12,11 +13,16 @@ interface AuthLayoutProps {
 }
 
 /**
- * The frame for /login and /signup (DESIGN.md › Auth layout): from `md` up,
- * the brand panel on the left and the form centred on the right; below it,
- * the logo above the form and no panel.
+ * The frame for the auth pages, /login, /signup, /forgot-password and
+ * /reset-password (DESIGN.md › Auth layout): from `md` up, the brand panel on
+ * the left and the form centred on the right; below it, the logo above the
+ * form and no panel.
  */
 export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
+  const theme = useTheme();
+  // Unmounted below md rather than hidden, so its rotation timer doesn't run
+  // on phones. noSsr: the first render already knows the width.
+  const showPanel = useMediaQuery(theme.breakpoints.up("md"), { noSsr: true });
   return (
     <Box
       sx={{
@@ -26,9 +32,11 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
         gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "5fr 7fr" },
       }}
     >
-      <Box sx={{ display: { xs: "none", md: "block" }, position: "sticky", top: 0, height: "100dvh" }}>
-        <AuthBrandPanel />
-      </Box>
+      {showPanel && (
+        <Box sx={{ position: "sticky", top: 0, height: "100dvh" }}>
+          <AuthBrandPanel />
+        </Box>
+      )}
 
       <Box
         component="main"

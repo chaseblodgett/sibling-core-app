@@ -11,6 +11,9 @@ import { visuallyHidden } from "../marketing/visuallyHidden";
 import { AUTH_MOMENTS } from "./authMoments";
 
 const MOMENT_MS = 7000;
+// How far down GardenHills' 300px box the nearest visible hill starts at the
+// panel's width (the tree's crown and the sage hill, about 60-100px).
+const HILLS_SKY = 64;
 
 /**
  * The left half of the auth pages from `md` up: the logo, one rotating
@@ -99,7 +102,11 @@ export function AuthBrandPanel() {
         Caretree gives your family one shared place for your parent&apos;s tasks, expenses and documents.
       </Box>
 
-      <Box sx={{ flex: 1, display: "flex", alignItems: "center", px: { md: 5, lg: 6 }, py: 4 }}>
+      {/* The hills' box starts with a band of open sky (HILLS_SKY); running
+          into it centres the moment between the logo and the visible hills. */}
+      <Box
+        sx={{ flex: 1, display: "flex", alignItems: "center", px: { md: 5, lg: 6 }, py: 4, mb: `-${HILLS_SKY}px` }}
+      >
         <Box sx={{ position: "relative", width: "100%" }}>
           <PreviewBackdrop />
           {/* Every moment sits in the same grid cell, so the block is as

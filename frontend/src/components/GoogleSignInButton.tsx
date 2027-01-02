@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { loadGoogleIdentity } from "../utils/loadGoogleIdentity";
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
-// Google sizes its button in fixed pixels; narrower cards get a narrower one.
-const MAX_WIDTH = 350;
+// Google sizes its button in fixed pixels, at most 400. It takes the full
+// column up to that, so in the 420px auth column it stops 10px short of the
+// fields on each side; narrower columns get an exact fit.
+const MAX_WIDTH = 400;
 
 interface GoogleSignInButtonProps {
   text: "signin_with" | "signup_with";
@@ -70,7 +72,7 @@ export function GoogleSignInButton({ text, onIdToken }: GoogleSignInButtonProps)
   }
 
   // Google's large button is 40px tall; reserve it so the form doesn't
-  // jump when the button arrives after the script loads. Centred, since
-  // its fixed width can stop short of the fields under it.
+  // jump when the button arrives after the script loads. Centred, so when
+  // its 400px cap stops short of the fields, the gap is even on both sides.
   return <div ref={containerRef} style={{ minHeight: 40, display: "flex", justifyContent: "center" }} />;
 }

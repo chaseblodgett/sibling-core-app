@@ -124,7 +124,10 @@ function LayoutShell() {
             sx={{
               flexGrow: 1,
               py: 4,
-              pb: { xs: "calc(72px + env(safe-area-inset-bottom))", md: 4 },
+              // Below md the quick-add FAB floats 72px up (over the tab bar)
+              // and is 56px tall: 72 + 56 + 16 of air lets the last line of
+              // every page scroll clear of it.
+              pb: { xs: "calc(144px + env(safe-area-inset-bottom))", md: 4 },
             }}
           >
             <AnimatePresence mode="wait">
