@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 import { preloadAppPages } from "../appRoutes";
+import { FamilyProvider } from "../context/FamilyContext";
 import { QuickAddProvider, useQuickAdd } from "../context/QuickAddContext";
 import { useGlobalShortcuts } from "../hooks/useGlobalShortcuts";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
@@ -34,13 +35,17 @@ export function Layout() {
   }, []);
 
   return (
-    <QuickAddProvider>
-      {/* Split out so useQuickAdd() (needed by useGlobalShortcuts below) can
-          be called from inside QuickAddProvider's own subtree — Layout
-          itself renders that provider, so it can't consume the context it
-          is in the middle of creating. */}
-      <LayoutShell />
-    </QuickAddProvider>
+    // Only the app reads families, so the provider (and its fetch) lives
+    // here rather than around every route, the marketing page included.
+    <FamilyProvider>
+      <QuickAddProvider>
+        {/* Split out so useQuickAdd() (needed by useGlobalShortcuts below) can
+            be called from inside QuickAddProvider's own subtree — Layout
+            itself renders that provider, so it can't consume the context it
+            is in the middle of creating. */}
+        <LayoutShell />
+      </QuickAddProvider>
+    </FamilyProvider>
   );
 }
 

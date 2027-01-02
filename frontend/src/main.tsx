@@ -5,7 +5,6 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx";
-import { FamilyProvider } from "./context/FamilyContext.tsx";
 import { NotificationProvider } from "./context/NotificationContext.tsx";
 import { ThemeModeProvider, useThemeMode } from "./context/ThemeModeContext.tsx";
 import { buildTheme } from "./theme/theme.ts";
@@ -20,9 +19,7 @@ function ThemedApp() {
       <BrowserRouter>
         <NotificationProvider>
           <AuthProvider>
-            <FamilyProvider>
-              <App />
-            </FamilyProvider>
+            <App />
           </AuthProvider>
         </NotificationProvider>
       </BrowserRouter>
