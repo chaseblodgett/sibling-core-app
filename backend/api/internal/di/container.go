@@ -8,6 +8,7 @@ package di
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -51,6 +52,7 @@ func Build(ctx context.Context) (*Container, error) {
 	expenseRepo := repository.NewExpenseRepository(db)
 	documentRepo := repository.NewDocumentRepository(db)
 	activityRepo := repository.NewActivityRepository(db)
+	passwordResetRepo := repository.NewPasswordResetRepository(db)
 	notificationPrefsRepo := repository.NewNotificationPreferencesRepository(db)
 
 	var mailService mailer.Mailer
@@ -62,6 +64,7 @@ func Build(ctx context.Context) (*Container, error) {
 
 	googleVerifier := googleauth.NewVerifier(cfg.GoogleClientID)
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret, googleVerifier)
+	passwordResetService := service.NewPasswordResetService(userRepo, passwordResetRepo, mailService, cfg.AppURL, time.Now)
 	familyService := service.NewFamilyService(familyRepo, memberRepo, userRepo, mailService, activityRepo)
 	parentService := service.NewParentService(parentRepo, activityRepo)
 	taskService := service.NewTaskService(taskRepo, taskNoteRepo, memberRepo, parentRepo, activityRepo, notificationPrefsRepo, mailService, userRepo)
@@ -79,6 +82,7 @@ func Build(ctx context.Context) (*Container, error) {
 	// Handlers
 	handlers := &handler.Handlers{
 		Auth:                    handler.NewAuthHandler(authService),
+		Password:                handler.NewPasswordHandler(passwordResetService),
 		Family:                  handler.NewFamilyHandler(familyService, authService),
 		Parent:                  handler.NewParentHandler(parentService, familyService, authService),
 		Task:                    handler.NewTaskHandler(taskService, familyService, authService),

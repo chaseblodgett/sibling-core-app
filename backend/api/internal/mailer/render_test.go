@@ -76,6 +76,13 @@ func TestRenderEmail_PasswordReset(t *testing.T) {
 	assert.Contains(t, html, "works for 1 hour and only once")
 }
 
+func TestRenderEmail_PasswordResetWithoutName(t *testing.T) {
+	html, text := render(t, "password_reset", PasswordResetEmail{ResetURL: testAppURL + "/reset-password?token=abc", ExpiresIn: "1 hour"})
+	assert.Contains(t, html, "Hi, we got a request")
+	assert.True(t, strings.HasPrefix(text, "Hi,\n"), text)
+	assert.NotContains(t, html, "Hi ,")
+}
+
 func TestRenderEmail_NotificationsLinkToSettingsAndTasks(t *testing.T) {
 	html, _ := render(t, "task_assigned", TaskAssignedEmail{AssigneeName: "S", AssignedBy: "D", TaskTitle: "T"})
 	assert.Contains(t, html, `href="`+testAppURL+`/tasks"`)

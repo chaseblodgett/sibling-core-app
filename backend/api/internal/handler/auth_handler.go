@@ -209,6 +209,8 @@ func mapAuthError(err error) (int, string) {
 		return http.StatusForbidden, "That's not your current password."
 	case errors.Is(err, service.ErrDemoAccount):
 		return http.StatusForbidden, "The demo account can't change its password or be deleted. Create your own account to do that."
+	case errors.Is(err, service.ErrResetTokenInvalid):
+		return http.StatusBadRequest, "This reset link has expired or was already used. Ask for a new one."
 	case errors.Is(err, service.ErrNotDemo):
 		return http.StatusBadRequest, err.Error()
 	default:

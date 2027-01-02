@@ -72,3 +72,19 @@ type UpdateProfileInput struct {
 	LastName    string
 	AvatarColor *string
 }
+
+// ForgotPasswordRequest is the JSON body for POST /auth/password/forgot.
+type ForgotPasswordRequest struct {
+	Email string `json:"email"`
+}
+
+// ResetPasswordRequest is the JSON body for POST /auth/password/reset.
+type ResetPasswordRequest struct {
+	Token    string `json:"token"`
+	Password string `json:"password"`
+}
+
+// MessageResponse is a plain {"message": "..."} success body.
+type MessageResponse struct {
+	Message string `json:"message"`
+}
