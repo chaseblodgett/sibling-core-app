@@ -38,11 +38,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       }
     }
     const body = await response.json().catch(() => ({ message: response.statusText }));
-    // A missing, zero or unparseable header leaves it undefined.
+    // A missing, unparseable or non-positive header leaves it undefined.
+    const headerSeconds = Number(response.headers.get("Retry-After"));
     const retryAfter: number | undefined =
       typeof body.retry_after_seconds === "number"
         ? body.retry_after_seconds
-        : Number(response.headers.get("Retry-After")) || undefined;
+        : headerSeconds > 0
+          ? headerSeconds
+          : undefined;
     throw new ApiError(response.status, body.message ?? "Request failed", retryAfter);
   }
 

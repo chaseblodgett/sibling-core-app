@@ -1688,8 +1688,9 @@ Parents, Tasks, Expenses, and Documents without re-reading its name.
 
 A person's own avatar (sidebar user menu, More sheet, Settings) uses
 `utils/gardenHue.ts`'s `userColor(user, mode)` (kept apart from
-`familyColor.ts`, which the marketing page loads): the hue in `users.avatar_color` when they picked
-one, else a stable hue hashed from their id. `GARDEN_HUES` lists the six
+`familyColor.ts`, which the marketing page loads): the hue in
+`users.avatar_color` when they picked one, else a stable hue hashed from
+their id. `GARDEN_HUES` lists the six
 hues in palette order with their display names. Settings › Profile picks
 the override with a `role="radiogroup"` ("Avatar color") of six 36px
 circular swatches in the hue's `border` tone: `role="radio"` with
@@ -1817,7 +1818,8 @@ instead" text link (`body2`, `text.secondary`).
 in an effect keyed on `location.pathname`, matched against its own
 `navItems` array — one list drives both the nav links and the title, so
 there's nothing to keep in sync by hand. Pages outside `Layout` (Login,
-Signup, and the public marketing pages) use `useDocumentMeta({ title,
+Signup, Forgot and Reset password, and the public marketing pages) use
+`useDocumentMeta({ title,
 description })` instead, each page passing its own strings from
 `docs/MARKETING_COPY.md` §11 right at the call. It sets the tab to
 `"<title> · Caretree"` (plain "Caretree" with no title — `MarketingPage.tsx`
@@ -1835,10 +1837,11 @@ second copy beside the static ones) and, when a page unmounts, restores the
 ones. `VITE_SITE_URL` is normalized in `vite.config.ts`, which falls back to
 `http://localhost:4173` with a warning when it's unset.
 
-`useDocumentMeta({ noindex: true })` adds `<meta name="robots"
+`useNoindex()` (`hooks/useNoindex.ts`) adds `<meta name="robots"
 content="noindex">` while the page is mounted and removes it on unmount, only
-if the hook added it. Pages that carry a token or an email link, like the
-password reset ones, use it.
+if the hook added it. Pages that carry a token or an email link, Forgot and
+Reset password, call it beside `useDocumentMeta`. It's a hook of its own so
+`/`, which loads `useDocumentMeta`, doesn't carry it.
 
 `index.html` has two `theme-color` tags, one per OS setting, which color a
 phone browser's bar before React runs. `main.tsx` then sets both to
@@ -2115,7 +2118,7 @@ the authenticated app, not a separate visual system: this app's own
 garden tag palette *is* the product's visual identity, so the sign-up
 moment shouldn't feel like landing in a different product. The page and
 its hero share `components/marketing/marketingPalette.ts`, which repeats
-the values of `utils/familyColor.ts`'s `PALETTE` because here each hue is
+the values of `utils/familyColor.ts`'s `DARK_PALETTE`/`LIGHT_PALETTE` because here each hue is
 tied to a feature, not to a family. Content follows the
 `frontend-design` skill's anti-generic-tell checklist: every section
 names a specific, recognizable caregiving moment instead of an abstract
