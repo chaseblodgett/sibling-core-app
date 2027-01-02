@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"time"
 
 	"sibling-core/api/internal/models"
 	"sibling-core/api/internal/repository"
@@ -19,6 +20,10 @@ var (
 	// ErrConfirmationMismatch means the typed email isn't the account's.
 	ErrConfirmationMismatch = errors.New("confirmation email does not match")
 )
+
+// storageCleanupTimeout bounds the best-effort removal of a deleted
+// account's stored files, which outlives the request (see DeleteAccount).
+const storageCleanupTimeout = 30 * time.Second
 
 // SoleOwnerError names the family that blocks an account deletion.
 // errors.Is(err, ErrSoleOwner) matches it.
@@ -153,8 +158,13 @@ func (s *accountService) DeleteAccount(ctx context.Context, userID string, input
 	if err != nil {
 		return err
 	}
+	// The account is gone once the transaction commits, so a client that
+	// disconnects now mustn't stop the cleanup: that would orphan files
+	// that no row points at any more.
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storageCleanupTimeout)
+	defer cancel()
 	for _, path := range paths {
-		if err := s.storage.Delete(ctx, path); err != nil {
+		if err := s.storage.Delete(cleanupCtx, path); err != nil {
 			log.Printf("account deletion: storage cleanup failed for %s: %v", path, err)
 		}
 	}

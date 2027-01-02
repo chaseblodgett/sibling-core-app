@@ -32,6 +32,12 @@ type accountFixture struct {
 	repoPaths   []string
 	repoErr     error
 	storageFail bool
+	// afterCommit, if set, runs once the transaction has succeeded.
+	afterCommit func()
+	// Per storage.Delete call: its context's error then, and whether it
+	// had a deadline.
+	storageCtxErrs   []error
+	storageDeadlines []bool
 }
 
 // newAccountFixture sets up a user (jane@example.com) with the given
@@ -76,6 +82,9 @@ func newAccountFixture(t *testing.T, memberships []*models.Member, membersByFami
 			if f.repoErr != nil {
 				return nil, f.repoErr
 			}
+			if f.afterCommit != nil {
+				f.afterCommit()
+			}
 			return f.repoPaths, nil
 		},
 	}
@@ -83,6 +92,9 @@ func newAccountFixture(t *testing.T, memberships []*models.Member, membersByFami
 		DeleteFunc: func(ctx context.Context, path string) error {
 			f.writes = append(f.writes, "storage.Delete")
 			f.storageDel = append(f.storageDel, path)
+			_, hasDeadline := ctx.Deadline()
+			f.storageCtxErrs = append(f.storageCtxErrs, ctx.Err())
+			f.storageDeadlines = append(f.storageDeadlines, hasDeadline)
 			if f.storageFail {
 				return errors.New("storage down")
 			}
@@ -133,6 +145,22 @@ func TestDeleteAccountStorageFailureDoesNotFailTheDeletion(t *testing.T) {
 
 	require.NoError(t, f.svc.DeleteAccount(context.Background(), "u1", confirm()))
 	assert.Equal(t, []string{"f1/a.pdf", "f1/b.pdf"}, f.storageDel, "every object is still attempted")
+}
+
+func TestDeleteAccountStorageCleanupSurvivesClientDisconnect(t *testing.T) {
+	me := &models.Member{ID: "m1", FamilyID: "f1", UserID: "u1", Role: "owner"}
+	f := newAccountFixture(t, []*models.Member{me}, map[string][]*models.Member{"f1": {me}})
+	f.repoPaths = []string{"f1/a.pdf", "f1/b.pdf"}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	// The client goes away right after the commit.
+	f.afterCommit = cancel
+
+	require.NoError(t, f.svc.DeleteAccount(ctx, "u1", confirm()))
+
+	assert.Equal(t, []string{"f1/a.pdf", "f1/b.pdf"}, f.storageDel)
+	assert.Equal(t, []error{nil, nil}, f.storageCtxErrs, "the cleanup must not inherit the request's cancellation")
+	assert.Equal(t, []bool{true, true}, f.storageDeadlines, "the cleanup must be bounded")
 }
 
 func TestDeleteAccountSharedFamilyReassignsAndKeepsFamily(t *testing.T) {
