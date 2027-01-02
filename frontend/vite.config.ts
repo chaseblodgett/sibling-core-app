@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
-import type { Plugin } from 'vite'
+import type { PluginOption, Plugin } from 'vite'
 
 const FALLBACK_SITE_URL = 'http://localhost:4173'
 
@@ -46,8 +46,17 @@ function siteFiles(siteUrl: string): Plugin {
   }
 }
 
+// `ANALYZE=1 npm run build` also writes dist/stats.html, a treemap of what's
+// in each chunk with gzip sizes. Imported only then, so a plain build doesn't
+// need the package installed.
+async function bundleVisualizer(): Promise<PluginOption> {
+  if (!process.env.ANALYZE) return null
+  const { visualizer } = await import('rollup-plugin-visualizer')
+  return visualizer({ template: 'treemap', gzipSize: true, filename: 'dist/stats.html' })
+}
+
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode }) => {
   // index.html's canonical and og/twitter URLs have to be absolute, so they're
   // built from VITE_SITE_URL. It's normalized here (no trailing slash) and
   // written back to process.env before Vite loads env itself, so
@@ -60,6 +69,6 @@ export default defineConfig(({ mode }) => {
   process.env.VITE_SITE_URL = configured || FALLBACK_SITE_URL
 
   return {
-    plugins: [react(), siteFiles(process.env.VITE_SITE_URL)],
+    plugins: [react(), siteFiles(process.env.VITE_SITE_URL), await bundleVisualizer()],
   }
 })
