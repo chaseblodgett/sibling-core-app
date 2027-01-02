@@ -104,6 +104,28 @@ func TestChangePasswordDeletesOutstandingResetLinks(t *testing.T) {
 	assert.Equal(t, []string{"UpdatePassword", "DeleteUnusedForUser"}, steps)
 }
 
+func TestChangePasswordSucceedsWhenResetLinkCleanupFails(t *testing.T) {
+	users := &mockrepository.MockUserRepository{
+		FindByIDFunc: func(ctx context.Context, id string) (*models.User, error) {
+			return &models.User{ID: "u1", Email: "jane@example.com", PasswordHash: mustHash(t, "old-password-1")}, nil
+		},
+		UpdatePasswordFunc: func(ctx context.Context, id, hash string, changedAt time.Time) error { return nil },
+	}
+	resets := &mockrepository.MockPasswordResetRepository{
+		DeleteUnusedForUserFunc: func(ctx context.Context, userID string) error { return errors.New("db down") },
+	}
+	svc := service.NewAuthService(users, resets, testSecret, nil)
+
+	// The password is saved before the cleanup, so the caller still gets
+	// the fresh token it needs to stay signed in.
+	resp, err := svc.ChangePassword(context.Background(), "u1", "old-password-1", "new-password-2")
+
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+	assert.NotEmpty(t, resp.Token)
+	assert.True(t, resp.User.HasPassword)
+}
+
 func TestChangePasswordWrongCurrentPassword(t *testing.T) {
 	svc, repo := newTestAuthService(t)
 	user := &models.User{ID: "u1", Email: "jane@example.com", PasswordHash: mustHash(t, "old-password-1")}

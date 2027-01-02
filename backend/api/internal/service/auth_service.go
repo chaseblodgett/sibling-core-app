@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -226,8 +227,12 @@ func (s *authService) ChangePassword(ctx context.Context, userID, currentPasswor
 	if err := s.userRepo.UpdatePassword(ctx, user.ID, hashStr, now); err != nil {
 		return nil, err
 	}
+	// The new password is already saved, so a failure here mustn't report
+	// the change as failed (the client would keep its old, now-refused
+	// token). It's logged instead: a leftover link stays usable until it
+	// expires, an hour at most.
 	if err := s.resetRepo.DeleteUnusedForUser(ctx, user.ID); err != nil {
-		return nil, err
+		log.Printf("change password: clearing reset links for user %s failed: %v", user.ID, err)
 	}
 	user.PasswordHash = &hashStr
 	user.PasswordChangedAt = &now
