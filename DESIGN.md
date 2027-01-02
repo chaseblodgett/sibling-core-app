@@ -720,8 +720,16 @@ these rather than hand-rolling a duration or easing curve.
 
 Every motion usage in the app must respect that setting: variants through
 `withReducedMotion`, CSS transitions through `cssTransition`, and a direct
-`animate()` call (the hero vignette's counting amounts) with its own check.
+`animateSingleValue()` call (the hero vignette's counting amounts) with its own check.
 Motion is additive polish, never a dependency for understanding the UI.
+
+On the marketing pages, animate with `m` (e.g. `m.div`), not `motion`:
+`MarketingLayout` wraps them in a `strict` `LazyMotion` that fetches the
+animation features (`components/marketing/motionFeatures.ts`, `domMin`)
+on their own, so the full `motion` component stays out of what `/`
+downloads. `domMin` has no gestures, drag or layout animation; switch it
+to `domAnimation` or `domMax` if a marketing component needs them. The
+signed-in app keeps using `motion`.
 
 `vignetteTimeline` (`theme/motion.ts`) is a plain object, not a
 `Variants` — `{ avatarPop: 1.5, expense: 4, activity: 7.5, end: 12 }`,
@@ -1499,6 +1507,16 @@ data loads (Dashboard knows `families.length` via `useFamilies()` well
 before its per-family stats resolve), the skeleton renders that many
 repeats; where it doesn't (most per-family list pages), it falls back to
 a fixed, representative count (currently 2) rather than guessing.
+
+**Route fallback** (`components/RouteFallback.tsx`): every route but the
+marketing page is code-split, and while a route's chunk downloads the
+screen shows just `background.default` with `aria-busy` — no spinner, text
+or shimmer, since it's usually up for a moment at most. The `"page"`
+variant fills the viewport (first load of a route); `"content"` fills only
+the app shell's content area, inside `Layout`'s keyed route fade, so the
+sidebar and tab bar never blank. Layout preloads every app page when the
+browser goes idle, so in-app navigation doesn't normally reach it. The
+skeletons above take over once the page's code is in and it waits on data.
 
 ### Family color + avatar (`utils/familyColor.ts`, `components/FamilyAvatar.tsx`)
 
