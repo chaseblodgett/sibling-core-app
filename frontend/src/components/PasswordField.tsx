@@ -44,9 +44,9 @@ export function PasswordField({
           <Box
             component="span"
             role="status"
-            sx={{ display: "flex", alignItems: "center", gap: 0.5, color: "warning.main" }}
+            sx={{ display: "flex", alignItems: "center", gap: 0.5, color: "text.primary" }}
           >
-            <WarningAmberOutlinedIcon sx={{ fontSize: 16 }} aria-hidden />
+            <WarningAmberOutlinedIcon sx={{ fontSize: 16, color: "warning.main" }} aria-hidden />
             Caps Lock is on
           </Box>
         )}

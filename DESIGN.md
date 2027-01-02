@@ -1243,7 +1243,9 @@ and a `Tooltip` per Icon-button tooltips). Pressing it keeps focus in the
 input. While the field is focused and Caps Lock is on (read from
 `getModifierState("CapsLock")` on keydown and keyup), a second helper line
 reads "Caps Lock is on" with a small warning icon, in a `role="status"`
-region. An error or helper text stays on the first line.
+region. The words are `text.primary` and only the icon takes the
+`warning` hue, because `warning.main` text on the light paper is under 4.5:1.
+An error or helper text stays on the first line.
 
 **Strength meter (`components/PasswordStrengthMeter.tsx`)** — Under a
 new-password field: four 4px segments (2px radius, 4px gap) filled to the
@@ -1262,6 +1264,9 @@ account's email) lives in `utils/password.ts` and matches
 **Validation timing (`hooks/useBlurValidation.ts`)** — A field is checked
 when it loses focus, not on each keystroke. Once it shows an error it
 re-checks as the user types, so the error clears the moment it is fixed.
+Moving focus to a button outside the field (Cancel, the submit button) does
+not validate: the new error lines would resize the dialog under the cursor
+and swallow the click, so that case is left to the submit check.
 Submitting checks every field and focuses the first invalid one. Shared
 validators are in `utils/validation.ts`.
 

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { type FocusEvent, useRef, useState } from "react";
 
 type Values<F extends string> = Record<F, string>;
 type Validators<F extends string> = Record<F, (value: string, values: Values<F>) => string | undefined>;
@@ -28,7 +28,18 @@ export function useBlurValidation<F extends string>(values: Values<F>, validator
 
   function bind(field: F) {
     return {
-      onBlur: () => setError(field, validators[field](values[field], values)),
+      onBlur: (e: FocusEvent<HTMLElement>) => {
+        // Focus moving to a button outside this field (Cancel, Create account)
+        // is left to submit. An error line appearing on mousedown would grow
+        // the dialog and move the button from under the cursor, losing the
+        // click, and Cancel would flash errors as it closes. A button inside
+        // the field, like the show/hide toggle, still counts as a blur.
+        const next = e.relatedTarget;
+        if (next instanceof HTMLElement && next.closest("button") && !e.currentTarget.closest(".MuiFormControl-root")?.contains(next)) {
+          return;
+        }
+        setError(field, validators[field](values[field], values));
+      },
       inputRef: (el: HTMLInputElement | null) => {
         inputs.current[field] = el;
       },
