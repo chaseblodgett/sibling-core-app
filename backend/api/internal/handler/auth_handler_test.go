@@ -3,8 +3,10 @@ package handler_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -112,6 +114,121 @@ func TestAuthHandlerLoginInvalidCredentials(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
+}
+
+const tooManyTries = "Too many tries for now. Take a breather and try again in a few minutes."
+
+// loginFrom posts a login from remoteAddr and returns the recorder.
+func loginFrom(t *testing.T, h *handler.AuthHandler, remoteAddr, email, password string) *httptest.ResponseRecorder {
+	t.Helper()
+	c, rec := newTestContext(http.MethodPost, "/auth/login", `{"email":"`+email+`","password":"`+password+`"}`)
+	c.Request().RemoteAddr = remoteAddr
+	require.NoError(t, h.Login(c))
+	return rec
+}
+
+func TestAuthHandlerLoginLocksOutEmailAfterFiveFailures(t *testing.T) {
+	authSvc := &mockservice.MockAuthService{
+		LoginFunc: func(ctx context.Context, input models.LoginInput) (*models.AuthResponse, error) {
+			return nil, service.ErrInvalidCredentials
+		},
+	}
+	h := handler.NewAuthHandler(authSvc)
+
+	for i := 1; i <= 5; i++ {
+		rec := loginFrom(t, h, "10.0.0."+strconv.Itoa(i)+":1", "jane@example.com", "wrong")
+		assert.Equalf(t, http.StatusUnauthorized, rec.Code, "failure %d", i)
+	}
+
+	// The 6th attempt is refused, even from an IP that hasn't tried before
+	// and with the email written differently.
+	rec := loginFrom(t, h, "10.0.1.1:1", " Jane@Example.com ", "wrong")
+	assert.Equal(t, http.StatusTooManyRequests, rec.Code)
+	assert.NotEmpty(t, rec.Header().Get("Retry-After"))
+
+	var body models.ErrorResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	assert.Equal(t, tooManyTries, body.Message)
+	assert.Positive(t, body.RetryAfterSeconds)
+
+	// Another email is unaffected.
+	rec = loginFrom(t, h, "10.0.1.1:1", "other@example.com", "wrong")
+	assert.Equal(t, http.StatusUnauthorized, rec.Code)
+}
+
+func TestAuthHandlerLoginSuccessResetsFailureCount(t *testing.T) {
+	password := "wrong"
+	authSvc := &mockservice.MockAuthService{
+		LoginFunc: func(ctx context.Context, input models.LoginInput) (*models.AuthResponse, error) {
+			if input.Password != "right" {
+				return nil, service.ErrInvalidCredentials
+			}
+			return &models.AuthResponse{Token: "tok", User: &models.User{ID: "u1"}}, nil
+		},
+	}
+	h := handler.NewAuthHandler(authSvc)
+
+	for i := 0; i < 4; i++ {
+		rec := loginFrom(t, h, "10.0.0.1:1", "jane@example.com", password)
+		require.Equal(t, http.StatusUnauthorized, rec.Code)
+	}
+	rec := loginFrom(t, h, "10.0.0.1:1", "jane@example.com", "right")
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	// With the counter reset, five more wrong tries are allowed again.
+	for i := 0; i < 5; i++ {
+		rec := loginFrom(t, h, "10.0.0.1:1", "jane@example.com", password)
+		assert.Equalf(t, http.StatusUnauthorized, rec.Code, "failure %d after reset", i+1)
+	}
+	rec = loginFrom(t, h, "10.0.0.1:1", "jane@example.com", password)
+	assert.Equal(t, http.StatusTooManyRequests, rec.Code)
+}
+
+func TestAuthHandlerLoginOtherErrorsDoNotCountAsFailures(t *testing.T) {
+	authSvc := &mockservice.MockAuthService{
+		LoginFunc: func(ctx context.Context, input models.LoginInput) (*models.AuthResponse, error) {
+			return nil, errors.New("database down")
+		},
+	}
+	h := handler.NewAuthHandler(authSvc)
+
+	for i := 0; i < 8; i++ {
+		rec := loginFrom(t, h, "10.0.0.1:1", "jane@example.com", "x")
+		require.Equal(t, http.StatusInternalServerError, rec.Code)
+	}
+}
+
+func TestAuthHandlerSignUpLimitsPerEmail(t *testing.T) {
+	authSvc := &mockservice.MockAuthService{
+		SignUpFunc: func(ctx context.Context, input models.SignUpInput) (*models.AuthResponse, error) {
+			return nil, service.ErrEmailTaken
+		},
+	}
+	h := handler.NewAuthHandler(authSvc)
+
+	signUp := func(remoteAddr, email string) *httptest.ResponseRecorder {
+		c, rec := newTestContext(http.MethodPost, "/auth/signup", `{"email":"`+email+`","password":"supersecret123","first_name":"J","last_name":"D"}`)
+		c.Request().RemoteAddr = remoteAddr
+		require.NoError(t, h.SignUp(c))
+		return rec
+	}
+
+	for i := 1; i <= 3; i++ {
+		rec := signUp("10.0.0."+strconv.Itoa(i)+":1", "jane@example.com")
+		assert.Equalf(t, http.StatusConflict, rec.Code, "signup %d reaches the service", i)
+	}
+
+	rec := signUp("10.0.2.1:1", "JANE@example.com")
+	assert.Equal(t, http.StatusTooManyRequests, rec.Code)
+	assert.NotEmpty(t, rec.Header().Get("Retry-After"))
+
+	var body models.ErrorResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	assert.Equal(t, tooManyTries, body.Message)
+	assert.Positive(t, body.RetryAfterSeconds)
+
+	rec = signUp("10.0.2.1:1", "other@example.com")
+	assert.Equal(t, http.StatusConflict, rec.Code, "another email has its own quota")
 }
 
 func TestAuthHandlerGoogleSignInSuccess(t *testing.T) {
