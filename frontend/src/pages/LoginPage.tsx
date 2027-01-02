@@ -9,6 +9,7 @@ import { Logo } from "../components/Logo";
 import { useAuth } from "../context/AuthContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { DEMO_LOADING_LABEL, useStartDemo } from "../hooks/useStartDemo";
+import { useWarmApp } from "../hooks/useWarmApp";
 import { elevationShadow } from "../theme/elevation";
 import { cardRadius } from "../theme/theme";
 
@@ -35,17 +36,23 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
+  // Stays true once signed in. This page is still on screen while the app's
+  // code downloads, and an idle form would look like nothing had happened.
   const [submitting, setSubmitting] = useState(false);
 
   const from = (location.state as { from?: Pick<Location, "pathname"> } | null)?.from;
+  const destination = from?.pathname ?? "/app";
+  useWarmApp(destination);
 
   async function handleGoogleIdToken(idToken: string) {
     setServerError(null);
+    setSubmitting(true);
     try {
       await loginWithGoogle(idToken);
-      navigate(from?.pathname ?? "/app", { replace: true });
+      navigate(destination, { replace: true });
     } catch (err) {
       setServerError(err instanceof ApiError ? err.message : "Google sign-in failed. Try again.");
+      setSubmitting(false);
     }
   }
 
@@ -71,10 +78,9 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate(from?.pathname ?? "/app", { replace: true });
+      navigate(destination, { replace: true });
     } catch (err) {
       setServerError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
-    } finally {
       setSubmitting(false);
     }
   }

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, startTransition, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { authApi } from "../api/auth";
 import { demoApi, type ConvertDemoPayload } from "../api/demo";
@@ -18,8 +18,9 @@ interface AuthContextValue {
   signUp: (email: string, password: string, firstName: string, lastName: string) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
   /** True once the demo session is stored. False, with storage left as it
-   * is, if there is a session already or the demo is no longer wanted. */
-  startDemo: (isWanted: () => boolean) => Promise<boolean>;
+   * is, if there is a session already or the demo is no longer wanted.
+   * `enterApp` should navigate to the app; it runs as the session starts. */
+  startDemo: (isWanted: () => boolean, enterApp: () => void) => Promise<boolean>;
   convertDemo: (payload: ConvertDemoPayload) => Promise<void>;
   logout: () => void;
 }
@@ -93,12 +94,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Storage is checked rather than `user`, which doesn't know about a login
   // on another tab, and checked twice, because that can happen while the
   // request is out.
-  async function startDemo(isWanted: () => boolean) {
+  //
+  // The session and the move into the app are one transition, so the page
+  // that started the demo stays as it is until the app's code is in, rather
+  // than switching to its signed-in version for the length of the download.
+  async function startDemo(isWanted: () => boolean, enterApp: () => void) {
     if (tokenStorage.get()) return false;
     const res = await demoApi.start();
     if (!isWanted() || tokenStorage.get()) return false;
     tokenStorage.set(res.token);
-    setUser(res.user);
+    startTransition(() => {
+      setUser(res.user);
+      enterApp();
+    });
     return true;
   }
 

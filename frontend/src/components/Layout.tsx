@@ -8,6 +8,7 @@ import { QuickAddProvider, useQuickAdd } from "../context/QuickAddContext";
 import { useGlobalShortcuts } from "../hooks/useGlobalShortcuts";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { routeFade, withReducedMotion } from "../theme/motion";
+import { whenIdle } from "../utils/whenIdle";
 import { AnimatedOutlet } from "./AnimatedOutlet";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { ConvertDemoDialog } from "./ConvertDemoDialog";
@@ -24,17 +25,8 @@ import { ShortcutsSheet } from "./ShortcutsSheet";
 
 export function Layout() {
   // Once the shell is up, fetch the other pages' code while the browser is
-  // idle, so a nav click never waits on a download. Safari has no
-  // requestIdleCallback; a one-second timeout stands in, late enough that
-  // the current page's own requests go first.
-  useEffect(() => {
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(preloadAppPages);
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(preloadAppPages, 1000);
-    return () => window.clearTimeout(id);
-  }, []);
+  // idle, so a nav click never waits on a download.
+  useEffect(() => whenIdle(preloadAppPages), []);
 
   return (
     // Only the app reads families, so the provider (and its fetch) lives

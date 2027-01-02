@@ -24,3 +24,9 @@ export function loadGoogleIdentity(): Promise<void> {
   });
   return pending;
 }
+
+/** Resolves once a load already under way has finished or failed, or at once
+ * if there isn't one. Never starts one itself. */
+export function googleIdentitySettled(): Promise<void> {
+  return pending?.catch(() => {}) ?? Promise.resolve();
+}

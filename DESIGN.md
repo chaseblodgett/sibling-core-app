@@ -1570,6 +1570,14 @@ and never while they're offline: at most once a minute, and once for the
 same failure of the same build. Anything inside a page, like the marketing
 page's visuals, uses its own fallback and never reloads.
 
+**Signing in** (`/login`, `/signup`, and the demo buttons): the app's code is
+fetched in the background once `/login` or `/signup` has loaded, Google's
+button script included, and gone idle, or as soon as a demo button is
+pressed. If it still isn't in when the
+session is ready, the page stays as it was with its button still busy
+("Logging in…", "Creating account…", "Setting up your sample family…") until
+the app appears. The button goes back to idle only if signing in fails.
+
 ### Family color + avatar (`utils/familyColor.ts`, `components/FamilyAvatar.tsx`)
 
 Each family gets a stable color from the six-entry "garden" palette
