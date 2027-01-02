@@ -4,7 +4,7 @@
 // captures every state the phase ships:
 //   /login            empty, blur errors, caps lock, wrong password, lockout,
 //                     submitting
-//   /signup           empty, blur errors, caps lock, strength weak / strong,
+//   /signup           empty, blur errors, caps lock, strength weak / okay / strong,
 //                     submitting, email taken (409)
 //   /forgot-password  empty, sent
 //   /reset-password   valid token, password-rule error (link survives),
@@ -21,17 +21,26 @@
 // Rate limits: the API's per-IP limits live in memory (login 10/15min,
 // signup 5/hour, forgot 5/hour, reset 10/hour, demo 5/hour), and four
 // theme x size combos would trip them. Pass --restart-api <script> and the
-// script runs it before each combo and again before the lockout capture,
-// which clears the limiter. Without it the script still runs but will hit
-// 429s partway through. Restarting may truncate the api log, so reset links
+// script runs `<script> <api-log>` before each combo and again before the
+// lockout capture, which clears the limiter. Use
+// frontend/scripts/phase6-restart-api.sh: it kills only the process
+// listening on :8080, rebuilds and starts the API from backend/api with
+// RESEND_API_KEY blanked (so reset links go to the api log), and waits for
+// /health. Without --restart-api the script still runs but warns, and will
+// hit 429s partway through. Restarting truncates the api log, so reset links
 // are read fresh after each request.
 //
 // Accounts are throwaway (p6-shot-<timestamp>-<n>@example.com), created
 // through the API. The demo session is created once and reused by every combo.
 //
 // Usage (from frontend/):
-//   node scripts/screenshot-phase6.mjs [--out <dir>] [--base <url>] [--api <url>]
-//        [--api-log <path>] [--restart-api <script>]
+//   node scripts/screenshot-phase6.mjs --api-log <path> [--restart-api <script>]
+//        [--out <dir>] [--base <url>] [--api <url>] [--only <group,...>]
+// --api-log (or CARETREE_API_LOG) is required: the file the API's stdout goes
+// to. --only limits the run to some of: login, signup, forgot, reset, settings.
+// Full run:
+//   node scripts/screenshot-phase6.mjs --api-log /tmp/caretree-api.log \
+//        --restart-api scripts/phase6-restart-api.sh
 
 import { chromium } from "playwright";
 import { execFile } from "node:child_process";
@@ -44,7 +53,6 @@ import { fileURLToPath } from "node:url";
 const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-const TMP = "/Users/chaseblodgett/.claude/jobs/90e9ecb0/tmp";
 function arg(name, fallback) {
   const i = process.argv.indexOf(`--${name}`);
   return i > -1 ? process.argv[i + 1] : fallback;
@@ -52,8 +60,19 @@ function arg(name, fallback) {
 const BASE = arg("base", "http://localhost:5173").replace(/\/+$/, "");
 const API = arg("api", "http://localhost:8080/api/v1").replace(/\/+$/, "");
 const OUT = path.resolve(arg("out", path.join(here, "../../docs/screenshots/phase-6")));
-const API_LOG = arg("api-log", `${TMP}/api.log`);
-const RESTART_API = arg("restart-api", `${TMP}/restart-api.sh`);
+const API_LOG = arg("api-log", process.env.CARETREE_API_LOG);
+const RESTART_API = arg("restart-api", "");
+const ONLY = arg("only", "").split(",").filter(Boolean);
+if (!API_LOG) {
+  console.error(
+    "Usage: node scripts/screenshot-phase6.mjs --api-log <path> [--restart-api <script>] [--only <groups>]\n" +
+      "--api-log (or CARETREE_API_LOG) is the file the API's stdout is written to; reset links are read from it.",
+  );
+  process.exit(2);
+}
+if (!RESTART_API) {
+  console.warn("Warning: no --restart-api, so the API's per-IP rate limits are never reset; expect 429s across combos.");
+}
 
 const WIDTHS = [1440, 390];
 const THEMES = ["dark", "light"];
@@ -126,7 +145,7 @@ let browser;
 async function restartApi() {
   if (!RESTART_API) return;
   await browser?.close();
-  await run(RESTART_API);
+  await run(RESTART_API, [API_LOG]);
   browser = await chromium.launch();
 }
 
@@ -138,7 +157,7 @@ async function resetLinkFor(email) {
     const matches = [...text.matchAll(re)];
     if (matches.length) {
       const u = new URL(matches[matches.length - 1][1]);
-      return `${BASE}${u.pathname}${u.search}`;
+      return `${u.pathname}${u.search}`;
     }
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -170,7 +189,7 @@ async function newContext(browser, { theme, width, token }) {
   return context;
 }
 
-async function withPage(_browser, opts, fn) {
+async function withPage(opts, fn) {
   const context = await newContext(browser, opts);
   const page = await context.newPage();
   const errors = [];
@@ -243,9 +262,9 @@ async function holdRequest(page, pattern) {
 
 // ----------------------------------------------------------------- groups
 
-async function loginStates(browser, ctx, accts) {
+async function loginStates(ctx, accts) {
   console.log(" /login");
-  await withPage(browser, ctx, async (page) => {
+  await withPage(ctx, async (page) => {
     await open(page, "/login");
     await shot(page, "login", "empty", ctx);
 
@@ -285,7 +304,7 @@ async function loginStates(browser, ctx, accts) {
   for (let i = 0; i < 5; i++) {
     await api("POST", "/auth/login", { body: { email: accts.lockout.email, password: `wrong-${i}-password` } });
   }
-  await withPage(browser, ctx, async (page) => {
+  await withPage(ctx, async (page) => {
     await open(page, "/login");
     await field(page, "Email").fill(accts.lockout.email);
     await field(page, "Password").fill("wrong-6-password");
@@ -295,9 +314,9 @@ async function loginStates(browser, ctx, accts) {
   });
 }
 
-async function signupStates(browser, ctx, accts) {
+async function signupStates(ctx, accts) {
   console.log(" /signup");
-  await withPage(browser, ctx, async (page) => {
+  await withPage(ctx, async (page) => {
     await open(page, "/signup");
     await shot(page, "signup", "empty", ctx);
 
@@ -311,6 +330,11 @@ async function signupStates(browser, ctx, accts) {
 
     await open(page, "/signup");
     await field(page, "Password").fill("abc12345");
+    await page.getByRole("heading", { level: 1 }).click();
+    await shot(page, "signup", "strength-okay", ctx);
+
+    // Under 8 characters: the lowest label, an empty bar and an unmet rule.
+    await field(page, "Password").fill("abc123");
     await page.getByRole("heading", { level: 1 }).click();
     await shot(page, "signup", "strength-weak", ctx);
 
@@ -347,9 +371,9 @@ async function signupStates(browser, ctx, accts) {
   });
 }
 
-async function forgotStates(browser, ctx, accts) {
+async function forgotStates(ctx, accts) {
   console.log(" /forgot-password");
-  await withPage(browser, ctx, async (page) => {
+  await withPage(ctx, async (page) => {
     await open(page, "/forgot-password");
     await shot(page, "forgot-password", "empty", ctx);
 
@@ -360,14 +384,14 @@ async function forgotStates(browser, ctx, accts) {
   });
 }
 
-async function resetStates(browser, ctx, accts) {
+async function resetStates(ctx, accts) {
   console.log(" /reset-password");
   const { email } = accts.reset;
   await must("forgot", api("POST", "/auth/password/forgot", { body: { email } }));
   const link = await resetLinkFor(email);
 
-  await withPage(browser, ctx, async (page) => {
-    await open(page, link.replace(BASE, ""));
+  await withPage(ctx, async (page) => {
+    await open(page, link);
     await shot(page, "reset-password", "valid", ctx);
 
     // A rule only the server checks: the email as the password. The link
@@ -380,10 +404,10 @@ async function resetStates(browser, ctx, accts) {
   });
 
   // Spend the link through the API, then try it in the form.
-  const token = new URL(link).searchParams.get("token");
+  const token = new URL(link, BASE).searchParams.get("token");
   await must("reset", api("POST", "/auth/password/reset", { body: { token, password: STRONG } }), [200, 204]);
-  await withPage(browser, ctx, async (page) => {
-    await open(page, link.replace(BASE, ""));
+  await withPage(ctx, async (page) => {
+    await open(page, link);
     await field(page, "New password").fill(PASSWORD);
     await field(page, "Confirm new password").fill(PASSWORD);
     await page.getByRole("button", { name: "Save new password" }).click();
@@ -392,9 +416,9 @@ async function resetStates(browser, ctx, accts) {
   });
 }
 
-async function settingsStates(_browser, ctx, accts, demoToken) {
+async function settingsStates(ctx, accts, demoToken) {
   console.log(" /settings");
-  await withPage(browser, { ...ctx, token: accts.owner.token }, async (page) => {
+  await withPage({ ...ctx, token: accts.owner.token }, async (page) => {
     await open(page, "/settings");
     await page.getByRole("heading", { name: "Settings", level: 1 }).waitFor();
     await shot(page, "settings", "full", ctx);
@@ -416,7 +440,7 @@ async function settingsStates(_browser, ctx, accts, demoToken) {
     await shot(page, "settings", "sole-owner", ctx, { full: false });
   });
 
-  await withPage(browser, { ...ctx, token: demoToken }, async (page) => {
+  await withPage({ ...ctx, token: demoToken }, async (page) => {
     await open(page, "/settings");
     await page.getByRole("heading", { name: "Settings", level: 1 }).waitFor();
     const controls = await page.getByRole("button", { name: /Delete account|Change password/ }).count();
@@ -465,17 +489,19 @@ async function main() {
         // again before the forms' own requests.
         const accts = await seed();
         await restartApi();
-        const groups = [loginStates, signupStates, forgotStates, resetStates];
-        for (const group of groups) {
+        const groups = { login: loginStates, signup: signupStates, forgot: forgotStates, reset: resetStates };
+        for (const [key, group] of Object.entries(groups)) {
+          if (ONLY.length && !ONLY.includes(key)) continue;
           try {
-            await group(null, ctx, accts);
+            await group(ctx, accts);
           } catch (err) {
             failures.push(`${theme}-${width} ${group.name}: ${err.message}`);
             console.error(`  FAILED ${group.name}: ${err.message}`);
           }
         }
+        if (ONLY.length && !ONLY.includes("settings")) continue;
         try {
-          await settingsStates(null, ctx, accts, demoToken);
+          await settingsStates(ctx, accts, demoToken);
         } catch (err) {
           failures.push(`${theme}-${width} settingsStates: ${err.message}`);
           console.error(`  FAILED settingsStates: ${err.message}`);
