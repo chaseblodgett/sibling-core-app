@@ -3,6 +3,7 @@ import { useTheme } from "@mui/material/styles";
 import { lazy, Suspense } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { afterFirstPaint } from "../../utils/afterFirstPaint";
 import { DemoButton } from "./DemoButton";
 import { ClayGlow, PreviewBackdrop } from "./HeroBackdrop";
 import { useMarketingPalette } from "./marketingPalette";
@@ -10,8 +11,13 @@ import { PreviewBoundary } from "./PreviewBoundary";
 import type { MarketingCta } from "./useMarketingCta";
 import { VignetteFrame } from "./VignetteFrame";
 
-// Loaded after the headline and buttons, which don't wait for it.
-const HeroVignette = lazy(() => import("./HeroVignette").then((module) => ({ default: module.HeroVignette })));
+// Not requested until the headline and buttons have painted, so it never
+// competes with them. Its frame is already there, holding its space.
+const HeroVignette = lazy(() =>
+  afterFirstPaint()
+    .then(() => import("./HeroVignette"))
+    .then((module) => ({ default: module.HeroVignette })),
+);
 
 interface MarketingHeroProps {
   signedIn: boolean;

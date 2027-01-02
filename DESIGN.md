@@ -739,8 +739,8 @@ Motion is additive polish, never a dependency for understanding the UI.
 On the marketing pages, animate with `m` (e.g. `m.div`), not `motion`:
 `MarketingLayout` wraps them in a `strict` `LazyMotion` that fetches the
 animation features (`components/marketing/motionFeatures.ts`, `domMin`)
-on their own, so the full `motion` component stays out of what `/`
-downloads. `domMin` has no gestures, drag or layout animation; switch it
+on their own once the page has painted, so the full `motion` component
+stays out of what `/` downloads. `domMin` has no gestures, drag or layout animation; switch it
 to `domAnimation` or `domMax` if a marketing component needs them. The
 signed-in app keeps using `motion`. If the features fail to load,
 `MarketingLayout` forces framer's inline opacity and transform to their
@@ -962,8 +962,9 @@ The loop lasts 12s, on the beats in `vignetteTimeline`:
   feed moves by transform, so the loop causes no layout shift.
 - **Screen readers**: one labelled group, with no live region. A counting
   amount is hidden from them, beside its final value.
-- **Loading**: a separate chunk, with the empty `vignette-frame` in its
-  place until it arrives, and for good if it fails.
+- **Loading**: a separate chunk, requested as soon as the headline has
+  painted (`utils/afterFirstPaint.ts`), with the empty `vignette-frame` in
+  its place until it arrives, and for good if it fails.
 
 **`chat-bubble`** — `components/marketing/GroupChat.tsx`, the siblings'
 group chat. A bubble is flat, with no border or shadow, so it never reads

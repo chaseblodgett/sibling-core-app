@@ -2,15 +2,20 @@ import { Box } from "@mui/material";
 import { LazyMotion } from "framer-motion";
 import { useCallback, useState } from "react";
 import type { ReactNode } from "react";
+import { afterFirstPaint } from "../../utils/afterFirstPaint";
 import { MarketingFooter } from "./MarketingFooter";
 import { MarketingHeader } from "./MarketingHeader";
 import { useMarketingCta } from "./useMarketingCta";
 
 // Marketing components animate with `m`, the slim motion component, and get
-// its animation features from here: fetched on their own, rather than the
-// full `motion` component shipping in the entry chunk. `strict` makes a
-// stray full `motion` component under this layout an error.
-const loadMotionFeatures = () => import("./motionFeatures").then((module) => module.default);
+// its animation features from here: fetched on their own once the page has
+// painted, rather than the full `motion` component shipping in the entry
+// chunk. `strict` makes a stray full `motion` component under this layout
+// an error.
+const loadMotionFeatures = () =>
+  afterFirstPaint()
+    .then(() => import("./motionFeatures"))
+    .then((module) => module.default);
 
 // If the features never arrive, whatever was waiting to animate in is
 // still sitting at its starting style (a scroll reveal's opacity 0), so
