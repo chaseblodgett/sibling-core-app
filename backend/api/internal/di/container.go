@@ -78,7 +78,7 @@ func Build(ctx context.Context) (*Container, error) {
 	notificationPrefsService := service.NewNotificationPreferencesService(notificationPrefsRepo)
 	digestService := service.NewDigestService(notificationPrefsRepo, memberRepo, familyRepo, activityRepo, mailService, userRepo)
 	demoService := service.NewDemoService(userRepo, familyRepo, memberRepo, parentRepo, taskRepo, taskNoteRepo, expenseRepo, documentRepo, activityRepo, fileStorage, authService)
-	accountService := service.NewAccountService(userRepo, memberRepo, familyRepo, documentRepo, accountRepo, fileStorage, authService)
+	accountService := service.NewAccountService(userRepo, memberRepo, familyRepo, accountRepo, fileStorage, authService)
 	demoCleanupService := service.NewDemoCleanupService(userRepo, memberRepo, familyRepo, documentRepo, taskRepo, expenseRepo, fileStorage)
 
 	// Handlers

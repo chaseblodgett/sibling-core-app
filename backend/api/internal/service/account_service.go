@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 
 	"sibling-core/api/internal/models"
@@ -39,18 +40,18 @@ type AccountService interface {
 	// with its stored files; in a shared family their content passes to
 	// another member and they leave. If they're the only owner of a family
 	// with other members it returns a *SoleOwnerError before changing
-	// anything.
+	// anything. The database work is one transaction, so a failed deletion
+	// changes nothing and is safe to retry.
 	DeleteAccount(ctx context.Context, userID string, input models.DeleteAccountInput) error
 }
 
 type accountService struct {
-	userRepo     repository.UserRepository
-	memberRepo   repository.MemberRepository
-	familyRepo   repository.FamilyRepository
-	documentRepo repository.DocumentRepository
-	accountRepo  repository.AccountRepository
-	storage      storage.Storage
-	authService  AuthService
+	userRepo    repository.UserRepository
+	memberRepo  repository.MemberRepository
+	familyRepo  repository.FamilyRepository
+	accountRepo repository.AccountRepository
+	storage     storage.Storage
+	authService AuthService
 }
 
 // NewAccountService constructs an AccountService.
@@ -58,19 +59,17 @@ func NewAccountService(
 	userRepo repository.UserRepository,
 	memberRepo repository.MemberRepository,
 	familyRepo repository.FamilyRepository,
-	documentRepo repository.DocumentRepository,
 	accountRepo repository.AccountRepository,
 	fileStorage storage.Storage,
 	authService AuthService,
 ) AccountService {
 	return &accountService{
-		userRepo:     userRepo,
-		memberRepo:   memberRepo,
-		familyRepo:   familyRepo,
-		documentRepo: documentRepo,
-		accountRepo:  accountRepo,
-		storage:      fileStorage,
-		authService:  authService,
+		userRepo:    userRepo,
+		memberRepo:  memberRepo,
+		familyRepo:  familyRepo,
+		accountRepo: accountRepo,
+		storage:     fileStorage,
+		authService: authService,
 	}
 }
 
@@ -129,27 +128,37 @@ func (s *accountService) DeleteAccount(ctx context.Context, userID string, input
 		plans = append(plans, plan)
 	}
 
+	// Every DB write happens in one transaction, so a failure leaves the
+	// account as it was and the deletion is safe to retry. Only the stored
+	// files are removed afterwards, best-effort: an orphaned object never
+	// blocks or undoes a deletion.
+	in := repository.DeleteAccountInput{UserID: userID}
 	for _, plan := range plans {
 		familyID := plan.member.FamilyID
 		if len(plan.others) == 0 {
-			if err := deleteFamilyWithStorage(ctx, s.documentRepo, s.familyRepo, s.storage, familyID); err != nil {
-				return err
-			}
+			in.SoloFamilyIDs = append(in.SoloFamilyIDs, familyID)
 			continue
 		}
 		target := successorMember(plan.others)
-		if err := s.accountRepo.LeaveSharedFamily(ctx, repository.LeaveSharedFamilyInput{
+		in.Leaves = append(in.Leaves, repository.LeaveSharedFamilyInput{
 			FamilyID:       familyID,
 			MemberID:       plan.member.ID,
 			UserID:         userID,
 			TargetMemberID: target.ID,
 			TargetUserID:   target.UserID,
-		}); err != nil {
-			return err
-		}
+		})
 	}
 
-	return s.userRepo.Delete(ctx, userID)
+	paths, err := s.accountRepo.DeleteAccount(ctx, in)
+	if err != nil {
+		return err
+	}
+	for _, path := range paths {
+		if err := s.storage.Delete(ctx, path); err != nil {
+			log.Printf("account deletion: storage cleanup failed for %s: %v", path, err)
+		}
+	}
+	return nil
 }
 
 // successorMember picks who inherits a leaving member's content: the

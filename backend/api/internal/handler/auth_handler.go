@@ -193,14 +193,18 @@ func normalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 
-// soleOwnerMessage names the blocking family, without doubling "family" when
-// the stored name already ends with it.
-func soleOwnerMessage(familyName string) string {
-	name := strings.TrimSpace(familyName)
-	if !strings.HasSuffix(strings.ToLower(name), "family") {
-		name += " family"
+// soleOwnerMessage names the blocking family in quotes, as the invite email
+// does, so a stored name like "The Ellis family" reads naturally. A bare
+// ErrSoleOwner (no name to quote) gets the nameless sentence.
+func soleOwnerMessage(err error) string {
+	const next = "Make someone else an owner on the Family page first, then come back to delete your account."
+	var soleOwner *service.SoleOwnerError
+	if errors.As(err, &soleOwner) && soleOwner != nil {
+		if name := strings.TrimSpace(soleOwner.FamilyName); name != "" {
+			return "You're the only owner of \u201c" + name + "\u201d. " + next
+		}
 	}
-	return "You're the only owner of the " + name + ". Make someone else an owner on the Family page first, then come back to delete your account."
+	return "You're the only owner of a family with other members. " + next
 }
 
 func mapAuthError(err error) (int, string) {
@@ -220,9 +224,7 @@ func mapAuthError(err error) (int, string) {
 	case errors.Is(err, service.ErrDemoAccount):
 		return http.StatusForbidden, "The demo account can't change its password or be deleted. Create your own account to do that."
 	case errors.Is(err, service.ErrSoleOwner):
-		var soleOwner *service.SoleOwnerError
-		errors.As(err, &soleOwner)
-		return http.StatusConflict, soleOwnerMessage(soleOwner.FamilyName)
+		return http.StatusConflict, soleOwnerMessage(err)
 	case errors.Is(err, service.ErrConfirmationMismatch):
 		return http.StatusBadRequest, "Type your email address exactly to confirm."
 	case errors.Is(err, service.ErrResetTokenInvalid):

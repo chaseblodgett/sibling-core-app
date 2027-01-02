@@ -193,29 +193,42 @@ func TestUpdatePasswordSetsHashAndChangedAt(t *testing.T) {
 	assert.ErrorIs(t, users.UpdatePassword(ctx, "00000000-0000-0000-0000-000000000000", "h", changedAt), repository.ErrUserNotFound)
 }
 
-func TestLeaveSharedFamilyReassignsContent(t *testing.T) {
+// createTestFamily inserts a family created by createdBy, deleted on
+// cleanup (a no-op once the test has deleted it).
+func createTestFamily(t *testing.T, pool *pgxpool.Pool, label string, createdBy string) *models.Family {
+	t.Helper()
+	families := repository.NewFamilyRepository(pool)
+	family := &models.Family{Name: label + " Fam", InviteCode: fmt.Sprintf("%s%d", label, time.Now().UnixNano()), CreatedBy: createdBy}
+	require.NoError(t, families.Create(context.Background(), family))
+	t.Cleanup(func() { _ = families.Delete(context.Background(), family.ID) })
+	return family
+}
+
+func addTestMember(t *testing.T, pool *pgxpool.Pool, family *models.Family, user *models.User, role string) *models.Member {
+	t.Helper()
+	m := &models.Member{FamilyID: family.ID, UserID: user.ID, Email: user.Email, FullName: user.FullName(), Role: role}
+	require.NoError(t, repository.NewMemberRepository(pool).Create(context.Background(), m))
+	return m
+}
+
+func TestDeleteAccountReassignsSharedContentAndDeletesSoloFamily(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()
 	users := repository.NewUserRepository(pool)
-	families := repository.NewFamilyRepository(pool)
 	members := repository.NewMemberRepository(pool)
 	parents := repository.NewParentRepository(pool)
 	tasks := repository.NewTaskRepository(pool)
 	expenses := repository.NewExpenseRepository(pool)
 	documents := repository.NewDocumentRepository(pool)
+	families := repository.NewFamilyRepository(pool)
 	accounts := repository.NewAccountRepository(pool)
 
 	a := createTestUser(t, pool, "leaver")
 	b := createTestUser(t, pool, "stayer")
 
-	family := &models.Family{Name: "Leave Fam", InviteCode: fmt.Sprintf("L6%d", time.Now().UnixNano()), CreatedBy: a.ID}
-	require.NoError(t, families.Create(ctx, family))
-	t.Cleanup(func() { _ = families.Delete(context.Background(), family.ID) })
-
-	memberA := &models.Member{FamilyID: family.ID, UserID: a.ID, Email: a.Email, FullName: a.FullName(), Role: "owner"}
-	require.NoError(t, members.Create(ctx, memberA))
-	memberB := &models.Member{FamilyID: family.ID, UserID: b.ID, Email: b.Email, FullName: b.FullName(), Role: "owner"}
-	require.NoError(t, members.Create(ctx, memberB))
+	family := createTestFamily(t, pool, "L6", a.ID)
+	memberA := addTestMember(t, pool, family, a, "owner")
+	memberB := addTestMember(t, pool, family, b, "owner")
 
 	parent := &models.Parent{FamilyID: family.ID, Name: "Pat", CreatedBy: a.ID}
 	require.NoError(t, parents.Create(ctx, parent))
@@ -228,20 +241,33 @@ func TestLeaveSharedFamilyReassignsContent(t *testing.T) {
 	doc := &models.Document{FamilyID: family.ID, UploadedBy: memberA.ID, FileName: "f.txt", StoragePath: "p6/f.txt", ContentType: "text/plain", Category: "other"}
 	require.NoError(t, documents.Create(ctx, doc))
 
-	require.NoError(t, accounts.LeaveSharedFamily(ctx, repository.LeaveSharedFamilyInput{
-		FamilyID:       family.ID,
-		MemberID:       memberA.ID,
-		UserID:         a.ID,
-		TargetMemberID: memberB.ID,
-		TargetUserID:   b.ID,
-	}))
+	solo := createTestFamily(t, pool, "S6", a.ID)
+	soloMember := addTestMember(t, pool, solo, a, "owner")
+	soloDoc := &models.Document{FamilyID: solo.ID, UploadedBy: soloMember.ID, FileName: "s.txt", StoragePath: "p6/solo.txt", ContentType: "text/plain", Category: "other"}
+	require.NoError(t, documents.Create(ctx, soloDoc))
 
-	// A's membership is gone and A's user row can now be deleted.
-	_, err := members.GetByID(ctx, memberA.ID)
+	paths, err := accounts.DeleteAccount(ctx, repository.DeleteAccountInput{
+		UserID:        a.ID,
+		SoloFamilyIDs: []string{solo.ID},
+		Leaves: []repository.LeaveSharedFamilyInput{{
+			FamilyID:       family.ID,
+			MemberID:       memberA.ID,
+			UserID:         a.ID,
+			TargetMemberID: memberB.ID,
+			TargetUserID:   b.ID,
+		}},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"p6/solo.txt"}, paths, "only the deleted family's files are returned")
+
+	_, err = users.FindByID(ctx, a.ID)
+	assert.ErrorIs(t, err, repository.ErrUserNotFound)
+	_, err = members.GetByID(ctx, memberA.ID)
 	assert.Error(t, err)
-	require.NoError(t, users.Delete(ctx, a.ID))
+	_, err = families.GetByID(ctx, solo.ID)
+	assert.ErrorIs(t, err, repository.ErrFamilyNotFound)
 
-	// All of A's content now belongs to B.
+	// All of A's content in the shared family now belongs to B.
 	owner := func(query string, id string) string {
 		var got string
 		require.NoError(t, pool.QueryRow(ctx, query, id).Scan(&got))
@@ -255,46 +281,114 @@ func TestLeaveSharedFamilyReassignsContent(t *testing.T) {
 	assert.Equal(t, memberB.ID, owner("select uploaded_by::text from documents where id = $1", doc.ID))
 }
 
-func TestLeaveSharedFamilyRollsBackWhenMemberIsNotInFamily(t *testing.T) {
+func TestDeleteAccountAfterBeingRemovedFromAFamily(t *testing.T) {
+	// The user created family F, added a parent and sent an invite there,
+	// then an owner removed them. Their user-keyed references in F outlive
+	// the membership and must not block the deletion.
 	pool := integrationPool(t)
 	ctx := context.Background()
-	families := repository.NewFamilyRepository(pool)
+	users := repository.NewUserRepository(pool)
 	members := repository.NewMemberRepository(pool)
+	parents := repository.NewParentRepository(pool)
+	families := repository.NewFamilyRepository(pool)
+	accounts := repository.NewAccountRepository(pool)
+
+	removed := createTestUser(t, pool, "removed")
+	earlyMember := createTestUser(t, pool, "early-member")
+	owner := createTestUser(t, pool, "owner")
+
+	family := createTestFamily(t, pool, "O6", removed.ID)
+	removedMember := addTestMember(t, pool, family, removed, "owner")
+	addTestMember(t, pool, family, earlyMember, "member")
+	addTestMember(t, pool, family, owner, "owner")
+
+	parent := &models.Parent{FamilyID: family.ID, Name: "Pat", CreatedBy: removed.ID}
+	require.NoError(t, parents.Create(ctx, parent))
+	invite := &models.FamilyInvite{FamilyID: family.ID, Email: "p6-orphan-invitee@example.com", InvitedBy: removed.ID, Status: "accepted"}
+	require.NoError(t, families.CreateInvite(ctx, invite))
+
+	require.NoError(t, members.Delete(ctx, removedMember.ID))
+
+	// No memberships are left, so the service's plan is empty.
+	_, err := accounts.DeleteAccount(ctx, repository.DeleteAccountInput{UserID: removed.ID})
+	require.NoError(t, err)
+
+	_, err = users.FindByID(ctx, removed.ID)
+	assert.ErrorIs(t, err, repository.ErrUserNotFound)
+
+	// The family's owner inherits, not the earlier-joined plain member.
+	ref := func(query string, id string) string {
+		var got string
+		require.NoError(t, pool.QueryRow(ctx, query, id).Scan(&got))
+		return got
+	}
+	assert.Equal(t, owner.ID, ref("select created_by::text from families where id = $1", family.ID))
+	assert.Equal(t, owner.ID, ref("select created_by::text from parents where id = $1", parent.ID))
+	assert.Equal(t, owner.ID, ref("select invited_by::text from family_invites where id = $1", invite.ID))
+}
+
+func TestDeleteAccountDeletesAFamilyWithNobodyLeft(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	members := repository.NewMemberRepository(pool)
+	families := repository.NewFamilyRepository(pool)
+	accounts := repository.NewAccountRepository(pool)
+
+	user := createTestUser(t, pool, "empty")
+	family := createTestFamily(t, pool, "E6", user.ID)
+	m := addTestMember(t, pool, family, user, "owner")
+	require.NoError(t, members.Delete(ctx, m.ID))
+
+	_, err := accounts.DeleteAccount(ctx, repository.DeleteAccountInput{UserID: user.ID})
+	require.NoError(t, err)
+
+	_, err = families.GetByID(ctx, family.ID)
+	assert.ErrorIs(t, err, repository.ErrFamilyNotFound)
+}
+
+func TestDeleteAccountRollsBackEverythingOnFailure(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	users := repository.NewUserRepository(pool)
+	members := repository.NewMemberRepository(pool)
+	families := repository.NewFamilyRepository(pool)
 	tasks := repository.NewTaskRepository(pool)
 	accounts := repository.NewAccountRepository(pool)
 
 	a := createTestUser(t, pool, "rb-a")
 	b := createTestUser(t, pool, "rb-b")
 
-	family := &models.Family{Name: "Rollback Fam", InviteCode: fmt.Sprintf("R6%d", time.Now().UnixNano()), CreatedBy: a.ID}
-	require.NoError(t, families.Create(ctx, family))
-	t.Cleanup(func() { _ = families.Delete(context.Background(), family.ID) })
-
-	memberA := &models.Member{FamilyID: family.ID, UserID: a.ID, Email: a.Email, FullName: a.FullName(), Role: "owner"}
-	require.NoError(t, members.Create(ctx, memberA))
-	memberB := &models.Member{FamilyID: family.ID, UserID: b.ID, Email: b.Email, FullName: b.FullName(), Role: "owner"}
-	require.NoError(t, members.Create(ctx, memberB))
+	family := createTestFamily(t, pool, "R6", a.ID)
+	memberA := addTestMember(t, pool, family, a, "owner")
+	memberB := addTestMember(t, pool, family, b, "owner")
 	task := &models.Task{FamilyID: family.ID, Title: "T", Status: "todo", CreatedBy: memberA.ID, RecurrenceRule: "none"}
 	require.NoError(t, tasks.Create(ctx, task))
+	solo := createTestFamily(t, pool, "RS6", a.ID)
+	addTestMember(t, pool, solo, a, "owner")
 
-	// A member id that isn't in this family (the family's own id works as
-	// a well-formed uuid that matches no member).
-	err := accounts.LeaveSharedFamily(ctx, repository.LeaveSharedFamilyInput{
-		FamilyID:       family.ID,
-		MemberID:       family.ID,
-		UserID:         a.ID,
-		TargetMemberID: memberB.ID,
-		TargetUserID:   b.ID,
+	// A leave whose member id isn't in the family (the family's own id is
+	// a well-formed uuid that matches no member) fails, and nothing from
+	// any step may survive, including the solo family's deletion.
+	_, err := accounts.DeleteAccount(ctx, repository.DeleteAccountInput{
+		UserID:        a.ID,
+		SoloFamilyIDs: []string{solo.ID},
+		Leaves: []repository.LeaveSharedFamilyInput{{
+			FamilyID:       family.ID,
+			MemberID:       family.ID,
+			UserID:         a.ID,
+			TargetMemberID: memberB.ID,
+			TargetUserID:   b.ID,
+		}},
 	})
 	assert.ErrorIs(t, err, repository.ErrMemberNotFound)
 
-	// Nothing was reassigned or deleted.
 	var createdBy string
 	require.NoError(t, pool.QueryRow(ctx, "select created_by::text from tasks where id = $1", task.ID).Scan(&createdBy))
 	assert.Equal(t, memberA.ID, createdBy)
-	var familyOwner string
-	require.NoError(t, pool.QueryRow(ctx, "select created_by::text from families where id = $1", family.ID).Scan(&familyOwner))
-	assert.Equal(t, a.ID, familyOwner)
 	_, err = members.GetByID(ctx, memberA.ID)
+	assert.NoError(t, err)
+	_, err = families.GetByID(ctx, solo.ID)
+	assert.NoError(t, err, "the solo family's deletion rolled back too")
+	_, err = users.FindByID(ctx, a.ID)
 	assert.NoError(t, err)
 }

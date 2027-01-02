@@ -24,8 +24,14 @@ type accountFixture struct {
 	user       *models.User
 	auth       *mockservice.MockAuthService
 	writes     []string
+	deleted    *repository.DeleteAccountInput
 	left       []repository.LeaveSharedFamilyInput
 	storageDel []string
+	// repoPaths is what the repository reports as the deleted families'
+	// storage paths; repoErr, if set, is its error instead.
+	repoPaths   []string
+	repoErr     error
+	storageFail bool
 }
 
 // newAccountFixture sets up a user (jane@example.com) with the given
@@ -61,27 +67,30 @@ func newAccountFixture(t *testing.T, memberships []*models.Member, membersByFami
 			return nil
 		},
 	}
-	documentRepo := &mockrepository.MockDocumentRepository{
-		ListByFamilyFunc: func(ctx context.Context, familyID string, parentID *string) ([]*models.Document, error) {
-			return []*models.Document{{StoragePath: familyID + "/a.pdf"}, {StoragePath: familyID + "/b.pdf"}}, nil
-		},
-	}
 	accountRepo := &mockrepository.MockAccountRepository{
-		LeaveSharedFamilyFunc: func(ctx context.Context, in repository.LeaveSharedFamilyInput) error {
-			f.writes = append(f.writes, "account.LeaveSharedFamily")
-			f.left = append(f.left, in)
-			return nil
+		DeleteAccountFunc: func(ctx context.Context, in repository.DeleteAccountInput) ([]string, error) {
+			assert.Equal(t, "u1", in.UserID)
+			f.writes = append(f.writes, "account.DeleteAccount")
+			f.deleted = &in
+			f.left = in.Leaves
+			if f.repoErr != nil {
+				return nil, f.repoErr
+			}
+			return f.repoPaths, nil
 		},
 	}
 	fileStorage := &mockstorage.MockStorage{
 		DeleteFunc: func(ctx context.Context, path string) error {
 			f.writes = append(f.writes, "storage.Delete")
 			f.storageDel = append(f.storageDel, path)
+			if f.storageFail {
+				return errors.New("storage down")
+			}
 			return nil
 		},
 	}
 	f.auth = &mockservice.MockAuthService{}
-	f.svc = service.NewAccountService(userRepo, memberRepo, familyRepo, documentRepo, accountRepo, fileStorage, f.auth)
+	f.svc = service.NewAccountService(userRepo, memberRepo, familyRepo, accountRepo, fileStorage, f.auth)
 	return f
 }
 
@@ -92,12 +101,38 @@ func confirm() models.DeleteAccountInput {
 func TestDeleteAccountSoloFamilyIsDeletedWithStorage(t *testing.T) {
 	me := &models.Member{ID: "m1", FamilyID: "f1", UserID: "u1", Role: "owner"}
 	f := newAccountFixture(t, []*models.Member{me}, map[string][]*models.Member{"f1": {me}})
+	f.repoPaths = []string{"f1/a.pdf", "f1/b.pdf"}
 
 	require.NoError(t, f.svc.DeleteAccount(context.Background(), "u1", confirm()))
 
-	assert.Equal(t, []string{"f1/a.pdf", "f1/b.pdf"}, f.storageDel)
-	assert.Equal(t, []string{"storage.Delete", "storage.Delete", "family.Delete:f1", "user.Delete"}, f.writes)
+	require.NotNil(t, f.deleted)
+	assert.Equal(t, []string{"f1"}, f.deleted.SoloFamilyIDs)
 	assert.Empty(t, f.left)
+	// The stored files go only after the one transaction has committed.
+	assert.Equal(t, []string{"account.DeleteAccount", "storage.Delete", "storage.Delete"}, f.writes)
+	assert.Equal(t, []string{"f1/a.pdf", "f1/b.pdf"}, f.storageDel)
+}
+
+func TestDeleteAccountFailedTransactionKeepsStoredFiles(t *testing.T) {
+	me := &models.Member{ID: "m1", FamilyID: "f1", UserID: "u1", Role: "owner"}
+	f := newAccountFixture(t, []*models.Member{me}, map[string][]*models.Member{"f1": {me}})
+	f.repoPaths = []string{"f1/a.pdf"}
+	f.repoErr = errors.New("boom")
+
+	err := f.svc.DeleteAccount(context.Background(), "u1", confirm())
+
+	assert.EqualError(t, err, "boom")
+	assert.Empty(t, f.storageDel, "a rolled-back deletion must keep the files")
+}
+
+func TestDeleteAccountStorageFailureDoesNotFailTheDeletion(t *testing.T) {
+	me := &models.Member{ID: "m1", FamilyID: "f1", UserID: "u1", Role: "owner"}
+	f := newAccountFixture(t, []*models.Member{me}, map[string][]*models.Member{"f1": {me}})
+	f.repoPaths = []string{"f1/a.pdf", "f1/b.pdf"}
+	f.storageFail = true
+
+	require.NoError(t, f.svc.DeleteAccount(context.Background(), "u1", confirm()))
+	assert.Equal(t, []string{"f1/a.pdf", "f1/b.pdf"}, f.storageDel, "every object is still attempted")
 }
 
 func TestDeleteAccountSharedFamilyReassignsAndKeepsFamily(t *testing.T) {
@@ -110,7 +145,7 @@ func TestDeleteAccountSharedFamilyReassignsAndKeepsFamily(t *testing.T) {
 	assert.Equal(t, []repository.LeaveSharedFamilyInput{
 		{FamilyID: "f1", MemberID: "m1", UserID: "u1", TargetMemberID: "m2", TargetUserID: "u2"},
 	}, f.left)
-	assert.Equal(t, []string{"account.LeaveSharedFamily", "user.Delete"}, f.writes)
+	assert.Equal(t, []string{"account.DeleteAccount"}, f.writes)
 }
 
 func TestDeleteAccountPrefersAnotherOwnerOverEarlierMember(t *testing.T) {
@@ -167,7 +202,7 @@ func TestDeleteAccountCoOwnerPresentIsAllowed(t *testing.T) {
 
 	require.NoError(t, f.svc.DeleteAccount(context.Background(), "u1", confirm()))
 
-	assert.Equal(t, []string{"account.LeaveSharedFamily", "user.Delete"}, f.writes)
+	assert.Equal(t, []string{"account.DeleteAccount"}, f.writes)
 }
 
 func TestDeleteAccountDemoIsRefused(t *testing.T) {
@@ -221,5 +256,5 @@ func TestDeleteAccountGoogleOnlySkipsThePasswordCheck(t *testing.T) {
 	require.NoError(t, f.svc.DeleteAccount(context.Background(), "u1", models.DeleteAccountInput{Email: "jane@example.com"}))
 
 	assert.Equal(t, "", verified)
-	assert.Contains(t, f.writes, "user.Delete")
+	assert.Contains(t, f.writes, "account.DeleteAccount")
 }

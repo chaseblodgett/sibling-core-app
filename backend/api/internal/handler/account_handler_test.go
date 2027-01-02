@@ -3,6 +3,7 @@ package handler_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -58,21 +59,41 @@ func TestAccountHandlerDeleteSoleOwnerIs409WithFamilyName(t *testing.T) {
 	assert.Equal(t, http.StatusConflict, rec.Code)
 	var body models.ErrorResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
-	assert.Equal(t, "You're the only owner of the Marsh family. Make someone else an owner on the Family page first, then come back to delete your account.", body.Message)
+	assert.Equal(t, "You're the only owner of “Marsh”. Make someone else an owner on the Family page first, then come back to delete your account.", body.Message)
 }
 
-func TestAccountHandlerDeleteDoesNotDoubleFamilyInTheName(t *testing.T) {
+func TestAccountHandlerDeleteQuotesTheFamilyNameAsStored(t *testing.T) {
 	authSvc := authedAuthSvc()
 	accountSvc := &mockservice.MockAccountService{
 		DeleteAccountFunc: func(ctx context.Context, userID string, input models.DeleteAccountInput) error {
-			return &service.SoleOwnerError{FamilyName: "The Marsh Family"}
+			return &service.SoleOwnerError{FamilyName: "The Ellis family"}
 		},
 	}
 
 	rec := deleteAccount(t, newAccountHandler(accountSvc, authSvc), authSvc)
 
-	assert.Contains(t, rec.Body.String(), "only owner of the The Marsh Family.")
-	assert.NotContains(t, rec.Body.String(), "Family family")
+	var body models.ErrorResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	assert.Contains(t, body.Message, "You're the only owner of “The Ellis family”.")
+	assert.NotContains(t, body.Message, "the The")
+}
+
+func TestAccountHandlerDeleteBareSoleOwnerErrorHasNamelessMessage(t *testing.T) {
+	// A plain ErrSoleOwner matches errors.Is but carries no name; it must
+	// not dereference a nil *SoleOwnerError.
+	authSvc := authedAuthSvc()
+	accountSvc := &mockservice.MockAccountService{
+		DeleteAccountFunc: func(ctx context.Context, userID string, input models.DeleteAccountInput) error {
+			return fmt.Errorf("wrapped: %w", service.ErrSoleOwner)
+		},
+	}
+
+	rec := deleteAccount(t, newAccountHandler(accountSvc, authSvc), authSvc)
+
+	assert.Equal(t, http.StatusConflict, rec.Code)
+	var body models.ErrorResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	assert.Equal(t, "You're the only owner of a family with other members. Make someone else an owner on the Family page first, then come back to delete your account.", body.Message)
 }
 
 func TestAccountHandlerDeleteWrongPasswordIs403(t *testing.T) {
