@@ -54,7 +54,14 @@ function siteFiles(siteUrl: string): Plugin {
 async function bundleVisualizer(): Promise<PluginOption> {
   if (!process.env.ANALYZE) return null
   const { visualizer } = await import('rollup-plugin-visualizer')
-  return visualizer({ template: 'treemap', gzipSize: true, filename: 'dist/stats.html' })
+  return visualizer({
+    template: 'treemap',
+    gzipSize: true,
+    filename: 'dist/stats.html',
+    // Not the default, the working directory: in a worktree whose
+    // node_modules is a link, that leaves the real absolute path in.
+    projectRoot: /^.*\/frontend(?=\/)/,
+  })
 }
 
 // https://vite.dev/config/
