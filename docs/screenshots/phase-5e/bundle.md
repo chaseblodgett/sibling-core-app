@@ -1,4 +1,70 @@
-# Phase 5e bundle: code splitting (Task 3)
+# Phase 5e bundle
+
+## Current numbers (after Task 7)
+
+Same build settings and method as Task 3 below, which has the route split
+this builds on.
+
+| `/` | files | raw KiB | gzip KiB |
+|---|---|---|---|
+| Baseline (f60825a) | 14 | 1030.5 | 325.0 |
+| End of Task 3 | 57 | 679.3 | 238.6 |
+| **Now, all JS at load** | **31** | **673.9** | **228.4** |
+| **Now, needed for the first paint (the entry chunk)** | **1** | **504.9** | **161.6** |
+| Now, after scroll | 39 | 695.6 | 238.4 |
+
+App page/layout chunks loaded on `/`: none. 87 JS chunks in all, down from
+113. What changed in Task 7:
+
+1. Everything the entry imports statically is one chunk
+   (`codeSplitting.groups` with rolldown's `$initial` tag, in
+   `vite.config.ts`) instead of 41.
+2. The sections between the hero and the footer are a chunk of their own,
+   `MarketingSections`, requested after the first paint. So are the hero
+   preview and framer's animation features, which used to start before it.
+
+One chunk has a cost: a change to the app's own entry code also changes the
+URL of React and MUI, so a returning visitor downloads them again after a
+deploy.
+
+JS at load, files over 1 KiB gz:
+
+| file | raw KiB | gzip KiB |
+|---|---|---|
+| index (entry) | 504.9 | 161.6 |
+| multi-value (framer's engine) | 48.2 | 19.0 |
+| MarketingSections | 37.8 | 12.8 |
+| animations (framer) | 20.2 | 7.2 |
+| HeroVignette | 12.7 | 5.2 |
+| is-svg-component (framer) | 8.0 | 3.4 |
+| SiblingAvatar (and the sample family's data) | 9.1 | 3.3 |
+| create-proxy (framer) | 7.3 | 3.2 |
+| Avatar | 2.8 | 1.4 |
+| ListItem | 3.6 | 1.4 |
+| Checkbox | 3.0 | 1.3 |
+| SwitchBase | 2.4 | 1.2 |
+| 19 more files, 1.0 KiB gz or less each | | |
+
+By package (each chunk's gzip size shared out in proportion, ±1 KiB):
+
+| package | entry chunk | all JS at load |
+|---|---|---|
+| MUI (material, system, utils) | 59 | 67 |
+| react-dom (+ scheduler) | 51 | 51 |
+| app code | 14 | 36 |
+| react-router | 12 | 12 |
+| @popperjs/core (MUI Tooltip) | 11 | 11 |
+| emotion (+ stylis) | 8 | 8 |
+| framer-motion | 1 | 37 |
+| react, icons, the rest | 4 | 6 |
+
+`bundle-treemap.png` and `bundle-stats.html` show the current build. Load
+times are in `lighthouse.md`, including what was tried for Popper and for
+merging the remaining small chunks.
+
+# Task 3: code splitting
+
+Everything from here on is as measured at the end of Task 3.
 
 Built with `VITE_SITE_URL=https://caretree.example`, served by `vite preview`,
 measured with `node scripts/measure-js.mjs http://localhost:4176/` (390x844,
