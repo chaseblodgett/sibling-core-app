@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { loadGoogleIdentity } from "../utils/loadGoogleIdentity";
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+// Google sizes its button in fixed pixels; narrower cards get a narrower one.
+const MAX_WIDTH = 350;
 
 interface GoogleSignInButtonProps {
   text: "signin_with" | "signup_with";
@@ -12,18 +14,15 @@ interface GoogleSignInButtonProps {
 // Renders Google's own "Sign in with Google" button via the Identity
 // Services script, which is requested on mount (utils/loadGoogleIdentity)
 // so only the pages that show this button pay for it. One 5s limit covers
-// the whole wait: a script that errors shows the alert at once, and one
-// that neither loads nor errors shows it when the limit runs out. A script
-// that arrives after the alert is up is ignored.
+// the whole wait: a script that errors, or whose own calls throw, shows the
+// alert at once, and one that neither loads nor errors shows it when the
+// limit runs out. A script that arrives after the alert is up is ignored.
 export function GoogleSignInButton({ text, onIdToken }: GoogleSignInButtonProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [unavailable, setUnavailable] = useState(false);
+  const [unavailable, setUnavailable] = useState(!CLIENT_ID);
 
   useEffect(() => {
-    if (!CLIENT_ID) {
-      setUnavailable(true);
-      return;
-    }
+    if (!CLIENT_ID) return;
 
     let active = true;
     const fail = () => {
@@ -43,10 +42,10 @@ export function GoogleSignInButton({ text, onIdToken }: GoogleSignInButtonProps)
           theme: "filled_black",
           size: "large",
           text,
-          width: 350,
+          width: Math.min(MAX_WIDTH, containerRef.current.clientWidth),
         });
       }
-    }, () => {
+    }).catch(() => {
       clearTimeout(timer);
       fail();
     });
