@@ -99,7 +99,7 @@ func (m *resendMailer) render(ctx context.Context, to, subject, name string, dat
 }
 
 func (m *resendMailer) SendFamilyInvite(ctx context.Context, email FamilyInviteEmail) error {
-	subject := fmt.Sprintf("%s invited you to join %s on Caretree", email.InviterName, email.FamilyName)
+	subject := fmt.Sprintf("%s invited you to join “%s” on Caretree", email.InviterName, email.FamilyName)
 	return m.render(ctx, email.To, subject, "invite", email)
 }
 
