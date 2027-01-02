@@ -11,7 +11,7 @@
 //   node scripts/render-og-image.mjs <baseUrl>
 
 import { chromium } from "playwright";
-import { mkdir, stat } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -29,7 +29,7 @@ const MAX_BYTES = 1024 * 1024;
 const FIXED_NOW = "2026-12-29T12:00:00.000Z";
 
 // A width where the hero's window is narrow (so its text comes out large on
-// the card) but every task title still fits on one line.
+// the card) but no task title needs more than two lines.
 const SITE_VIEWPORT = { width: 970, height: 900 };
 
 // More than twice the pixels it's shown at, so it scales down cleanly. A
@@ -65,17 +65,29 @@ async function openSite(browser, baseUrl) {
 // The window's width and corner radius, and where the gap between the
 // expense and the activity starts and ends, all in the site's own px from
 // the window's top left.
-function measureWindow(page) {
-  return heroFrame(page).evaluate((frame) => {
+async function measureWindow(page) {
+  const measured = await heroFrame(page).evaluate((frame) => {
     const top = frame.getBoundingClientRect().top;
-    const [, expense, activity] = frame.children[1].children;
+    const sections = [...(frame.children[1]?.children ?? [])];
+    const [, expense, activity] = sections;
+    const firstLine = activity?.querySelector("li p, li span");
+    // Tasks, an expense, then the activity list: anything else and the gap
+    // below would be measured in the wrong place.
+    if (sections.length !== 3 || !/\$\d/.test(expense.textContent) || !firstLine) return null;
     return {
       width: frame.getBoundingClientRect().width,
       radius: parseFloat(getComputedStyle(frame).borderRadius),
       gapStart: expense.getBoundingClientRect().bottom - top,
-      gapEnd: activity.querySelector("p, span").getBoundingClientRect().top - top,
+      gapEnd: firstLine.getBoundingClientRect().top - top,
     };
   });
+  if (!measured) {
+    throw new Error(
+      "hero layout changed: expected the app window to hold tasks, an expense and an activity list, " +
+        "so measureWindow in this script needs updating",
+    );
+  }
+  return measured;
 }
 
 async function run(baseUrl) {
@@ -120,11 +132,13 @@ async function run(baseUrl) {
       [...document.fonts].filter((font) => font.status !== "loaded").map((font) => font.family),
     );
     if (missingFonts.length > 0) throw new Error(`fonts not loaded: ${missingFonts.join(", ")}`);
-    const png = await card.screenshot({ path: OUT_PATH });
 
-    const { size } = await stat(OUT_PATH);
-    if (size >= MAX_BYTES) throw new Error(`og-image.png is ${size} bytes, over the 1MB limit`);
-    console.log(`og-image.png: ${CARD.width}x${CARD.height}, ${Math.round(size / 1024)} KB, window at ${scale.toFixed(2)}x`);
+    // Checked before it's written, so a bad render never replaces the
+    // committed image.
+    const png = await card.screenshot();
+    if (png.length >= MAX_BYTES) throw new Error(`og-image.png would be ${png.length} bytes, over the 1MB limit`);
+    await writeFile(OUT_PATH, png);
+    console.log(`og-image.png: ${CARD.width}x${CARD.height}, ${Math.round(png.length / 1024)} KB, window at ${scale.toFixed(2)}x`);
 
     await mkdir(path.dirname(PREVIEW_PATH), { recursive: true });
     const preview = await browser.newPage({ viewport: PREVIEW, deviceScaleFactor: 1 });
