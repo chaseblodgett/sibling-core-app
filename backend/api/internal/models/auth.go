@@ -88,3 +88,17 @@ type ResetPasswordRequest struct {
 type MessageResponse struct {
 	Message string `json:"message"`
 }
+
+// DeleteAccountRequest is the JSON body for DELETE /auth/me. Email must
+// match the account's own address; CurrentPassword is ignored for an account
+// that has no password (Google-only).
+type DeleteAccountRequest struct {
+	Email           string `json:"email"`
+	CurrentPassword string `json:"current_password"`
+}
+
+// DeleteAccountInput carries the confirmation fields for account deletion.
+type DeleteAccountInput struct {
+	Email           string
+	CurrentPassword string
+}

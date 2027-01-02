@@ -24,7 +24,7 @@ type AuthHandler struct {
 	loginFailures  *middleware.Limiter
 	signupAttempts *middleware.Limiter
 	// passwordFailures counts wrong current-password attempts per user id,
-	// shared by change-password and (Task 6) account deletion.
+	// shared by change-password and account deletion.
 	passwordFailures *middleware.Limiter
 }
 
@@ -193,6 +193,16 @@ func normalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 
+// soleOwnerMessage names the blocking family, without doubling "family" when
+// the stored name already ends with it.
+func soleOwnerMessage(familyName string) string {
+	name := strings.TrimSpace(familyName)
+	if !strings.HasSuffix(strings.ToLower(name), "family") {
+		name += " family"
+	}
+	return "You're the only owner of the " + name + ". Make someone else an owner on the Family page first, then come back to delete your account."
+}
+
 func mapAuthError(err error) (int, string) {
 	switch {
 	case errors.Is(err, service.ErrInvalidInput):
@@ -209,6 +219,12 @@ func mapAuthError(err error) (int, string) {
 		return http.StatusForbidden, "That's not your current password."
 	case errors.Is(err, service.ErrDemoAccount):
 		return http.StatusForbidden, "The demo account can't change its password or be deleted. Create your own account to do that."
+	case errors.Is(err, service.ErrSoleOwner):
+		var soleOwner *service.SoleOwnerError
+		errors.As(err, &soleOwner)
+		return http.StatusConflict, soleOwnerMessage(soleOwner.FamilyName)
+	case errors.Is(err, service.ErrConfirmationMismatch):
+		return http.StatusBadRequest, "Type your email address exactly to confirm."
 	case errors.Is(err, service.ErrResetTokenInvalid):
 		return http.StatusBadRequest, "This reset link has expired or was already used. Ask for a new one."
 	case errors.Is(err, service.ErrNotDemo):

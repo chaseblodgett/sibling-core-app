@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"runtime/debug"
 	"time"
 
 	"github.com/labstack/echo/v5"
@@ -76,6 +77,13 @@ func (h *PasswordHandler) Forgot(c *echo.Context) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.Request().Context()), 15*time.Second)
 	h.runAsync(func() {
 		defer cancel()
+		// Echo's Recover middleware only covers the request goroutine, so a
+		// panic here would take the whole server down.
+		defer func() {
+			if r := recover(); r != nil {
+				log.Printf("password reset request panicked: %v\n%s", r, debug.Stack())
+			}
+		}()
 		if err := h.resetService.RequestReset(ctx, email); err != nil {
 			log.Printf("password reset request failed: %v", err)
 		}

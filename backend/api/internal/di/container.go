@@ -54,6 +54,7 @@ func Build(ctx context.Context) (*Container, error) {
 	activityRepo := repository.NewActivityRepository(db)
 	passwordResetRepo := repository.NewPasswordResetRepository(db)
 	notificationPrefsRepo := repository.NewNotificationPreferencesRepository(db)
+	accountRepo := repository.NewAccountRepository(db)
 
 	var mailService mailer.Mailer
 	if cfg.ResendAPIKey != "" {
@@ -77,11 +78,14 @@ func Build(ctx context.Context) (*Container, error) {
 	notificationPrefsService := service.NewNotificationPreferencesService(notificationPrefsRepo)
 	digestService := service.NewDigestService(notificationPrefsRepo, memberRepo, familyRepo, activityRepo, mailService, userRepo)
 	demoService := service.NewDemoService(userRepo, familyRepo, memberRepo, parentRepo, taskRepo, taskNoteRepo, expenseRepo, documentRepo, activityRepo, fileStorage, authService)
+	accountService := service.NewAccountService(userRepo, memberRepo, familyRepo, documentRepo, accountRepo, fileStorage, authService)
 	demoCleanupService := service.NewDemoCleanupService(userRepo, memberRepo, familyRepo, documentRepo, taskRepo, expenseRepo, fileStorage)
 
 	// Handlers
+	authHandler := handler.NewAuthHandler(authService)
 	handlers := &handler.Handlers{
-		Auth:                    handler.NewAuthHandler(authService),
+		Auth:                    authHandler,
+		Account:                 handler.NewAccountHandler(accountService, authService, authHandler.PasswordFailures()),
 		Password:                handler.NewPasswordHandler(passwordResetService),
 		Family:                  handler.NewFamilyHandler(familyService, authService),
 		Parent:                  handler.NewParentHandler(parentService, familyService, authService),

@@ -10,6 +10,7 @@ import (
 // one place from the DI container.
 type Handlers struct {
 	Auth                    *AuthHandler
+	Account                 *AccountHandler
 	Password                *PasswordHandler
 	Family                  *FamilyHandler
 	Parent                  *ParentHandler
@@ -33,6 +34,7 @@ func RegisterRoutes(e *echo.Echo, h *Handlers) {
 	v1 := e.Group("/api/v1")
 
 	h.Auth.RegisterRoutes(v1)
+	h.Account.RegisterRoutes(v1)
 	h.Password.RegisterRoutes(v1)
 	h.Family.RegisterRoutes(v1)
 	h.Parent.RegisterRoutes(v1)

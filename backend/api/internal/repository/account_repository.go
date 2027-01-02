@@ -26,6 +26,10 @@ type AccountRepository interface {
 	// on tasks.created_by, expenses.paid_by, documents.uploaded_by,
 	// families.created_by, parents.created_by and family_invites.invited_by
 	// would block deleting the member or user.
+	//
+	// MemberID and the target must both be members of FamilyID. If MemberID
+	// isn't a member of that family, nothing is deleted: the transaction is
+	// rolled back and ErrMemberNotFound returned.
 	LeaveSharedFamily(ctx context.Context, in LeaveSharedFamilyInput) error
 }
 
@@ -74,14 +78,18 @@ func (r *postgresAccountRepository) LeaveSharedFamily(ctx context.Context, in Le
 	}
 
 	query, args, err := dialect.Delete(membersTable).
-		Where(goqu.Ex{"id": in.MemberID}).
+		Where(goqu.Ex{"id": in.MemberID, "family_id": in.FamilyID}).
 		Prepared(true).
 		ToSQL()
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, query, args...); err != nil {
+	tag, err := tx.Exec(ctx, query, args...)
+	if err != nil {
 		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrMemberNotFound // deferred rollback undoes the reassignments
 	}
 
 	return tx.Commit(ctx)

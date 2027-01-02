@@ -160,18 +160,8 @@ func (s *demoCleanupService) cleanupFamily(ctx context.Context, familyID string,
 		return s.removeExpiredMembersFromMixedFamily(ctx, familyID, allMembers, users)
 	}
 
-	documents, err := s.documentRepo.ListByFamily(ctx, familyID, nil)
-	if err != nil {
-		return fmt.Errorf("listing documents: %w", err)
-	}
-	for _, doc := range documents {
-		if err := s.storage.Delete(ctx, doc.StoragePath); err != nil {
-			log.Printf("demo cleanup: storage cleanup failed for %s: %v", doc.StoragePath, err)
-		}
-	}
-
-	if err := s.familyRepo.Delete(ctx, familyID); err != nil {
-		return fmt.Errorf("deleting family: %w", err)
+	if err := deleteFamilyWithStorage(ctx, s.documentRepo, s.familyRepo, s.storage, familyID); err != nil {
+		return err
 	}
 
 	var userErrs []error
@@ -182,6 +172,29 @@ func (s *demoCleanupService) cleanupFamily(ctx context.Context, familyID string,
 		}
 	}
 	return errors.Join(userErrs...)
+}
+
+// deleteFamilyWithStorage reads each document's storage path and
+// best-effort deletes the object (it must happen first: the family row's
+// cascade removes the documents rows we'd look the paths up from), then
+// deletes the family row, which cascades everything else it owns. Storage
+// failures are logged, not returned, so an orphaned object never blocks the
+// teardown.
+func deleteFamilyWithStorage(ctx context.Context, documentRepo repository.DocumentRepository, familyRepo repository.FamilyRepository, fileStorage storage.Storage, familyID string) error {
+	documents, err := documentRepo.ListByFamily(ctx, familyID, nil)
+	if err != nil {
+		return fmt.Errorf("listing documents: %w", err)
+	}
+	for _, doc := range documents {
+		if err := fileStorage.Delete(ctx, doc.StoragePath); err != nil {
+			log.Printf("storage cleanup failed for %s: %v", doc.StoragePath, err)
+		}
+	}
+
+	if err := familyRepo.Delete(ctx, familyID); err != nil {
+		return fmt.Errorf("deleting family: %w", err)
+	}
+	return nil
 }
 
 // removeExpiredMembersFromMixedFamily handles the edge case where an

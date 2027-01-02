@@ -95,3 +95,16 @@ func TestPasswordHandlerResetBadTokenIs400Not401(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, rec.Code)
 	assert.JSONEq(t, `{"message":"This reset link has expired or was already used. Ask for a new one."}`, rec.Body.String())
 }
+
+func TestPasswordHandlerForgotSurvivesPanickingRequestReset(t *testing.T) {
+	svc := &mockservice.MockPasswordResetService{
+		RequestResetFunc: func(ctx context.Context, email string) error {
+			panic("mailer exploded")
+		},
+	}
+	h := newPasswordHandler(svc) // runAsync runs inline, so an escaped panic would fail the test
+
+	var rec *httptest.ResponseRecorder
+	require.NotPanics(t, func() { rec = forgot(t, h, `{"email":"known@example.com"}`) })
+	assert.Equal(t, http.StatusAccepted, rec.Code)
+}
