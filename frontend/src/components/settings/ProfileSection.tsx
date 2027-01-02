@@ -2,12 +2,12 @@ import CheckIcon from "@mui/icons-material/Check";
 import { Alert, Avatar, Box, Button, CircularProgress, Stack, TextField, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
-import { useAuth } from "../../context/AuthContext";
 import { useNotify } from "../../context/NotificationContext";
+import { useAccountActions } from "../../hooks/useAccountActions";
 import { useBlurValidation } from "../../hooks/useBlurValidation";
 import type { AuthUser, GardenHue } from "../../types";
 import { friendlyAuthError } from "../../utils/authErrors";
-import { GARDEN_HUES, gardenTone, onTone, userHue } from "../../utils/familyColor";
+import { GARDEN_HUES, gardenTone, onTone, userHue } from "../../utils/gardenHue";
 import { initials } from "../../utils/name";
 import { validateRequired } from "../../utils/validation";
 
@@ -16,7 +16,7 @@ const SWATCH_SIZE = 36;
 // Name and avatar colour. The name is copied onto every family membership
 // by the server, so the Family page shows the new one too.
 export function ProfileSection({ user }: { user: AuthUser }) {
-  const { updateProfile } = useAuth();
+  const { updateProfile } = useAccountActions();
   const notify = useNotify();
   const mode = useTheme().palette.mode;
 

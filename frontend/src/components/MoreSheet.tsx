@@ -6,7 +6,7 @@ import { useTheme } from "@mui/material/styles";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useThemeMode } from "../context/ThemeModeContext";
-import { onTone, userColor } from "../utils/familyColor";
+import { onTone, userColor } from "../utils/gardenHue";
 import { initials } from "../utils/name";
 import { moreItems } from "./nav/navConfig";
 

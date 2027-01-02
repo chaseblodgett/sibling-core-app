@@ -40,8 +40,6 @@ interface DocumentMeta {
   title?: string;
   /** Without one, the site-wide description from index.html stays. */
   description?: string;
-  /** Adds `<meta name="robots" content="noindex">` while the page is mounted. */
-  noindex?: boolean;
 }
 
 /**
@@ -50,7 +48,7 @@ interface DocumentMeta {
  * canonical and og:url are VITE_SITE_URL plus the current path, lowercase and
  * without a trailing slash. Strings come from docs/MARKETING_COPY.md §11.
  */
-export function useDocumentMeta({ title, description, noindex }: DocumentMeta = {}) {
+export function useDocumentMeta({ title, description }: DocumentMeta = {}) {
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -72,15 +70,4 @@ export function useDocumentMeta({ title, description, noindex }: DocumentMeta = 
       for (const tag of Object.keys(TAGS) as Tag[]) writeTag(tag, DEFAULTS[tag]);
     };
   }, [title, description, pathname]);
-
-  useEffect(() => {
-    if (!noindex) return;
-    // Only remove what this hook added; a robots tag that was already there stays.
-    if (document.head.querySelector('meta[name="robots"]')) return;
-    const meta = document.createElement("meta");
-    meta.name = "robots";
-    meta.content = "noindex";
-    document.head.appendChild(meta);
-    return () => meta.remove();
-  }, [noindex]);
 }

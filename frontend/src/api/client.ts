@@ -38,13 +38,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       }
     }
     const body = await response.json().catch(() => ({ message: response.statusText }));
-    const headerSeconds = Number(response.headers.get("Retry-After"));
-    const retryAfter =
+    // A missing, zero or unparseable header leaves it undefined.
+    const retryAfter: number | undefined =
       typeof body.retry_after_seconds === "number"
         ? body.retry_after_seconds
-        : headerSeconds > 0
-          ? headerSeconds
-          : undefined;
+        : Number(response.headers.get("Retry-After")) || undefined;
     throw new ApiError(response.status, body.message ?? "Request failed", retryAfter);
   }
 
@@ -55,12 +53,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+const withBody =
+  (method: string) =>
+  <T>(path: string, body?: unknown) =>
+    request<T>(path, { method, body: body ? JSON.stringify(body) : undefined });
+
 export const apiClient = {
   get: <T>(path: string) => request<T>(path, { method: "GET" }),
-  post: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: "POST", body: body ? JSON.stringify(body) : undefined }),
-  patch: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: "PATCH", body: body ? JSON.stringify(body) : undefined }),
-  delete: <T>(path: string, body?: unknown) =>
-    request<T>(path, { method: "DELETE", body: body ? JSON.stringify(body) : undefined }),
+  post: withBody("POST"),
+  patch: withBody("PATCH"),
+  delete: withBody("DELETE"),
 };

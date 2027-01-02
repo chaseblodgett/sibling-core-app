@@ -3,7 +3,7 @@ import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import { Box, Typography } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { useEffect, useState } from "react";
-import { gardenTone } from "../utils/familyColor";
+import { gardenTone } from "../utils/gardenHue";
 import {
   passwordProblem,
   passwordRequirements,

@@ -1,10 +1,10 @@
 import { createContext, startTransition, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { authApi, type ChangePasswordPayload, type DeleteAccountPayload, type UpdateProfilePayload } from "../api/auth";
+import { authApi } from "../api/auth";
 import { demoApi, type ConvertDemoPayload } from "../api/demo";
 import { ApiError } from "../api/client";
 import { tokenStorage } from "../api/tokenStorage";
-import type { AuthUser } from "../types";
+import type { AuthResponse, AuthUser } from "../types";
 
 // How many times to retry the startup "am I still logged in" check before
 // giving up, and how long to wait between attempts.
@@ -22,12 +22,11 @@ interface AuthContextValue {
    * `enterApp` should navigate to the app; it runs as the session starts. */
   startDemo: (isWanted: () => boolean, enterApp: () => void) => Promise<boolean>;
   convertDemo: (payload: ConvertDemoPayload) => Promise<void>;
-  updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
-  /** Changing the password invalidates older tokens, so this stores the fresh one. */
-  changePassword: (payload: ChangePasswordPayload) => Promise<void>;
-  /** Deletes the account, then logs out. `leave` navigates off the signed-in
-   * page; it runs with the logout, as startDemo's `enterApp` does. */
-  deleteAccount: (payload: DeleteAccountPayload, leave?: () => void) => Promise<void>;
+  /** Stores a token and user the server just issued (a password change's
+   * fresh token). The account calls live in hooks/useAccountActions, out of
+   * the code every page loads. */
+  setSession: (res: AuthResponse) => void;
+  setUser: (user: AuthUser) => void;
   logout: () => void;
 }
 
@@ -79,22 +78,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  async function login(email: string, password: string) {
-    const res = await authApi.login({ email, password });
+  function setSession(res: AuthResponse) {
     tokenStorage.set(res.token);
     setUser(res.user);
+  }
+
+  async function login(email: string, password: string) {
+    setSession(await authApi.login({ email, password }));
   }
 
   async function signUp(email: string, password: string, firstName: string, lastName: string) {
-    const res = await authApi.signUp({ email, password, first_name: firstName, last_name: lastName });
-    tokenStorage.set(res.token);
-    setUser(res.user);
+    setSession(await authApi.signUp({ email, password, first_name: firstName, last_name: lastName }));
   }
 
   async function loginWithGoogle(idToken: string) {
-    const res = await authApi.google(idToken);
-    tokenStorage.set(res.token);
-    setUser(res.user);
+    setSession(await authApi.google(idToken));
   }
 
   // Storage is checked rather than `user`, which doesn't know about a login
@@ -117,30 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function convertDemo(payload: ConvertDemoPayload) {
-    const res = await demoApi.convert(payload);
-    tokenStorage.set(res.token);
-    setUser(res.user);
-  }
-
-  async function updateProfile(payload: UpdateProfilePayload) {
-    setUser(await authApi.updateProfile(payload));
-  }
-
-  async function changePassword(payload: ChangePasswordPayload) {
-    const res = await authApi.changePassword(payload);
-    tokenStorage.set(res.token);
-    setUser(res.user);
-  }
-
-  // One transition for the logout and the move away, so ProtectedRoute never
-  // renders signed out on the page being left and sends it to /login
-  // instead (react-router runs its navigations as transitions).
-  async function deleteAccount(payload: DeleteAccountPayload, leave?: () => void) {
-    await authApi.deleteAccount(payload);
-    startTransition(() => {
-      logout();
-      leave?.();
-    });
+    setSession(await demoApi.convert(payload));
   }
 
   function logout() {
@@ -149,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signUp, loginWithGoogle, startDemo, convertDemo, updateProfile, changePassword, deleteAccount, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, signUp, loginWithGoogle, startDemo, convertDemo, setSession, setUser, logout }}>
       {children}
     </AuthContext.Provider>
   );

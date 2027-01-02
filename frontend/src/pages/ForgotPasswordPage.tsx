@@ -1,11 +1,12 @@
 import { Alert, Button, CircularProgress, Link, Stack, TextField, Typography } from "@mui/material";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
+import { accountApi } from "../api/account";
 import { ApiError } from "../api/client";
-import { authApi } from "../api/auth";
 import { AuthLayout } from "../components/auth/AuthLayout";
 import { useBlurValidation } from "../hooks/useBlurValidation";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import { useNoindex } from "../hooks/useNoindex";
 import { friendlyAuthError } from "../utils/authErrors";
 import { validateEmail } from "../utils/validation";
 
@@ -13,8 +14,8 @@ export function ForgotPasswordPage() {
   useDocumentMeta({
     title: "Reset your password",
     description: "Enter your email and Caretree will send you a link to choose a new password.",
-    noindex: true,
   });
+  useNoindex();
   const location = useLocation();
   // LoginPage passes along what was typed there.
   const [email, setEmail] = useState(() => (location.state as { email?: string } | null)?.email ?? "");
@@ -48,7 +49,7 @@ export function ForgotPasswordPage() {
     setSubmitting(true);
     try {
       const address = email.trim();
-      await authApi.forgotPassword(address);
+      await accountApi.forgotPassword(address);
       moveFocus.current = true;
       setSentTo(address);
     } catch (err) {

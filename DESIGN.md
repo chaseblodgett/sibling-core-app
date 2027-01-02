@@ -1687,7 +1687,8 @@ color so a family is recognizable by color across Dashboard, Family,
 Parents, Tasks, Expenses, and Documents without re-reading its name.
 
 A person's own avatar (sidebar user menu, More sheet, Settings) uses
-`userColor(user, mode)`: the hue in `users.avatar_color` when they picked
+`utils/gardenHue.ts`'s `userColor(user, mode)` (kept apart from
+`familyColor.ts`, which the marketing page loads): the hue in `users.avatar_color` when they picked
 one, else a stable hue hashed from their id. `GARDEN_HUES` lists the six
 hues in palette order with their display names. Settings › Profile picks
 the override with a `role="radiogroup"` ("Avatar color") of six 36px
@@ -1876,7 +1877,7 @@ guarantee instead of a new pine-on-tint text pairing. Tasks additionally
 carries a small overdue-count `Badge`, fed by `hooks/useOverdueTaskCount.ts`.
 
 **`SidebarUserMenu`** — avatar (colored initials; the color comes from
-`utils/familyColor.ts`'s `userColor(id, mode)`, a hash into the same
+`utils/gardenHue.ts`'s `userColor(user, mode)`, a hash into the same
 garden palette `familyColorMap` uses for families, since a single user
 has no natural list position to key off), name, email (both hidden on
 the collapsed rail, avatar only), opening a `Menu` with the theme

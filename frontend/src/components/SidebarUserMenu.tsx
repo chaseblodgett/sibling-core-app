@@ -10,7 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import { useThemeMode } from "../context/ThemeModeContext";
 import { SettingsIcon } from "../theme/icons";
 import { initials } from "../utils/name";
-import { onTone, userColor } from "../utils/familyColor";
+import { onTone, userColor } from "../utils/gardenHue";
 
 interface SidebarUserMenuProps {
   collapsed: boolean;

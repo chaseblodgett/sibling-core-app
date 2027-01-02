@@ -1,8 +1,8 @@
 import { Alert, Box, Button, CircularProgress, Link, Stack, Typography } from "@mui/material";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
+import { accountApi } from "../api/account";
 import { ApiError } from "../api/client";
-import { authApi } from "../api/auth";
 import { AuthLayout } from "../components/auth/AuthLayout";
 import { PasswordField } from "../components/PasswordField";
 import { PasswordStrengthMeter } from "../components/PasswordStrengthMeter";
@@ -10,6 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import { useNotify } from "../context/NotificationContext";
 import { useBlurValidation } from "../hooks/useBlurValidation";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
+import { useNoindex } from "../hooks/useNoindex";
 import { friendlyAuthError } from "../utils/authErrors";
 import { passwordProblem } from "../utils/password";
 
@@ -20,8 +21,8 @@ export function ResetPasswordPage() {
   useDocumentMeta({
     title: "Choose a new password",
     description: "Choose a new password for your Caretree account.",
-    noindex: true,
   });
+  useNoindex();
   const { logout } = useAuth();
   const notify = useNotify();
   const navigate = useNavigate();
@@ -63,7 +64,7 @@ export function ResetPasswordPage() {
 
     setSubmitting(true);
     try {
-      await authApi.resetPassword(token, password);
+      await accountApi.resetPassword(token, password);
       // Every older session is refused from now on; drop this browser's too.
       logout();
       notify("Password updated. Log in with your new one.");

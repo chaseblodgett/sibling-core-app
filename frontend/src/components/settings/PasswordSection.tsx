@@ -1,8 +1,8 @@
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
 import { type FormEvent, useId, useState } from "react";
 import { ApiError } from "../../api/client";
-import { useAuth } from "../../context/AuthContext";
 import { useNotify } from "../../context/NotificationContext";
+import { useAccountActions } from "../../hooks/useAccountActions";
 import { useBlurValidation } from "../../hooks/useBlurValidation";
 import type { AuthUser } from "../../types";
 import { friendlyAuthError } from "../../utils/authErrors";
@@ -12,11 +12,11 @@ import { PasswordField } from "../PasswordField";
 import { PasswordStrengthMeter } from "../PasswordStrengthMeter";
 
 // Change the password, or set a first one for an account made with Google
-// (no current password to ask for then). AuthContext stores the new token
+// (no current password to ask for then). useAccountActions stores the new token
 // the server returns, so this tab stays signed in while every other
 // session is refused.
 export function PasswordSection({ user }: { user: AuthUser }) {
-  const { changePassword } = useAuth();
+  const { changePassword } = useAccountActions();
   const notify = useNotify();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");

@@ -2,8 +2,8 @@ import { Alert, Box, Link, TextField, Typography } from "@mui/material";
 import { useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { ApiError } from "../../api/client";
-import { useAuth } from "../../context/AuthContext";
 import { useNotify } from "../../context/NotificationContext";
+import { useAccountActions } from "../../hooks/useAccountActions";
 import type { AuthUser } from "../../types";
 import { friendlyAuthError } from "../../utils/authErrors";
 import { FormDialog } from "../FormDialog";
@@ -22,7 +22,7 @@ type ServerError = { message: string; severity: "error" | "warning"; soleOwner?:
 // the account back. The server runs the same checks (email, password, sole
 // owner) before it writes anything.
 export function DeleteAccountDialog({ user, open, onClose }: DeleteAccountDialogProps) {
-  const { deleteAccount } = useAuth();
+  const { deleteAccount } = useAccountActions();
   const notify = useNotify();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
