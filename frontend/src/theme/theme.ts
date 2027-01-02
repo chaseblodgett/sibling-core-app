@@ -67,6 +67,10 @@ export function buildTheme(mode: "light" | "dark"): Theme {
       },
       error: {
         main: colors.error,
+        // Text on a filled error button (destructive confirms). MUI's own
+        // pick is white, only ~3.5:1 on the dark theme's lighter red; the
+        // primary button's text tone clears AA in both modes.
+        contrastText: colors.onPrimary,
       },
       text: {
         primary: colors.ink,
@@ -174,11 +178,16 @@ export function buildTheme(mode: "light" | "dark"): Theme {
                 "&.Mui-disabled": { backgroundColor: colors.hairline, color: colors.muted },
               }),
           }),
-          outlined: {
-            borderColor: colors.hairlineStrong,
-            color: colors.ink,
-            "&:hover": { borderColor: colors.steel, backgroundColor: colors.surfaceSoft },
-          },
+          // button-secondary. An outlined color="error" button (Settings'
+          // "Delete account") keeps MUI's error-coloured text and border.
+          outlined: ({ ownerState }) =>
+            ownerState.color === "error"
+              ? { "&:hover": { borderColor: colors.error } }
+              : {
+                  borderColor: colors.hairlineStrong,
+                  color: colors.ink,
+                  "&:hover": { borderColor: colors.steel, backgroundColor: colors.surfaceSoft },
+                },
           text: {
             color: colors.ink,
             borderRadius: radius.sm,

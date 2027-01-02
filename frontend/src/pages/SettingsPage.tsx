@@ -1,44 +1,54 @@
-import {
-  Button,
-  Divider,
-  FormControlLabel,
-  Link,
-  MenuItem,
-  Paper,
-  Select,
-  Stack,
-  Switch,
-  Typography,
-} from "@mui/material";
-import { useEffect, useState } from "react";
+import { Box, Link, Paper, Stack, Typography } from "@mui/material";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { notificationPreferencesApi } from "../api/notificationPreferences";
-import { ApiError } from "../api/client";
-import { ConvertDemoDialog } from "../components/ConvertDemoDialog";
+import { AccountSection } from "../components/settings/AccountSection";
+import { NotificationsSection } from "../components/settings/NotificationsSection";
+import { PasswordSection } from "../components/settings/PasswordSection";
+import { ProfileSection } from "../components/settings/ProfileSection";
 import { SkeletonSettingsForm } from "../components/SkeletonSettingsForm";
 import { useAuth } from "../context/AuthContext";
-import { useNotify } from "../context/NotificationContext";
 import type { DigestCadence } from "../types";
 
-const CADENCE_LABEL: Record<DigestCadence, string> = {
-  none: "Off",
-  daily: "Daily",
-  weekly: "Weekly",
-};
+// Shared with the privacy line below the sections so it wraps inside their
+// right edge instead of running wider. SkeletonSettingsForm matches it.
+const SETTINGS_MAX_WIDTH = 640;
 
-// Shared so the privacy line below the card wraps inside the card's own
-// right edge instead of running wider than it.
-const SETTINGS_CARD_MAX_WIDTH = 480;
+interface SettingsSectionProps {
+  id: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}
+
+// One card per section. The id is an anchor (/settings#password) and names
+// the section for assistive tech through its heading.
+function SettingsSection({ id, title, description, children }: SettingsSectionProps) {
+  return (
+    <Paper
+      component="section"
+      id={id}
+      aria-labelledby={`${id}-heading`}
+      sx={{ p: { xs: 2.5, sm: 3 }, scrollMarginTop: 24 }}
+    >
+      <Typography id={`${id}-heading`} variant="h6" component="h2">
+        {title}
+      </Typography>
+      {description && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          {description}
+        </Typography>
+      )}
+      <Box sx={{ mt: 2.5 }}>{children}</Box>
+    </Paper>
+  );
+}
 
 export function SettingsPage() {
   const { user } = useAuth();
-  const notify = useNotify();
   const [taskAssignedEmail, setTaskAssignedEmail] = useState(true);
   const [digestCadence, setDigestCadence] = useState<DigestCadence>("none");
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [savingCadence, setSavingCadence] = useState(false);
-  const [convertDialogOpen, setConvertDialogOpen] = useState(false);
 
   useEffect(() => {
     notificationPreferencesApi
@@ -54,110 +64,60 @@ export function SettingsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  async function handleToggle(checked: boolean) {
-    setTaskAssignedEmail(checked);
-    setSaving(true);
-    try {
-      await notificationPreferencesApi.update(checked);
-      notify(checked ? "You'll get an email when you're assigned a task." : "Task-assignment emails turned off.");
-    } catch (err) {
-      setTaskAssignedEmail(!checked);
-      notify(err instanceof ApiError ? err.message : "Couldn't save that setting.", "error");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleCadenceChange(cadence: DigestCadence) {
-    const previous = digestCadence;
-    setDigestCadence(cadence);
-    setSavingCadence(true);
-    try {
-      await notificationPreferencesApi.updateDigestCadence(cadence);
-      notify(cadence === "none" ? "Digest emails turned off." : `You'll get a ${cadence} digest email.`);
-    } catch (err) {
-      setDigestCadence(previous);
-      notify(err instanceof ApiError ? err.message : "Couldn't save that setting.", "error");
-    } finally {
-      setSavingCadence(false);
-    }
-  }
-
-  if (loading) {
+  if (loading || !user) {
     return <SkeletonSettingsForm />;
   }
 
   return (
     <>
-      <Typography variant="h4" component="h1" gutterBottom>
+      <Typography variant="h4" component="h1" sx={{ mb: 3 }}>
         Settings
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Notification preferences apply to every family you're part of.
-      </Typography>
 
-      <Paper sx={{ p: 3, maxWidth: SETTINGS_CARD_MAX_WIDTH }}>
-        <Typography variant="h6" component="h2" gutterBottom>
-          Email notifications
-        </Typography>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={taskAssignedEmail}
-              onChange={(e) => handleToggle(e.target.checked)}
-              disabled={saving}
-            />
-          }
-          label="Email me when I'm assigned a task"
-        />
+      <Stack spacing={3} sx={{ maxWidth: SETTINGS_MAX_WIDTH }}>
+        <SettingsSection id="profile" title="Profile" description="How you appear to everyone in your families.">
+          <ProfileSection user={user} />
+        </SettingsSection>
 
-        <Divider sx={{ my: 2.5 }} />
-
-        <Typography variant="h6" component="h2" gutterBottom>
-          Digest email
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          A summary of what happened across your families, sent on a schedule instead of as it happens.
-        </Typography>
-        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-          <Select
-            size="small"
-            value={digestCadence}
-            onChange={(e) => handleCadenceChange(e.target.value as DigestCadence)}
-            disabled={savingCadence}
-            sx={{ minWidth: 140 }}
+        {!user.is_demo && (
+          <SettingsSection
+            id="password"
+            title={user.has_password ? "Change password" : "Set a password"}
+            description={
+              user.has_password
+                ? "Pick something you don't use anywhere else."
+                : "You sign in with Google. Add a password to log in with your email too."
+            }
           >
-            {(Object.keys(CADENCE_LABEL) as DigestCadence[]).map((cadence) => (
-              <MenuItem key={cadence} value={cadence}>
-                {CADENCE_LABEL[cadence]}
-              </MenuItem>
-            ))}
-          </Select>
-        </Stack>
-
-        {user?.is_demo && (
-          <>
-            <Divider sx={{ my: 2.5 }} />
-
-            <Typography variant="h6" component="h2" gutterBottom>
-              Account
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              You're exploring a sample family. Create your own account and start fresh with your own family.
-            </Typography>
-            <Button variant="outlined" onClick={() => setConvertDialogOpen(true)}>
-              Create your own account
-            </Button>
-          </>
+            <PasswordSection user={user} />
+          </SettingsSection>
         )}
-      </Paper>
 
-      <Typography sx={{ color: "text.secondary", fontSize: 13, mt: 2, maxWidth: SETTINGS_CARD_MAX_WIDTH }}>
-        The <Link component={RouterLink} to="/privacy">privacy page</Link> says what Caretree keeps and how to have
-        your account deleted.
+        <SettingsSection
+          id="notifications"
+          title="Notifications"
+          description="Emails Caretree sends you. These apply to every family you're part of."
+        >
+          <NotificationsSection initialTaskAssignedEmail={taskAssignedEmail} initialDigestCadence={digestCadence} />
+        </SettingsSection>
+
+        <SettingsSection
+          id="account"
+          title="Account"
+          description={
+            user.is_demo
+              ? "You're exploring a sample family. Create your own account and start fresh with your own family."
+              : "Deleting your account can't be undone."
+          }
+        >
+          <AccountSection user={user} />
+        </SettingsSection>
+      </Stack>
+
+      <Typography sx={{ color: "text.secondary", fontSize: 13, mt: 2, maxWidth: SETTINGS_MAX_WIDTH }}>
+        The <Link component={RouterLink} to="/privacy">privacy page</Link> says what Caretree keeps and what
+        deleting your account removes.
       </Typography>
-
-      <ConvertDemoDialog open={convertDialogOpen} onClose={() => setConvertDialogOpen(false)} />
     </>
   );
 }

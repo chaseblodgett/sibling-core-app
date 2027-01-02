@@ -30,7 +30,7 @@ export function SidebarUserMenu({ collapsed }: SidebarUserMenuProps) {
   if (!user) return null;
 
   const fullName = `${user.first_name} ${user.last_name}`.trim();
-  const color = userColor(user.id, theme.palette.mode);
+  const color = userColor(user, theme.palette.mode);
 
   function handleOpen(event: MouseEvent<HTMLElement>) {
     setAnchorEl(event.currentTarget);

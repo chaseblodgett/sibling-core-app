@@ -1,4 +1,4 @@
-import type { Family } from "../types";
+import type { Family, GardenHue } from "../types";
 
 export interface FamilyColor {
   /** Saturated tint background — DESIGN.md's card-tint-* palette. */
@@ -50,9 +50,19 @@ export function familyColorMap(families: Pick<Family, "id">[], mode: "light" | "
   return map;
 }
 
-/** The full color set for the meter's three tones (sage, clay, gold). */
-export function gardenTone(tone: "sage" | "clay" | "gold", mode: "light" | "dark"): FamilyColor {
-  const index = { sage: 0, clay: 1, gold: 3 }[tone];
+/** The six hues in palette order, with the names Settings' avatar swatches use. */
+export const GARDEN_HUES: readonly { hue: GardenHue; name: string }[] = [
+  { hue: "sage", name: "Sage" },
+  { hue: "clay", name: "Clay" },
+  { hue: "dusty_blue", name: "Dusty blue" },
+  { hue: "gold", name: "Gold" },
+  { hue: "plum", name: "Plum" },
+  { hue: "bark", name: "Bark" },
+];
+
+/** The full color set for one garden hue. */
+export function gardenTone(hue: GardenHue, mode: "light" | "dark"): FamilyColor {
+  const index = GARDEN_HUES.findIndex((h) => h.hue === hue);
   return (mode === "dark" ? DARK_PALETTE : LIGHT_PALETTE)[index];
 }
 
@@ -61,16 +71,23 @@ export function defaultBorderColor(mode: "light" | "dark"): string {
   return (mode === "dark" ? DARK_PALETTE : LIGHT_PALETTE)[0].border;
 }
 
+type AvatarOwner = { id: string; avatar_color?: GardenHue | null };
+
 /**
- * A stable garden-palette color for a person (the sidebar user menu's
- * avatar), hashed from their id rather than a list position — unlike
- * families, a single user has no natural index into the palette.
+ * A person's avatar hue: the one they chose in Settings, else a stable one
+ * hashed from their id rather than a list position — unlike families, a
+ * single user has no natural index into the palette.
  */
-export function userColor(id: string, mode: "light" | "dark"): FamilyColor {
-  const palette = mode === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
+export function userHue(user: AvatarOwner): GardenHue {
+  if (user.avatar_color) return user.avatar_color;
   let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  for (let i = 0; i < user.id.length; i++) {
+    hash = (hash * 31 + user.id.charCodeAt(i)) | 0;
   }
-  return palette[Math.abs(hash) % palette.length];
+  return GARDEN_HUES[Math.abs(hash) % GARDEN_HUES.length].hue;
+}
+
+/** The color set for a person's avatar (sidebar user menu, More sheet, Settings). */
+export function userColor(user: AvatarOwner, mode: "light" | "dark"): FamilyColor {
+  return gardenTone(userHue(user), mode);
 }

@@ -25,8 +25,9 @@ interface AuthContextValue {
   updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   /** Changing the password invalidates older tokens, so this stores the fresh one. */
   changePassword: (payload: ChangePasswordPayload) => Promise<void>;
-  /** Deletes the account, then logs out. */
-  deleteAccount: (payload: DeleteAccountPayload) => Promise<void>;
+  /** Deletes the account, then logs out. `leave` navigates off the signed-in
+   * page; it runs with the logout, as startDemo's `enterApp` does. */
+  deleteAccount: (payload: DeleteAccountPayload, leave?: () => void) => Promise<void>;
   logout: () => void;
 }
 
@@ -131,9 +132,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user);
   }
 
-  async function deleteAccount(payload: DeleteAccountPayload) {
+  // One transition for the logout and the move away, so ProtectedRoute never
+  // renders signed out on the page being left and sends it to /login
+  // instead (react-router runs its navigations as transitions).
+  async function deleteAccount(payload: DeleteAccountPayload, leave?: () => void) {
     await authApi.deleteAccount(payload);
-    logout();
+    startTransition(() => {
+      logout();
+      leave?.();
+    });
   }
 
   function logout() {

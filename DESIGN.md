@@ -531,7 +531,9 @@ is using it.
 - **Warning** ({colors.semantic-warning}): Clay doing double duty.
 - **Error** ({colors.semantic-error}): A muted red, brightened enough
   to read clearly on the dark canvas — desaturated compared to clay so
-  the two are never confused.
+  the two are never confused. A filled error button takes
+  `{colors.on-primary}` text, same as the primary button (white would be
+  only ~3.5:1 on the dark theme's red).
 
 ## Light theme
 
@@ -1563,6 +1565,23 @@ function confirmDelete(item) {
   });
 }
 ```
+
+**Typed-email variant (account deletion only,
+`components/settings/DeleteAccountDialog.tsx`).** Deleting your own account
+is the one delete nothing can bring back, so it asks for more than a click.
+Settings' Account card opens it from an outlined `color="error"` "Delete
+account" button (the theme's outlined override keeps error text and border
+for that colour). The dialog is a `FormDialog` with `destructive` (error
+contained save button, labelled "Delete account", "Deleting…" with a 16px
+spinner while busy). Its body is a short list of what happens to your
+families, then "Type your email to confirm" (the account email under it as
+helper text; the button stays disabled until it matches, ignoring case) and,
+for accounts with a password, a "Current password" `PasswordField`. A wrong
+password shows on that field. A sole-owner block (409) shows the server's
+message in a `warning` `Alert` with a "Go to Family" link; anything else
+goes in an `Alert` too. Keep this variant for account deletion: every other
+delete uses `ConfirmDialog`.
+
 The dialog message should say what actually happens — e.g. removing a
 parent explains that tasks/expenses/documents become general rather than
 being deleted, instead of leaving the user to guess.
@@ -1649,6 +1668,18 @@ Each family gets a stable color from the six-entry "garden" palette
 `FamilyAvatar` renders a colored initial-letter `Avatar` using the same
 color so a family is recognizable by color across Dashboard, Family,
 Parents, Tasks, Expenses, and Documents without re-reading its name.
+
+A person's own avatar (sidebar user menu, More sheet, Settings) uses
+`userColor(user, mode)`: the hue in `users.avatar_color` when they picked
+one, else a stable hue hashed from their id. `GARDEN_HUES` lists the six
+hues in palette order with their display names. Settings › Profile picks
+the override with a `role="radiogroup"` ("Avatar colour") of six 36px
+circular swatches in the hue's `border` tone: `role="radio"` with
+`aria-checked` and the display name as `aria-label`, one tab stop (roving
+`tabindex`; arrows move the choice and wrap, Home/End jump), a white check on
+the chosen one, and the global focus ring at a 3px offset. A live 56px
+avatar beside the name shows the result before saving. Until someone picks a
+different hue, nothing is stored and the hashed default stays in charge.
 
 ### Icon-button tooltips
 

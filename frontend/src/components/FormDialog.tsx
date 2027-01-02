@@ -1,4 +1,4 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from "@mui/material";
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack } from "@mui/material";
 import type { FormEvent, ReactNode } from "react";
 
 interface FormDialogProps {
@@ -25,6 +25,12 @@ interface FormDialogProps {
   noValidate?: boolean;
   // Shown below the action buttons, outside the scrolling content.
   footerNote?: ReactNode;
+  // DESIGN.md › Destructive-action confirmation: the save button takes the
+  // error colour, as ConfirmDialog's does, for a form that deletes.
+  destructive?: boolean;
+  // The button's label while `saving` ("Deleting…" reads truer than
+  // "Saving…" on a destructive form).
+  savingLabel?: string;
   children: ReactNode;
 }
 
@@ -42,6 +48,8 @@ export function FormDialog({
   saveLabel = "Save",
   noValidate,
   footerNote,
+  destructive,
+  savingLabel = "Saving…",
   children,
 }: FormDialogProps) {
   function handleSubmit(e: FormEvent) {
@@ -62,8 +70,14 @@ export function FormDialog({
           <Button onClick={onClose} color="inherit" disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" variant="contained" disabled={saving || saveDisabled}>
-            {saving ? "Saving…" : saveLabel}
+          <Button
+            type="submit"
+            variant="contained"
+            color={destructive ? "error" : "primary"}
+            disabled={saving || saveDisabled}
+            startIcon={saving ? <CircularProgress size={16} color="inherit" /> : undefined}
+          >
+            {saving ? savingLabel : saveLabel}
           </Button>
         </DialogActions>
         {footerNote && <Box sx={{ px: 3, pb: 2 }}>{footerNote}</Box>}
