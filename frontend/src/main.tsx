@@ -29,18 +29,24 @@ function ThemedApp() {
 }
 
 // A chunk that won't load usually means a redeploy replaced it while this
-// tab was open, so reload once to pick up the new build (Vite's documented
-// remedy). Once per tab session, so a real outage can't loop: after that,
-// RouteErrorBoundary shows its own Reload button. A background preload
-// failing is left alone, since reloading then would yank the page away.
-const RELOAD_FLAG = "caretree-chunk-reload";
-window.addEventListener("vite:preloadError", () => {
+// tab was open, so reload to pick up the new build (Vite's documented
+// remedy). A long-lived tab can meet several redeploys, but it never loops:
+// at most one reload a minute, and only one for any given error, whose
+// message names the chunk. A chunk that's missing for good is therefore
+// tried once, and then RouteErrorBoundary shows its own Reload button. A
+// background preload failing is left alone, since reloading then would yank
+// the page away.
+const RELOAD_KEY = "caretree-chunk-reload";
+const RELOAD_GAP_MS = 60_000;
+window.addEventListener("vite:preloadError", (event) => {
   if (onlyBackgroundLoadsPending()) return;
+  const error = event.payload.message;
   try {
-    if (sessionStorage.getItem(RELOAD_FLAG)) return;
-    sessionStorage.setItem(RELOAD_FLAG, "1");
+    const last: { at: number; errors: string[] } = JSON.parse(sessionStorage.getItem(RELOAD_KEY) ?? "null") ?? { at: 0, errors: [] };
+    if (Date.now() - last.at < RELOAD_GAP_MS || last.errors.includes(error)) return;
+    sessionStorage.setItem(RELOAD_KEY, JSON.stringify({ at: Date.now(), errors: [...last.errors, error] }));
   } catch {
-    return; // no storage, no way to guard against a loop
+    return; // no usable storage, no way to guard against a loop
   }
   window.location.reload();
 });

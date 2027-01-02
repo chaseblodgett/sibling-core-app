@@ -1561,9 +1561,9 @@ If the code never arrives, `components/RouteErrorBoundary.tsx` (same two
 variants) says "This page didn't load." and "Check your connection, then
 reload." above a contained "Reload" button. The content variant keeps the
 sidebar and tab bar, so any other nav item still works, and moving to
-another page clears it. Before that, `main.tsx` reloads once per tab
-session on Vite's `vite:preloadError` (usually a redeploy that replaced
-the chunk).
+another page clears it. Before that, `main.tsx` reloads the
+page on Vite's `vite:preloadError` (usually a redeploy that replaced the
+chunk): at most once a minute, and only once for the same missing chunk.
 
 ### Family color + avatar (`utils/familyColor.ts`, `components/FamilyAvatar.tsx`)
 
@@ -1605,7 +1605,9 @@ default look acceptable against `{colors.canvas}`?
 The Identity Services script is not in `index.html`: the button requests
 it on mount through `utils/loadGoogleIdentity.ts`, so pages without the
 button never contact Google. The container reserves the button's 40px
-height so the card doesn't jump when it arrives.
+height so the card doesn't jump when it arrives. Google's button has a fixed
+pixel width: the container's own, up to 350px, so it never overflows the
+card on a phone.
 
 ### Account-creation consent line (`components/AuthConsentNote.tsx`)
 

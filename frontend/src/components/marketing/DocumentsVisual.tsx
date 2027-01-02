@@ -22,7 +22,7 @@ const DOCUMENT_IDS = [
 const OPEN_DOCUMENT_ID = "marsh-document-discharge-summary";
 
 // Where a file name needs the icon's space to stay on one line.
-const narrowPhone = "@media (max-width: 374.95px)";
+const crampedPhone = "@media (max-width: 374.95px)";
 
 /** The Marsh family's files in a folder, with one of them open on top. */
 export function DocumentsVisual() {
@@ -59,7 +59,7 @@ export function DocumentsVisual() {
         ...pxTypeSx,
       }}
     >
-      <List sx={{ width: "100%", p: 1.5, [narrowPhone]: { px: 0.5 }, [sideBySide]: { width: "auto", flexShrink: 0, pr: 0 } }}>
+      <List sx={{ width: "100%", p: 1.5, [crampedPhone]: { px: 0.5 }, [sideBySide]: { width: "auto", flexShrink: 0, pr: 0 } }}>
         {documents.map((document) => (
           <FileRow key={document.id} document={document} open={document.id === OPEN_DOCUMENT_ID} />
         ))}
@@ -80,12 +80,12 @@ function FileRow({ document, open }: { document: MarshDocument; open: boolean })
         gap: 1.25,
         p: 1.25,
         borderRadius: "10px",
-        [narrowPhone]: { px: 1 },
+        [crampedPhone]: { px: 1 },
         // Beside the open page, its row runs on underneath it.
         ...(open && { width: "auto", bgcolor: "background.paper", [sideBySide]: { mr: -3 } }),
       }}
     >
-      <DocumentIcon sx={{ mt: "-1px", color: palette.dustyBlue.border, [narrowPhone]: { display: "none" } }} />
+      <DocumentIcon sx={{ mt: "-1px", color: palette.dustyBlue.border, [crampedPhone]: { display: "none" } }} />
       <div>
         <Typography sx={{ fontSize: 14, fontWeight: 500, lineHeight: 1.5 }}>{document.file_name}</Typography>
         <Stack direction="row" sx={{ alignItems: "center", flexWrap: "wrap", columnGap: 1, rowGap: 0.5, mt: 0.5 }}>
