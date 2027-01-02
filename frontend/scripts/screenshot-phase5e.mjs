@@ -32,7 +32,10 @@ const FIXED_NOW = "2026-12-29T12:00:00.000Z";
 const SITE_URL = (process.env.SITE_URL ?? "https://caretree.example").replace(/\/+$/, "");
 const SETTLE_MS = 400;
 const GOOGLE_SCRIPT = "https://accounts.google.com/gsi/client";
-const THIRD_PARTY_HOSTS = ["accounts.google.com", "fonts.googleapis.com", "fonts.gstatic.com"];
+const API_ORIGIN = "http://localhost:8080";
+// Where /login and /signup may also go: Google's sign-in script and the
+// button it draws. Its font hosts stay forbidden everywhere.
+const GOOGLE_HOSTS = /^(accounts\.google\.com|(ssl|www)\.gstatic\.com|www\.google\.com)$/;
 const GOOGLE_FALLBACK_TEXT = "Google sign-in isn't available right now.";
 
 // Copy: docs/MARKETING_COPY.md §11, as each page's useDocumentMeta passes it.
@@ -116,7 +119,8 @@ function heightFor(width) {
 
 // Google's button script answers 403 from localhost (the client ID isn't
 // authorised for it) and its own logger prints a matching error. That is
-// the only console error this ignores, and only when it comes from Google.
+// the only console error this ignores, and only on /login and /signup,
+// the pages that mount Google's button.
 function isKnownGoogleError(msg) {
   const location = msg.location().url ?? "";
   const text = msg.text();
@@ -124,9 +128,9 @@ function isKnownGoogleError(msg) {
   return fromGoogle && (text.includes("403") || text.includes("GSI_LOGGER") || text.includes("origin is not allowed"));
 }
 
-function watchConsole(page, tag, consoleErrors) {
+function watchConsole(page, tag, consoleErrors, { allowGoogle = false } = {}) {
   page.on("console", (msg) => {
-    if (msg.type() !== "error" || isKnownGoogleError(msg)) return;
+    if (msg.type() !== "error" || (allowGoogle && isKnownGoogleError(msg))) return;
     const text = `${tag}: ${msg.text()} (${msg.location().url ?? ""})`;
     consoleErrors.push(text);
     console.error("CONSOLE ERROR", text);
@@ -179,6 +183,11 @@ async function newContext(browser, { width, theme }) {
 
 // ---------------------------------------------------------------- public
 
+const isChunk = (url, name) => {
+  const file = new URL(url).pathname.split("/").pop() ?? "";
+  return file.endsWith(".js") && file.startsWith(`${name}-`);
+};
+
 async function checkPublicRoute(page, route, tag, requests) {
   const label = `${route.path} ${tag}`;
 
@@ -204,7 +213,16 @@ async function checkPublicRoute(page, route, tag, requests) {
     check(new URL(url).pathname.startsWith("/fonts/"), `${label}: font file from outside /fonts/: ${url}`);
   }
 
-  const thirdParty = requests.filter((url) => THIRD_PARTY_HOSTS.includes(new URL(url).hostname));
+  // Everything must be this site or the API (data: and blob: aren't requests
+  // to anywhere); the two sign-in pages may also reach Google.
+  const allowedOrigins = new Set([new URL(page.url()).origin, API_ORIGIN]);
+  const thirdParty = requests.filter((url) => {
+    const u = new URL(url);
+    if (u.protocol === "data:" || u.protocol === "blob:") return false;
+    if (allowedOrigins.has(u.origin)) return false;
+    return !(route.google && GOOGLE_HOSTS.test(u.hostname));
+  });
+  check(thirdParty.length === 0, `${label}: third-party requests: ${[...new Set(thirdParty)].join(", ")}`);
   if (route.google) {
     const scripts = requests.filter((url) => url === GOOGLE_SCRIPT);
     check(scripts.length === 1, `${label}: Google script requested ${scripts.length} times, expected once`);
@@ -224,8 +242,6 @@ async function checkPublicRoute(page, route, tag, requests) {
       .then(() => true)
       .catch(() => false);
     check(settled, `${label}: neither Google's button nor the fallback alert appeared`);
-  } else {
-    check(thirdParty.length === 0, `${label}: third-party requests: ${thirdParty.join(", ")}`);
   }
 
   if (route.path === "/") {
@@ -246,8 +262,7 @@ async function checkPublicRoute(page, route, tag, requests) {
     check(blocks.length === 2, `${label}: ${blocks.length} JSON-LD blocks, expected 2`);
 
     const appChunks = requests.filter((url) => {
-      const file = new URL(url).pathname.split("/").pop() ?? "";
-      return file.endsWith(".js") && APP_CHUNK_NAMES.some((name) => file.startsWith(`${name}-`));
+      return APP_CHUNK_NAMES.some((name) => isChunk(url, name));
     });
     check(appChunks.length === 0, `${label}: app chunks loaded on "/": ${appChunks.join(", ")}`);
   }
@@ -257,7 +272,7 @@ async function capturePublicRoute(browser, baseUrl, route, theme, width, outDir,
   const tag = `${theme}-${width}`;
   const context = await newContext(browser, { width, theme });
   const page = await context.newPage();
-  watchConsole(page, `${route.path} ${tag}`, consoleErrors);
+  watchConsole(page, `${route.path} ${tag}`, consoleErrors, { allowGoogle: route.google });
   const requests = [];
   page.on("request", (req) => requests.push(req.url()));
   await page.clock.setFixedTime(FIXED_NOW);
@@ -278,6 +293,23 @@ async function capturePublicRoute(browser, baseUrl, route, theme, width, outDir,
   await checkPublicRoute(page, route, tag, requests);
   await page.screenshot({ path: path.join(outDir, `${route.file}-${tag}.png`), fullPage: true });
   console.log(`done: ${route.file} ${tag}`);
+  await context.close();
+}
+
+// The first screen of "/" as a visitor gets it: motion on, everything
+// settled, viewport-sized rather than full-page.
+async function captureHero(browser, baseUrl, theme, width, outDir, consoleErrors) {
+  const tag = `${theme}-${width}`;
+  const context = await newContext(browser, { width, theme });
+  const page = await context.newPage();
+  watchConsole(page, `hero ${tag}`, consoleErrors);
+  await page.clock.setFixedTime(FIXED_NOW);
+  await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
+  await waitForFonts(page);
+  await page.getByRole("region", { name: "Frequently asked questions" }).waitFor({ state: "attached", timeout: 15000 });
+  await warmUp(page);
+  await page.screenshot({ path: path.join(outDir, `hero-${tag}.png`) });
+  console.log(`done: hero ${tag}`);
   await context.close();
 }
 
@@ -406,6 +438,11 @@ async function recordStep(page, width, via, routePath) {
   const s = await readSampler(page);
   navLog.push({ width, via, route: routePath, ...s });
   const flag = s.spinner > 0 || s.fallback > 0 ? "  <-- spinner/fallback seen" : "";
+  // The demo start is a cold load from "/" into the app, where the route
+  // fallback is by design; every later step is in-app navigation.
+  if (via !== "demo") {
+    check(s.spinner === 0 && s.fallback === 0, `${width} ${via} -> ${routePath}: spinner frames ${s.spinner}, fallback frames ${s.fallback} of ${s.frames}`);
+  }
   console.log(
     `nav ${width} ${via.padEnd(8)} ${routePath.padEnd(22)} frames ${String(s.frames).padStart(3)} spinner ${s.spinner} fallback ${s.fallback}${flag}`,
   );
@@ -422,6 +459,12 @@ async function walkApp(browser, baseUrl, width, outDir, consoleErrors, token) {
   }
   const page = await context.newPage();
   watchConsole(page, `app walk ${width}`, consoleErrors);
+  const appRequests = [];
+  page.on("request", (req) => appRequests.push(req.url()));
+  let demoLimited = false;
+  page.on("response", (res) => {
+    if (res.url().endsWith("/auth/demo") && res.status() === 429) demoLimited = true;
+  });
   const tag = `dark-${width}`;
 
   // A fresh demo session opens the product tour, which dims the page and
@@ -442,7 +485,12 @@ async function walkApp(browser, baseUrl, width, outDir, consoleErrors, token) {
     await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
     await resetSampler(page);
     await page.getByRole("button", { name: /^try the (live )?demo$/i }).first().click();
-    await page.waitForURL("**/app", { timeout: 30000 });
+    await page.waitForURL("**/app", { timeout: 30000 }).catch((err) => {
+      if (demoLimited) {
+        throw new Error("The demo start returned 429: the API allows 5 demo starts per hour per IP. Wait for the limit to clear and run again.");
+      }
+      throw err;
+    });
     await recordStep(page, width, "demo", "/app (demo start)");
     token = await page.evaluate(() => window.localStorage.getItem("sibling_core_token"));
     await skipTour();
@@ -490,6 +538,8 @@ async function walkApp(browser, baseUrl, width, outDir, consoleErrors, token) {
     }
     await page.goto(`${baseUrl}${url}`, { waitUntil: "networkidle" });
     await waitForRouteRendered(page);
+    // A redirect to /login or the 404 page renders too; only the route itself counts.
+    check(new URL(page.url()).pathname === url, `${route.path} ${tag} direct load: ended on ${new URL(page.url()).pathname}, expected ${url}`);
     await waitForFonts(page);
     await assertNoHorizontalScroll(page, `${route.path} ${tag} direct load`);
     console.log(`direct ${width} ${route.path.padEnd(20)} rendered`);
@@ -498,6 +548,16 @@ async function walkApp(browser, baseUrl, width, outDir, consoleErrors, token) {
       await page.screenshot({ path: path.join(outDir, `${route.file}-${tag}.png`), fullPage: true });
       console.log(`done: ${route.file} ${tag}`);
     }
+  }
+  // Positive control for the "/" check: the chunk-name prefixes it forbids
+  // must match what this walk actually fetched, so a renamed chunk can't
+  // make that check pass with nothing behind it. NotFoundPage is the one
+  // name the walk never visits.
+  for (const name of APP_CHUNK_NAMES.filter((n) => n !== "NotFoundPage")) {
+    check(
+      appRequests.some((url) => isChunk(url, name)),
+      `app walk ${width}: no JS chunk named ${name}-* was requested, so the "/" app-chunk check can't see it`,
+    );
   }
   await context.close();
   return token;
@@ -511,18 +571,14 @@ async function run(baseUrl, outDir) {
 
   await checkServedBuild(baseUrl);
 
-  // LOCALHOST_IPV4=1 resolves localhost to 127.0.0.1 only: the demo rate
-  // limit is per client address, and ::1 and 127.0.0.1 count separately.
-  const browser = await chromium.launch({
-    channel: "chromium",
-    args: process.env.LOCALHOST_IPV4 ? ["--host-resolver-rules=MAP localhost 127.0.0.1"] : [],
-  });
+  const browser = await chromium.launch({ channel: "chromium" });
   try {
     for (const theme of THEMES) {
       for (const width of WIDTHS) {
         for (const route of ROUTES) {
           await capturePublicRoute(browser, baseUrl, route, theme, width, outDir, consoleErrors);
         }
+        await captureHero(browser, baseUrl, theme, width, outDir, consoleErrors);
       }
     }
     let demoToken;
@@ -533,15 +589,10 @@ async function run(baseUrl, outDir) {
     await browser.close();
   }
 
-  // A spinner or the fallback during in-app navigation is a finding to
-  // report, not a failure: ProtectedRoute's spinner is a known choice.
   const flagged = navLog.filter((s) => s.spinner > 0 || s.fallback > 0);
-  console.log(
-    `\nIn-app navigation: ${navLog.length} steps, ${flagged.length} showed a spinner or the route fallback` +
-      ` (${navLog.filter((s) => s.spinner > 0).length} spinner, ${navLog.filter((s) => s.fallback > 0).length} fallback)`,
-  );
+  console.log(`\nNavigation steps: ${navLog.length}, ${flagged.length} showed a spinner or the route fallback`);
   for (const s of flagged) {
-    console.log(`  finding: ${s.width} ${s.via} -> ${s.route}: spinner frames ${s.spinner}, fallback frames ${s.fallback} of ${s.frames}`);
+    console.log(`  ${s.via === "demo" ? "logged" : "FAILED"}: ${s.width} ${s.via} -> ${s.route}: spinner ${s.spinner}, fallback ${s.fallback} of ${s.frames} frames`);
   }
 
   for (const err of consoleErrors) failures.push(`console error: ${err}`);
