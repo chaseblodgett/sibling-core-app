@@ -103,7 +103,7 @@ func newTestDemoServiceDeps(t *testing.T) (
 		return nil
 	}
 
-	authService := service.NewAuthService(userRepo, testSecret, nil)
+	authService := service.NewAuthService(userRepo, &mockrepository.MockPasswordResetRepository{}, testSecret, nil)
 
 	svc := service.NewDemoService(
 		userRepo, familyRepo, memberRepo, parentRepo,
@@ -283,6 +283,9 @@ func TestConvertDemoSuccess(t *testing.T) {
 	assert.False(t, resp.User.IsDemo)
 	assert.Nil(t, resp.User.DemoExpiresAt)
 	assert.Equal(t, "jane@example.com", resp.User.Email)
+	// Settings reads has_password straight from this response: a false
+	// here hides the current-password field and every change then 403s.
+	assert.True(t, resp.User.HasPassword, "a converted account has a password")
 }
 
 // TestConvertDemoReassignsContentBeforeDeletingMembership covers the bug

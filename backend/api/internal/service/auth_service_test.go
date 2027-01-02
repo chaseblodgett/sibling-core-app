@@ -29,7 +29,7 @@ func newTestAuthServiceWithVerifier(t *testing.T) (service.AuthService, *mockrep
 	t.Helper()
 	repo := &mockrepository.MockUserRepository{}
 	verifier := &mockgoogleauth.MockVerifier{}
-	return service.NewAuthService(repo, testSecret, verifier), repo, verifier
+	return service.NewAuthService(repo, &mockrepository.MockPasswordResetRepository{}, testSecret, verifier), repo, verifier
 }
 
 func mustHash(t *testing.T, password string) *string {
@@ -181,6 +181,19 @@ func TestValidateTokenGarbage(t *testing.T) {
 	assert.ErrorIs(t, err, service.ErrInvalidToken)
 }
 
+func TestIssueTokenDerivesHasPasswordFromTheHash(t *testing.T) {
+	svc, _ := newTestAuthService(t)
+
+	withHash, err := svc.IssueToken(&models.User{ID: "u1", PasswordHash: mustHash(t, "supersecret123")})
+	require.NoError(t, err)
+	assert.True(t, withHash.User.HasPassword)
+
+	// A stale true on a Google-only user is corrected too.
+	googleOnly, err := svc.IssueToken(&models.User{ID: "u2", HasPassword: true})
+	require.NoError(t, err)
+	assert.False(t, googleOnly.User.HasPassword)
+}
+
 func TestSignInWithGoogleCreatesNewUser(t *testing.T) {
 	svc, repo, verifier := newTestAuthServiceWithVerifier(t)
 	ctx := context.Background()
@@ -298,12 +311,12 @@ func TestValidateTokenWrongSecret(t *testing.T) {
 			return nil
 		},
 	}
-	svcA := service.NewAuthService(repoA, "secret-a-aaaaaaaaaaaaaaaaaaaaaaaa", &mockgoogleauth.MockVerifier{})
+	svcA := service.NewAuthService(repoA, &mockrepository.MockPasswordResetRepository{}, "secret-a-aaaaaaaaaaaaaaaaaaaaaaaa", &mockgoogleauth.MockVerifier{})
 	resp, err := svcA.SignUp(ctx, models.SignUpInput{Email: "x@example.com", Password: "supersecret123", FirstName: "X", LastName: "Y"})
 	require.NoError(t, err)
 
 	repoB := &mockrepository.MockUserRepository{}
-	svcB := service.NewAuthService(repoB, "secret-b-bbbbbbbbbbbbbbbbbbbbbbbb", &mockgoogleauth.MockVerifier{})
+	svcB := service.NewAuthService(repoB, &mockrepository.MockPasswordResetRepository{}, "secret-b-bbbbbbbbbbbbbbbbbbbbbbbb", &mockgoogleauth.MockVerifier{})
 
 	_, err = svcB.ValidateToken(ctx, resp.Token)
 

@@ -1,7 +1,8 @@
 // DEPLOYMENT WARNING — READ BEFORE GOING LIVE BEHIND ANY REVERSE PROXY.
 //
 // Every per-IP limit in this app (POST /auth/demo, /auth/login,
-// /auth/signup, /auth/password/forgot and /auth/password/reset) keys its
+// /auth/signup, /auth/google, /auth/password/forgot and
+// /auth/password/reset) keys its
 // bucket off echo.Context.RealIP(). With no e.IPExtractor configured on the
 // Echo instance (none is configured as of this writing, see
 // cmd/server/main.go), RealIP() falls back to request.RemoteAddr. Behind a
@@ -74,30 +75,6 @@ func (l *Limiter) Allow(key string) (ok bool, retryAfter time.Duration) {
 	}
 	l.hits[key] = append(recent, now)
 	return true, 0
-}
-
-// Check is Allow without recording a hit, for limits that count failures
-// (see Fail) rather than attempts. Check-then-Fail is racy under parallel
-// requests; prefer Allow before the work and Refund/Reset after it.
-func (l *Limiter) Check(key string) (ok bool, retryAfter time.Duration) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	now := l.now()
-	recent := l.recent(key, now)
-	if len(recent) >= l.limit {
-		return false, l.retryAfter(recent, now)
-	}
-	return true, 0
-}
-
-// Fail records a hit for key without checking the limit.
-func (l *Limiter) Fail(key string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	now := l.now()
-	l.hits[key] = append(l.recent(key, now), now)
 }
 
 // Refund gives back the newest in-window hit for key, so a reserved slot

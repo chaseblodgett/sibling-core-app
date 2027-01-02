@@ -164,30 +164,19 @@ func TestLimiterAllowRecordsAndBlocks(t *testing.T) {
 	assert.True(t, ok, "the oldest hit has expired")
 }
 
-func TestLimiterCheckDoesNotConsume(t *testing.T) {
-	l := middleware.NewLimiter(1, time.Minute)
-
-	for i := 0; i < 5; i++ {
-		ok, _ := l.Check("k")
-		assert.True(t, ok)
-	}
-	ok, _ := l.Allow("k")
-	assert.True(t, ok, "Check must not have used up the only slot")
-}
-
-func TestLimiterFailAndReset(t *testing.T) {
+func TestLimiterReset(t *testing.T) {
 	l := middleware.NewLimiter(2, time.Minute)
 
-	l.Fail("k")
-	ok, _ := l.Check("k")
-	assert.True(t, ok)
-	l.Fail("k")
-	ok, retry := l.Check("k")
+	for i := 0; i < 2; i++ {
+		ok, _ := l.Allow("k")
+		require.True(t, ok)
+	}
+	ok, retry := l.Allow("k")
 	assert.False(t, ok)
 	assert.GreaterOrEqual(t, retry, time.Second)
 
 	l.Reset("k")
-	ok, _ = l.Check("k")
+	ok, _ = l.Allow("k")
 	assert.True(t, ok, "Reset forgets the key")
 }
 
@@ -224,7 +213,7 @@ func TestLimiterKeysAreIsolated(t *testing.T) {
 	assert.True(t, ok)
 
 	l.Reset("a")
-	ok, _ = l.Check("b")
+	ok, _ = l.Allow("b")
 	assert.False(t, ok, "resetting one key leaves the others alone")
 }
 
@@ -234,15 +223,14 @@ func TestLimiterPrunesStaleKeys(t *testing.T) {
 	l.SetNow(clock.now)
 
 	for i := 0; i < 100; i++ {
-		l.Fail("stale-" + strconv.Itoa(i))
+		l.Allow("stale-" + strconv.Itoa(i))
 	}
 	require.Equal(t, 100, l.Keys())
 
 	clock.advance(2 * time.Minute)
 	// Enough calls on one live key to cross the sweep threshold.
 	for i := 0; i < 300; i++ {
-		l.Check("live")
+		l.Allow("live")
 	}
-	l.Fail("live")
 	assert.Equal(t, 1, l.Keys(), "stale keys are swept, the live one stays")
 }

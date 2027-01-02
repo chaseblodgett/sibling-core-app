@@ -33,8 +33,9 @@ type PasswordResetService interface {
 	// the address is registered.
 	RequestReset(ctx context.Context, email string) error
 	// ResetPassword spends a reset token and sets the new password, which
-	// also invalidates the account's existing sessions.
-	ResetPassword(ctx context.Context, rawToken, newPassword string) error
+	// also invalidates the account's existing sessions. It returns the
+	// account's email, so the caller can lift a login lockout on it.
+	ResetPassword(ctx context.Context, rawToken, newPassword string) (email string, err error)
 }
 
 type passwordResetService struct {
@@ -108,7 +109,7 @@ func (s *passwordResetService) RequestReset(ctx context.Context, email string) e
 	return nil
 }
 
-func (s *passwordResetService) ResetPassword(ctx context.Context, rawToken, newPassword string) error {
+func (s *passwordResetService) ResetPassword(ctx context.Context, rawToken, newPassword string) (string, error) {
 	// Every rule that can refuse the password runs before the token is
 	// spent, so a password the user has to change never burns the link.
 	now := s.now()
@@ -116,39 +117,42 @@ func (s *passwordResetService) ResetPassword(ctx context.Context, rawToken, newP
 	userID, err := s.resetRepo.FindValid(ctx, tokenHash, now)
 	if err != nil {
 		if errors.Is(err, repository.ErrResetTokenNotFound) {
-			return ErrResetTokenInvalid
+			return "", ErrResetTokenInvalid
 		}
-		return err
+		return "", err
 	}
 
 	user, err := s.userRepo.FindByID(ctx, userID)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if user.IsDemo {
-		return ErrResetTokenInvalid
+		return "", ErrResetTokenInvalid
 	}
 	if err := validatePassword(newPassword, user.Email); err != nil {
-		return err
+		return "", err
 	}
 
 	// Spent atomically; a second request with the same link can lose the
 	// race between the lookup above and here.
 	if _, err := s.resetRepo.Consume(ctx, tokenHash, now); err != nil {
 		if errors.Is(err, repository.ErrResetTokenNotFound) {
-			return ErrResetTokenInvalid
+			return "", ErrResetTokenInvalid
 		}
-		return err
+		return "", err
 	}
 
 	// A Google-only account has no hash yet; this gives it its first password.
 	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if err := s.userRepo.UpdatePassword(ctx, user.ID, string(hash), now); err != nil {
-		return err
+		return "", err
 	}
 	// Any other outstanding links are moot now.
-	return s.resetRepo.DeleteUnusedForUser(ctx, user.ID)
+	if err := s.resetRepo.DeleteUnusedForUser(ctx, user.ID); err != nil {
+		return "", err
+	}
+	return user.Email, nil
 }

@@ -25,16 +25,22 @@ type PasswordHandler struct {
 	// forgotAttempts counts forgot requests per email, so one inbox can't be
 	// flooded from many IPs. Hitting it is silent: the response is unchanged.
 	forgotAttempts *middleware.Limiter
+	// loginFailures is AuthHandler's per-email login limiter. A successful
+	// reset clears it, so someone locked out by an attacker's guesses can
+	// sign in with the new password straight away.
+	loginFailures *middleware.Limiter
 	// runAsync runs the token and mail work off the request. It is a field
 	// so tests can run it synchronously.
 	runAsync func(func())
 }
 
-// NewPasswordHandler constructs a PasswordHandler.
-func NewPasswordHandler(resetService service.PasswordResetService) *PasswordHandler {
+// NewPasswordHandler constructs a PasswordHandler. loginFailures is the
+// login route's per-email limiter (AuthHandler.LoginFailures).
+func NewPasswordHandler(resetService service.PasswordResetService, loginFailures *middleware.Limiter) *PasswordHandler {
 	return &PasswordHandler{
 		resetService:   resetService,
 		forgotAttempts: middleware.NewLimiter(3, time.Hour),
+		loginFailures:  loginFailures,
 		runAsync:       func(f func()) { go f() },
 	}
 }
@@ -99,9 +105,11 @@ func (h *PasswordHandler) Reset(c *echo.Context) error {
 		return c.JSON(http.StatusBadRequest, models.ErrorResponse{Message: err.Error()})
 	}
 
-	if err := h.resetService.ResetPassword(c.Request().Context(), req.Token, req.Password); err != nil {
+	email, err := h.resetService.ResetPassword(c.Request().Context(), req.Token, req.Password)
+	if err != nil {
 		status, msg := mapAuthError(err)
 		return c.JSON(status, models.ErrorResponse{Message: msg})
 	}
+	h.loginFailures.Reset(normalizeEmail(email))
 	return c.NoContent(http.StatusNoContent)
 }

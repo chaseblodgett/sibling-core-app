@@ -43,10 +43,14 @@ type AuthService interface {
 	// verified email) on first sign-in.
 	SignInWithGoogle(ctx context.Context, idToken string) (*models.AuthResponse, error)
 	// IssueToken mints a JWT and builds an AuthResponse for the given user.
+	// It sets user.HasPassword from user.PasswordHash, so a path that has
+	// just set or changed the hash in memory can't return a stale value.
 	IssueToken(user *models.User) (*models.AuthResponse, error)
 	// ChangePassword sets a new password after checking the current one (a
 	// Google-only account has none, so it's skipped) and returns a fresh
-	// token, since the change invalidates every earlier one.
+	// token, since the change invalidates every earlier one. Unused reset
+	// links are deleted too: someone changing a password they suspect is
+	// compromised shouldn't leave a live link in their inbox.
 	ChangePassword(ctx context.Context, userID, currentPassword, newPassword string) (*models.AuthResponse, error)
 	// UpdateProfile edits the user's name and avatar color and returns the
 	// reloaded user.
@@ -58,13 +62,15 @@ type AuthService interface {
 
 type authService struct {
 	userRepo       repository.UserRepository
+	resetRepo      repository.PasswordResetRepository
 	jwtSecret      []byte
 	googleVerifier googleauth.Verifier
 }
 
-// NewAuthService constructs an AuthService.
-func NewAuthService(userRepo repository.UserRepository, jwtSecret string, googleVerifier googleauth.Verifier) AuthService {
-	return &authService{userRepo: userRepo, jwtSecret: []byte(jwtSecret), googleVerifier: googleVerifier}
+// NewAuthService constructs an AuthService. resetRepo lets a password
+// change cancel the account's outstanding reset links.
+func NewAuthService(userRepo repository.UserRepository, resetRepo repository.PasswordResetRepository, jwtSecret string, googleVerifier googleauth.Verifier) AuthService {
+	return &authService{userRepo: userRepo, resetRepo: resetRepo, jwtSecret: []byte(jwtSecret), googleVerifier: googleVerifier}
 }
 
 func (s *authService) SignUp(ctx context.Context, input models.SignUpInput) (*models.AuthResponse, error) {
@@ -220,9 +226,11 @@ func (s *authService) ChangePassword(ctx context.Context, userID, currentPasswor
 	if err := s.userRepo.UpdatePassword(ctx, user.ID, hashStr, now); err != nil {
 		return nil, err
 	}
+	if err := s.resetRepo.DeleteUnusedForUser(ctx, user.ID); err != nil {
+		return nil, err
+	}
 	user.PasswordHash = &hashStr
 	user.PasswordChangedAt = &now
-	user.HasPassword = true
 
 	return s.IssueToken(user)
 }
@@ -267,6 +275,9 @@ func (s *authService) VerifyPassword(ctx context.Context, userID, password strin
 }
 
 func (s *authService) IssueToken(user *models.User) (*models.AuthResponse, error) {
+	// Every token-issuing path comes through here, so deriving it here
+	// keeps the response in step with the hash (ConvertDemo once forgot).
+	user.HasPassword = user.PasswordHash != nil
 	claims := jwt.RegisteredClaims{
 		Subject:   user.ID,
 		IssuedAt:  jwt.NewNumericDate(time.Now()),

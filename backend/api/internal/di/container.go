@@ -64,7 +64,7 @@ func Build(ctx context.Context) (*Container, error) {
 	}
 
 	googleVerifier := googleauth.NewVerifier(cfg.GoogleClientID)
-	authService := service.NewAuthService(userRepo, cfg.JWTSecret, googleVerifier)
+	authService := service.NewAuthService(userRepo, passwordResetRepo, cfg.JWTSecret, googleVerifier)
 	passwordResetService := service.NewPasswordResetService(userRepo, passwordResetRepo, mailService, cfg.AppURL, time.Now)
 	familyService := service.NewFamilyService(familyRepo, memberRepo, userRepo, mailService, activityRepo)
 	parentService := service.NewParentService(parentRepo, activityRepo)
@@ -86,7 +86,7 @@ func Build(ctx context.Context) (*Container, error) {
 	handlers := &handler.Handlers{
 		Auth:                    authHandler,
 		Account:                 handler.NewAccountHandler(accountService, authService, authHandler.PasswordFailures()),
-		Password:                handler.NewPasswordHandler(passwordResetService),
+		Password:                handler.NewPasswordHandler(passwordResetService, authHandler.LoginFailures()),
 		Family:                  handler.NewFamilyHandler(familyService, authService),
 		Parent:                  handler.NewParentHandler(parentService, familyService, authService),
 		Task:                    handler.NewTaskHandler(taskService, familyService, authService),

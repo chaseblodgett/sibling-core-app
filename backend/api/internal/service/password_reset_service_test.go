@@ -148,7 +148,7 @@ func TestResetPasswordUnknownTokenIsInvalidToken(t *testing.T) {
 		return "", nil
 	}
 
-	err := f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
+	_, err := f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
 	assert.ErrorIs(t, err, service.ErrResetTokenInvalid)
 }
 
@@ -167,7 +167,7 @@ func TestResetPasswordConsumeRaceIsInvalidToken(t *testing.T) {
 		return nil
 	}
 
-	err := f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
+	_, err := f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
 	assert.ErrorIs(t, err, service.ErrResetTokenInvalid)
 }
 
@@ -182,7 +182,7 @@ func TestResetPasswordShortPasswordDoesNotBurnTheToken(t *testing.T) {
 		return "", nil
 	}
 
-	err := f.svc.ResetPassword(context.Background(), "tok", "short")
+	_, err := f.svc.ResetPassword(context.Background(), "tok", "short")
 	assert.ErrorIs(t, err, service.ErrInvalidInput)
 }
 
@@ -201,7 +201,7 @@ func TestResetPasswordDemoIsInvalidToken(t *testing.T) {
 		return nil
 	}
 
-	err := f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
+	_, err := f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
 	assert.ErrorIs(t, err, service.ErrResetTokenInvalid)
 }
 
@@ -216,7 +216,7 @@ func TestResetPasswordRejectsEmailAsPasswordWithoutBurningTheToken(t *testing.T)
 		return &models.User{ID: "u1", Email: "jane@example.com"}, nil
 	}
 
-	err := f.svc.ResetPassword(context.Background(), "tok", "Jane@Example.com")
+	_, err := f.svc.ResetPassword(context.Background(), "tok", "Jane@Example.com")
 	assert.ErrorIs(t, err, service.ErrInvalidInput)
 }
 
@@ -236,7 +236,8 @@ func TestResetPasswordGoogleOnlyAccountGetsFirstPassword(t *testing.T) {
 		return nil
 	}
 
-	require.NoError(t, f.svc.ResetPassword(context.Background(), "tok", "a-new-password"))
+	_, err := f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
+	require.NoError(t, err)
 	assert.True(t, called)
 }
 
@@ -264,7 +265,9 @@ func TestResetPasswordSuccess(t *testing.T) {
 		return nil
 	}
 
-	require.NoError(t, f.svc.ResetPassword(context.Background(), "tok", "a-new-password"))
+	email, err := f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
+	require.NoError(t, err)
+	assert.Equal(t, "jane@example.com", email, "the handler lifts the login lockout on this address")
 
 	sum := sha256.Sum256([]byte("tok"))
 	assert.Equal(t, hex.EncodeToString(sum[:]), consumedHash)
@@ -278,7 +281,7 @@ func TestResetPasswordInvalidatesEarlierSessions(t *testing.T) {
 	// Real clock: the JWT's own expiry is checked against it.
 	now := time.Now()
 	f.svc = service.NewPasswordResetService(f.users, f.reset, f.mail, resetAppURL, func() time.Time { return now })
-	authSvc := service.NewAuthService(f.users, testSecret, &mockgoogleauth.MockVerifier{})
+	authSvc := service.NewAuthService(f.users, f.reset, testSecret, &mockgoogleauth.MockVerifier{})
 
 	// The account as it was when the old token was issued. Issued a minute
 	// before the reset, so its iat is earlier than the reset's timestamp.
@@ -300,7 +303,8 @@ func TestResetPasswordInvalidatesEarlierSessions(t *testing.T) {
 		user.PasswordChangedAt = &changedAt
 		return nil
 	}
-	require.NoError(t, f.svc.ResetPassword(context.Background(), "tok", "a-new-password"))
+	_, err = f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
+	require.NoError(t, err)
 
 	_, err = authSvc.ValidateToken(context.Background(), oldToken)
 	assert.ErrorIs(t, err, service.ErrInvalidToken)

@@ -12,6 +12,7 @@ import (
 
 	"sibling-core/api/internal/models"
 	"sibling-core/api/internal/service"
+	mockrepository "sibling-core/api/test/mock/mock_repository"
 )
 
 // tokenIssuedAt signs a JWT for userID with an explicit iat.
@@ -75,6 +76,32 @@ func TestChangePasswordSuccessReturnsValidToken(t *testing.T) {
 	// And a token from before the change is.
 	_, err = svc.ValidateToken(context.Background(), tokenIssuedAt(t, "u1", savedAt.Add(-time.Minute)))
 	assert.ErrorIs(t, err, service.ErrInvalidToken)
+}
+
+func TestChangePasswordDeletesOutstandingResetLinks(t *testing.T) {
+	users := &mockrepository.MockUserRepository{
+		FindByIDFunc: func(ctx context.Context, id string) (*models.User, error) {
+			return &models.User{ID: "u1", Email: "jane@example.com", PasswordHash: mustHash(t, "old-password-1")}, nil
+		},
+	}
+	var steps []string
+	users.UpdatePasswordFunc = func(ctx context.Context, id, hash string, changedAt time.Time) error {
+		steps = append(steps, "UpdatePassword")
+		return nil
+	}
+	resets := &mockrepository.MockPasswordResetRepository{
+		DeleteUnusedForUserFunc: func(ctx context.Context, userID string) error {
+			assert.Equal(t, "u1", userID)
+			steps = append(steps, "DeleteUnusedForUser")
+			return nil
+		},
+	}
+	svc := service.NewAuthService(users, resets, testSecret, nil)
+
+	_, err := svc.ChangePassword(context.Background(), "u1", "old-password-1", "new-password-2")
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"UpdatePassword", "DeleteUnusedForUser"}, steps)
 }
 
 func TestChangePasswordWrongCurrentPassword(t *testing.T) {

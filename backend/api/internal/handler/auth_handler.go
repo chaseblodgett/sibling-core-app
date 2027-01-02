@@ -28,7 +28,8 @@ type AuthHandler struct {
 	passwordFailures *middleware.Limiter
 }
 
-// tooManyAuthTries is the 429 message for the login and signup limits.
+// tooManyAuthTries is the 429 message for the login, signup, Google and
+// password reset limits.
 const tooManyAuthTries = "Too many tries for now. Take a breather and try again in a few minutes."
 
 // NewAuthHandler constructs an AuthHandler.
@@ -39,6 +40,12 @@ func NewAuthHandler(authService service.AuthService) *AuthHandler {
 		signupAttempts:   middleware.NewLimiter(3, time.Hour),
 		passwordFailures: middleware.NewLimiter(5, 15*time.Minute),
 	}
+}
+
+// LoginFailures is the per-email login limiter, exposed so a successful
+// password reset can lift a lockout on that address.
+func (h *AuthHandler) LoginFailures() *middleware.Limiter {
+	return h.loginFailures
 }
 
 // PasswordFailures is the per-user wrong-password limiter, exposed so the
@@ -53,7 +60,7 @@ func (h *AuthHandler) RegisterRoutes(g *echo.Group) {
 	// top of internal/middleware/ratelimit.go before deploying behind a proxy.
 	g.POST("/auth/signup", h.SignUp, middleware.RateLimitByIP(5, time.Hour, tooManyAuthTries))
 	g.POST("/auth/login", h.Login, middleware.RateLimitByIP(10, 15*time.Minute, tooManyAuthTries))
-	g.POST("/auth/google", h.GoogleSignIn)
+	g.POST("/auth/google", h.GoogleSignIn, middleware.RateLimitByIP(10, 15*time.Minute, tooManyAuthTries))
 	g.GET("/auth/me", h.Me, middleware.RequireAuth(h.authService))
 	g.PATCH("/auth/me", h.UpdateProfile, middleware.RequireAuth(h.authService))
 	g.POST("/auth/me/password", h.ChangePassword, middleware.RequireAuth(h.authService))
