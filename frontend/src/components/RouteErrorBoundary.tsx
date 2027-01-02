@@ -9,6 +9,8 @@ interface RouteErrorBoundaryProps {
   /** When this changes (the path, say), a shown error clears and the
    * children get another try. */
   resetKey?: string;
+  /** What didn't load, for a boundary around only part of a page. */
+  title?: string;
   children: ReactNode;
 }
 
@@ -49,7 +51,7 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
         }}
       >
         <Typography variant="h6" component="p" gutterBottom>
-          This page didn't load.
+          {this.props.title ?? "This page didn't load."}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 360, mx: "auto", mb: 2.5 }}>
           Check your connection, then reload.

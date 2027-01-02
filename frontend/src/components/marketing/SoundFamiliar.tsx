@@ -1,10 +1,11 @@
-import { Box, Container, Typography } from "@mui/material";
+import { Box, Container } from "@mui/material";
 import { useInView } from "framer-motion";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { CaretreeList } from "./CaretreeList";
 import { GroupChat } from "./GroupChat";
 import { HEADER_OFFSET } from "./MarketingHeader";
+import { SoundFamiliarHeading } from "./SoundFamiliarHeading";
 import { useTravel } from "./useTravel";
 
 // How far the page scrolls while the stage holds still, in svh, and how
@@ -96,12 +97,7 @@ export function SoundFamiliar() {
             }}
           >
             <Box sx={{ mb: staged ? { xs: 3, md: 0 } : { xs: 4, md: 5 } }}>
-              <Typography id={headingId} variant="h2" sx={{ fontSize: { xs: 28, md: 42, lg: 48 }, mb: 1 }}>
-                Sound familiar?
-              </Typography>
-              <Typography id={captionId} sx={{ color: "text.secondary" }}>
-                A real group chat, on a bad week.
-              </Typography>
+              <SoundFamiliarHeading headingId={headingId} captionId={captionId} />
             </Box>
             <Box
               ref={containerRef}
