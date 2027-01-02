@@ -363,7 +363,9 @@ Heading: **Frequently asked questions**. See §5 below for full Q&A copy.
 | /privacy: "Export your family's tasks and expenses as CSV files from the Tasks and Expenses pages" | CSV export buttons on both pages, calling the export API | `frontend/src/pages/TasksPage.tsx`, `frontend/src/pages/ExpensesPage.tsx` (`exportApi`), `handler/export_handler.go` |
 | /privacy: "Documents can be downloaded one at a time" | Only a single-document download route exists; no bulk/zip download | `handler/document_handler.go` (`RegisterRoutes`: `GET /documents/:id/download`, no bulk route) |
 | /privacy: "You can delete tasks, expenses, and documents yourself, and a family's owner can delete a parent's profile" | Task/expense/document deletes require only non-viewer membership; parent delete requires the `owner` role | `handler/task_handler.go`, `handler/expense_handler.go`, `handler/document_handler.go` (`requireNotViewer`), `handler/parent_handler.go` (`DeleteParent`: `requester.Role != "owner"`) |
-| /privacy: "There's no button yet for deleting a whole family or your account" | No family-delete or account-delete route is registered anywhere | `handler/family_handler.go` (`RegisterRoutes` has no family `DELETE`), `handler/auth_handler.go` (`RegisterRoutes` has no account-deletion route) |
+| /privacy: "You can delete your account in Settings. A family you're the only member of is deleted with it, along with its documents. In a family you share, what you added stays with the family, under another member, and you're removed from it. If you're a family's only owner, you'll be asked to make someone else an owner first. Activity entries keep their text" | Settings › Account › Delete account (email confirmation, plus current password if one is set) calls `DELETE /auth/me`. A family with no other members is deleted with its storage objects; in a shared family the user's tasks, expenses, documents, parents and invites are reassigned to another member (another owner first, else earliest-joined) and the membership is removed. A sole owner of a family with other members is refused (409) before any write. Demo accounts can't delete (403). Caveat: the leaving member's expense split rows go with the membership (`expense_splits.member_id` ON DELETE CASCADE), so the copy says "what you added stays", never that shared expenses are untouched. Activity entries keep their snapshot text; `actor_id` is set to null (`on delete set null`) | `frontend/src/components/settings/DeleteAccountDialog.tsx`, `handler/account_handler.go` (`DELETE /auth/me`), `service/account_service.go` (`DeleteAccount`, `SoleOwnerError`, `successorMember`, `deleteFamilyWithStorage`), `repository/account_repository.go` (`LeaveSharedFamily`), `supabase/migrations/20261028000000_add_activity_log.sql` (`actor_id ... on delete set null`) |
+| /privacy: "There's no button yet for deleting a whole shared family" | No family-delete route is registered; only the sole-member case is removed, as a side effect of account deletion | `handler/family_handler.go` (`RegisterRoutes` has no family `DELETE`), `service/account_service.go` (`DeleteAccount`) |
+| /privacy: "If you forget your password, Caretree emails a reset link that works once and expires after an hour" | Reset token is 32 random bytes, stored only as a SHA-256 hash, valid 1 hour, consumed by a single atomic update | `service/password_reset_service.go` (`resetTokenTTL = time.Hour`, `hashResetToken`, `Consume`), `frontend/src/pages` /forgot-password and /reset-password |
 | /terms: "Money... Caretree doesn't move money, and settling up happens between you" | Balances are computed arithmetic over logged splits; no payment processor integration anywhere | `service/expense_service.go` (`GetBalances`), repo-wide search for `stripe`/`payment`, no hits |
 | /terms: "Caretree stores it, shows it to your family, and puts some of it in the emails it sends" | A task's title goes out in its assignment email; a digest email's lines are built from activity entries carrying task titles, expense descriptions, and document names | `mailer/mailer.go` (`TaskAssignedEmail.TaskTitle`), `service/digest_service.go` (`describeActivity`, `sendDigest`) |
 | /about: "React 19, TypeScript, and MUI, with a custom theme in light and dark" | Matches installed versions; a custom MUI theme with a light/dark mode toggle | `frontend/package.json` (`react ^19.2.8`, `@mui/material`, `typescript`), `frontend/src/theme/theme.ts`, `frontend/src/context/ThemeModeContext.tsx` |
@@ -566,8 +568,14 @@ Expenses pages. Documents can be downloaded one at a time.
 
 **Deleting things**
 You can delete tasks, expenses, and documents yourself, and a family's
-owner can delete a parent's profile. There's no button yet for deleting
-a whole family or your account. To have either one deleted,
+owner can delete a parent's profile. You can delete your account in
+Settings. A family you're the only member of is deleted with it, along
+with its documents. In a family you share, what you added stays with the
+family, under another member, and you're removed from it. If you're a
+family's only owner, you'll be asked to make someone else an owner first.
+Activity entries keep their text. If you forget your password, Caretree
+emails a reset link that works once and expires after an hour. There's no
+button yet for deleting a whole shared family. To have one deleted,
 [message me on LinkedIn](https://www.linkedin.com/in/chase-blodgett/)
 and I'll do it by hand.
 
