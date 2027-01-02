@@ -1,6 +1,8 @@
 import { type FocusEvent, useEffect, useRef, useState } from "react";
 
 const BUTTON = "button, [role=button]";
+// How long a released press still counts, when no click follows it.
+const RELEASE_FALLBACK_MS = 1000;
 
 type Values<F extends string> = Record<F, string>;
 type Validators<F extends string> = Record<F, (value: string, values: Values<F>) => string | undefined>;
@@ -17,23 +19,42 @@ export function useBlurValidation<F extends string>(values: Values<F>, validator
   const [errors, setErrors] = useState<Errors<F>>({});
   const inputs = useRef<Partial<Record<F, HTMLInputElement | null>>>({});
   const fields = Object.keys(validators) as F[];
-  // The button a pointer press started on, while the press lasts.
+  // The button a pointer press started on, until its click has settled.
   const pressedButton = useRef<Element | null>(null);
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const clearAfter = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        pressedButton.current = null;
+      }, ms);
+    };
     const down = (e: PointerEvent) => {
+      clearTimeout(timer);
       pressedButton.current = e.target instanceof Element ? e.target.closest(BUTTON) : null;
     };
-    const up = () => {
+    // Not cleared on pointerup: on touch, the blur comes with the mouse
+    // events the browser sends after the finger lifts, and iOS Safari gives
+    // it no relatedTarget. The click comes last, so the flag goes once that
+    // has run. A press dragged off the button gets no click, so pointerup
+    // clears it a second later anyway.
+    const up = () => clearAfter(RELEASE_FALLBACK_MS);
+    const click = () => clearAfter(0);
+    const cancel = () => {
+      clearTimeout(timer);
       pressedButton.current = null;
     };
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointerup", up, true);
-    document.addEventListener("pointercancel", up, true);
+    document.addEventListener("click", click, true);
+    document.addEventListener("pointercancel", cancel, true);
     return () => {
+      clearTimeout(timer);
       document.removeEventListener("pointerdown", down, true);
       document.removeEventListener("pointerup", up, true);
-      document.removeEventListener("pointercancel", up, true);
+      document.removeEventListener("click", click, true);
+      document.removeEventListener("pointercancel", cancel, true);
     };
   }, []);
 
