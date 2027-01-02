@@ -32,6 +32,13 @@ type UserRepository interface {
 	// credentials, clears is_demo, and clears demo_expires_at. Returns
 	// ErrUserNotFound if id doesn't match any row.
 	ConvertFromDemo(ctx context.Context, id, email, passwordHash, firstName, lastName string) error
+	// UpdatePassword sets a new password hash and password_changed_at (which
+	// invalidates JWTs issued before it). ErrUserNotFound if id matches no row.
+	UpdatePassword(ctx context.Context, id, passwordHash string, changedAt time.Time) error
+	// UpdateProfile updates the user's name and avatar color and, in the
+	// same transaction, members.full_name on every membership row of the
+	// user. ErrUserNotFound if id matches no row.
+	UpdateProfile(ctx context.Context, id, firstName, lastName string, avatarColor *string) error
 	Delete(ctx context.Context, id string) error
 	// ListExpiredDemo returns every demo account whose demo_expires_at is at
 	// or before the given time — the candidate set a cleanup job deletes.
@@ -58,6 +65,7 @@ func (r *postgresUserRepository) Create(ctx context.Context, user *models.User) 
 			"google_sub":      user.GoogleSub,
 			"is_demo":         user.IsDemo,
 			"demo_expires_at": user.DemoExpiresAt,
+			"avatar_color":    user.AvatarColor,
 		}).
 		Returning("id", "created_at").
 		Prepared(true).
@@ -74,6 +82,7 @@ func (r *postgresUserRepository) Create(ctx context.Context, user *models.User) 
 		}
 		return err
 	}
+	user.HasPassword = user.PasswordHash != nil
 	return nil
 }
 
@@ -140,6 +149,73 @@ func (r *postgresUserRepository) ConvertFromDemo(ctx context.Context, id, email,
 	return nil
 }
 
+func (r *postgresUserRepository) UpdatePassword(ctx context.Context, id, passwordHash string, changedAt time.Time) error {
+	query, args, err := dialect.Update(usersTable).
+		Set(goqu.Record{
+			"password_hash":       passwordHash,
+			"password_changed_at": changedAt,
+		}).
+		Where(goqu.Ex{"id": id}).
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return err
+	}
+
+	tag, err := r.db.Exec(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
+func (r *postgresUserRepository) UpdateProfile(ctx context.Context, id, firstName, lastName string, avatarColor *string) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op once committed
+
+	userQuery, userArgs, err := dialect.Update(usersTable).
+		Set(goqu.Record{
+			"first_name":   firstName,
+			"last_name":    lastName,
+			"avatar_color": avatarColor,
+		}).
+		Where(goqu.Ex{"id": id}).
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return err
+	}
+	tag, err := tx.Exec(ctx, userQuery, userArgs...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrUserNotFound
+	}
+
+	// Members carry a snapshot of the user's name; keep it in step.
+	fullName := models.User{FirstName: firstName, LastName: lastName}.FullName()
+	memberQuery, memberArgs, err := dialect.Update(membersTable).
+		Set(goqu.Record{"full_name": fullName}).
+		Where(goqu.Ex{"user_id": id}).
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, memberQuery, memberArgs...); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
+}
+
 func (r *postgresUserRepository) Delete(ctx context.Context, id string) error {
 	query, args, err := dialect.Delete(usersTable).Where(goqu.Ex{"id": id}).Prepared(true).ToSQL()
 	if err != nil {
@@ -167,17 +243,18 @@ func (r *postgresUserRepository) ListExpiredDemo(ctx context.Context, before tim
 }
 
 func userSelectDataset() *goqu.SelectDataset {
-	return dialect.From(usersTable).Select("id", "email", "password_hash", "first_name", "last_name", "google_sub", "created_at", "is_demo", "demo_expires_at")
+	return dialect.From(usersTable).Select("id", "email", "password_hash", "first_name", "last_name", "google_sub", "created_at", "is_demo", "demo_expires_at", "avatar_color", "password_changed_at")
 }
 
 func scanUser(row pgx.Row) (*models.User, error) {
 	var u models.User
-	if err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FirstName, &u.LastName, &u.GoogleSub, &u.CreatedAt, &u.IsDemo, &u.DemoExpiresAt); err != nil {
+	if err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FirstName, &u.LastName, &u.GoogleSub, &u.CreatedAt, &u.IsDemo, &u.DemoExpiresAt, &u.AvatarColor, &u.PasswordChangedAt); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrUserNotFound
 		}
 		return nil, err
 	}
+	u.HasPassword = u.PasswordHash != nil
 	return &u, nil
 }
 
@@ -191,9 +268,10 @@ func queryUsers(ctx context.Context, db *pgxpool.Pool, query string, args ...any
 	users := make([]*models.User, 0)
 	for rows.Next() {
 		var u models.User
-		if err := rows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FirstName, &u.LastName, &u.GoogleSub, &u.CreatedAt, &u.IsDemo, &u.DemoExpiresAt); err != nil {
+		if err := rows.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.FirstName, &u.LastName, &u.GoogleSub, &u.CreatedAt, &u.IsDemo, &u.DemoExpiresAt, &u.AvatarColor, &u.PasswordChangedAt); err != nil {
 			return nil, err
 		}
+		u.HasPassword = u.PasswordHash != nil
 		users = append(users, &u)
 	}
 	return users, rows.Err()

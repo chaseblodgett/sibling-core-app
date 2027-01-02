@@ -22,6 +22,15 @@ type User struct {
 	// for a demo one.
 	IsDemo        bool       `json:"is_demo" db:"is_demo"`
 	DemoExpiresAt *time.Time `json:"demo_expires_at" db:"demo_expires_at"`
+	// AvatarColor is the user's chosen avatar tint (one of sage, clay,
+	// dusty_blue, gold, plum, bark); nil means the app default.
+	AvatarColor *string `json:"avatar_color" db:"avatar_color"`
+	// PasswordChangedAt is when the password last changed via reset or
+	// change; a JWT issued before it is rejected. Nil if never changed.
+	PasswordChangedAt *time.Time `json:"-" db:"password_changed_at"`
+	// HasPassword reports whether the account has a password (false for a
+	// Google-only account). Derived from PasswordHash when a row is scanned.
+	HasPassword bool `json:"has_password" db:"-"`
 }
 
 // FullName joins FirstName and LastName into one display string — for the

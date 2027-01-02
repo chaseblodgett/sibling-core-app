@@ -15,8 +15,24 @@ type MockUserRepository struct {
 	FindByIDFunc          func(ctx context.Context, id string) (*models.User, error)
 	LinkGoogleAccountFunc func(ctx context.Context, userID, googleSub string) error
 	ConvertFromDemoFunc   func(ctx context.Context, id, email, passwordHash, firstName, lastName string) error
+	UpdatePasswordFunc    func(ctx context.Context, id, passwordHash string, changedAt time.Time) error
+	UpdateProfileFunc     func(ctx context.Context, id, firstName, lastName string, avatarColor *string) error
 	DeleteFunc            func(ctx context.Context, id string) error
 	ListExpiredDemoFunc   func(ctx context.Context, before time.Time) ([]*models.User, error)
+}
+
+func (m *MockUserRepository) UpdatePassword(ctx context.Context, id, passwordHash string, changedAt time.Time) error {
+	if m.UpdatePasswordFunc == nil {
+		return nil
+	}
+	return m.UpdatePasswordFunc(ctx, id, passwordHash, changedAt)
+}
+
+func (m *MockUserRepository) UpdateProfile(ctx context.Context, id, firstName, lastName string, avatarColor *string) error {
+	if m.UpdateProfileFunc == nil {
+		return nil
+	}
+	return m.UpdateProfileFunc(ctx, id, firstName, lastName, avatarColor)
 }
 
 func (m *MockUserRepository) Create(ctx context.Context, user *models.User) error {
