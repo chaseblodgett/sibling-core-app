@@ -660,7 +660,7 @@ against a dark background.
 | Tier | Dark | Light | Use |
 |---|---|---|---|
 | 0 (flat) | No shadow; `{colors.hairline}` border | No shadow; light `hairline` border | Default cards, list rows |
-| 1 (card) | `inset 0 1px 0 0 rgba(255,255,255,0.05), rgba(0,0,0,0.45) 0px 4px 14px 0px` | `inset 0 1px 0 0 rgba(255,255,255,0.6), rgba(32,23,12,0.10) 0px 4px 14px 0px` | Floated surfaces (login card, interactive-card hover) |
+| 1 (card) | `inset 0 1px 0 0 rgba(255,255,255,0.05), rgba(0,0,0,0.45) 0px 4px 14px 0px` | `inset 0 1px 0 0 rgba(255,255,255,0.6), rgba(32,23,12,0.10) 0px 4px 14px 0px` | Floated surfaces (interactive-card hover) |
 | 2 (floated) | `inset 0 1px 0 0 rgba(255,255,255,0.06), rgba(0,0,0,0.5) 0px 20px 44px -12px` | `inset 0 1px 0 0 rgba(255,255,255,0.7), rgba(32,23,12,0.14) 0px 20px 44px -12px` | Marketing hero's app window (`vignette-frame`), the front object of each `tour-visual`, marketing header's mobile panel |
 | Glass | `backdropFilter: blur(16px) saturate(140%)`, `rgba(24,28,21,0.72)` bg, `rgba(255,255,255,0.08)` border | same blur/saturate, `rgba(255,255,255,0.72)` bg, `rgba(0,0,0,0.06)` border | Overlays, command palette |
 | Glass header | Same blur/saturate/tint as Glass, but border only on the bottom edge | same | Marketing header, once scrolled |
@@ -768,8 +768,9 @@ worked (a checkbox completing, a skeleton resolving to real content), a
 product visual's single scroll-triggered entrance on the marketing page
 (`ScrollReveal`, below, or the `contribution-chart`'s marks), or that
 page's group chat turning into a list (`sound-familiar` in "Cards & Containers"). **When it isn't:** pure
-decoration, or anything that loops or plays continuously — there are two
-named exceptions. The first is a loading skeleton's shimmer sweep, which
+decoration, or anything that loops or plays continuously — there are three
+named exceptions (the third, the auth brand panel's moments, is described
+below). The first is a loading skeleton's shimmer sweep, which
 is one-way and still freezes to a static panel under reduced motion rather
 than looping indefinitely. The second is the marketing hero vignette
 (`vignetteTimeline` above): it loops only because it has a visible pause
@@ -777,6 +778,16 @@ control, it pauses itself on hover, keyboard focus, when scrolled
 off-screen, and when the tab is hidden, and under reduced motion it never
 animates at all, showing its final state statically from first render. The
 full rules are under `hero-vignette` in "Cards & Containers".
+
+**Auth moments crossfade** (`components/auth/AuthBrandPanel.tsx`): the
+brand panel's rotating line is a plain CSS opacity crossfade through
+`cssTransition`, no framer-motion, since /login and /signup never load it.
+The outgoing line fades out over `{motion.duration-slow}`, and the incoming
+one fades in over the same duration after waiting that long, so two lines
+never show through each other. It is the third looping exception, on the
+hero vignette's terms: a visible pause control, a pause on hover, keyboard
+focus and a hidden tab, and no rotation at all under reduced motion. Rules
+under "Auth layout" in App UX Patterns.
 
 **Scroll reveal** (`components/marketing/ScrollReveal.tsx`): below the
 hero, how a product visual comes in on the marketing page — each one
@@ -1267,10 +1278,13 @@ re-checks as the user types, so the error clears the moment it is fixed.
 Pressing a button outside the field (Cancel, the submit button) does not
 validate: the new error lines would resize the dialog under the cursor and
 swallow the click, so that case is left to the submit check. The hook records
-a capture-phase `pointerdown` on a `button` or `[role=button]` until the
-pointer is released or cancelled, because Safari and macOS Firefox don't focus
-a button on click; a keyboard Tab to a button is caught by the blur's
-`relatedTarget`. A button inside the field's own wrapper, like the show/hide
+a capture-phase `pointerdown` on a `button` or `[role=button]`, because Safari
+and macOS Firefox don't focus a button on click, and clears it once that
+press's `click` has run (or a second after release, when a press dragged off
+the button never clicks), or on `pointercancel`. Not on `pointerup`: on touch
+the blur arrives with the mouse events sent after the finger lifts, and iOS
+Safari gives it no `relatedTarget`. A keyboard Tab to a button is caught by
+the blur's `relatedTarget`. A button inside the field's own wrapper, like the show/hide
 toggle, still counts as a normal blur.
 Submitting checks every field and focuses the first invalid one. Shared
 validators are in `utils/validation.ts`.
@@ -1338,7 +1352,8 @@ controls color — currently only the emergency card's print header, since
 `index.css`'s `.print-card` rule forces `color: #000` to save ink and a
 hardcoded pine/clay fill would ignore that. Used in the marketing header,
 the app shell (`Layout.tsx`, both the desktop bar and the mobile top bar),
-above the login/signup card, and the emergency card's print header.
+the auth pages (the brand panel from `md` up, above the form below it), and
+the emergency card's print header.
 Every one of those previously rendered the word "Caretree" as a plain
 `Typography` — replace rather than duplicate if you find another one.
 
@@ -1623,7 +1638,8 @@ button script included, and gone idle, or as soon as a demo button is
 pressed. If it still isn't in when the
 session is ready, the page stays as it was with its button still busy
 ("Logging in…", "Creating account…", "Setting up your sample family…") until
-the app appears. The button goes back to idle only if signing in fails.
+the app appears. The submit button shows a 16px `CircularProgress` beside
+its busy label. It goes back to idle only if signing in fails.
 
 ### Family color + avatar (`utils/familyColor.ts`, `components/FamilyAvatar.tsx`)
 
@@ -1655,26 +1671,84 @@ variant too.
 
 ### Third-party widget theming (`components/GoogleSignInButton.tsx`)
 
-Google's Identity Services button is rendered with `theme: "filled_black"`,
-not `"outline"` — the outline variant is a white box with dark text,
-which would sit on the login/signup card like a hole punched through
-to a light theme. Any future embedded third-party widget should get
-the same check: does it have a dark variant, and if not, does its
-default look acceptable against `{colors.canvas}`?
+Google's Identity Services button follows the theme: `theme: "outline"` in
+light mode and `"filled_black"` in dark. The outline variant is a white box
+with a hairline border and dark text, which sits naturally among the light
+theme's paper-coloured inputs; on the dark canvas the same white box would
+read as a hole punched through to a light page, so dark mode uses
+`filled_black`. The button re-renders when the mode changes (the mode is in
+its effect's dependencies, and the container is emptied before Google draws
+it again). Any future embedded third-party widget should get the same check:
+does it have a variant for each mode, and if not, does its default look
+acceptable against both `background.default` grounds?
 
 The Identity Services script is not in `index.html`: the button requests
 it on mount through `utils/loadGoogleIdentity.ts`, so pages without the
 button never contact Google. The container reserves the button's 40px
-height so the card doesn't jump when it arrives. Google's button has a fixed
+height so the form doesn't jump when it arrives. Google's button has a fixed
 pixel width: the container's own, up to 350px, so it never overflows the
-card on a phone.
+column on a phone. It is centred in the container, since at 350px it stops
+short of the 420px form column's fields.
 
 ### Account-creation consent line (`components/AuthConsentNote.tsx`)
 
-Under "Create account" on the signup card and in the convert-demo
+Under "Create account" on the signup page and in the convert-demo
 dialog's footer (`FormDialog`'s `footerNote` prop): a line linking to
 `/terms` and `/privacy`, each opening in a new tab so neither form
 loses what's already typed.
+
+### Auth layout (`components/auth/`)
+
+`/login` and `/signup` share `AuthLayout` (`title`, optional `subtitle`,
+`children`) on the `background.default` ground. From `md` up it is a
+two-column grid: `AuthBrandPanel` on the left at `5fr`, full viewport height
+and sticky, and the form column on the right at `7fr`, the form vertically
+centred at a 420px max width. The `h1` is the page title (`h4`, Fraunces),
+the subtitle `body2` in `text.secondary`, and the form starts 32px below. A
+`ThemeToggleButton` sits at the form column's top right. Below `md` there is
+no panel: the logo (a link to `/`) is centred above the form with 32px top
+padding, the side gutters are 16px, and nothing scrolls sideways. On `md`+
+the panel carries the logo, so the form column doesn't repeat it.
+
+**Brand panel.** `background.paper` with a `divider` right border; the
+marketing hero's `ClayGlow` and `PreviewBackdrop` (pine glow and contour
+lines) behind the moment, the logo wordmark top left, and `GardenHills`
+anchored to the bottom edge, whose paper front hill meets the panel's own
+ground with no line, as on the marketing page's final CTA. Only motion-free
+marketing pieces are imported (`GardenHills`, `HeroBackdrop`,
+`marketingPalette`, `visuallyHidden`), so the auth pages never load
+framer-motion or `motionFeatures.ts`.
+
+**Moments** (`authMoments.ts`): five short lines in Fraunces 500, 28px at
+`md` and 32px from `lg`, line height 1.3, 440px measure, `text-wrap:
+balance`. The rules for writing one:
+- first person and unattributed, never presented as a quote from a real
+  person: no names, photos, star ratings or quotation marks;
+- it describes only what Caretree does today, checked against the
+  claimable list in `docs/MARKETING_COPY.md` (and nothing from its "not
+  claimable yet" list);
+- it names a specific relation and moment (Mom's prescriptions, Dad's
+  insurance card at the ER), in Brand Voice.
+
+A new line every 7 seconds, crossfading (Motion, above). Rotation pauses
+while the pointer (mouse only) is over the panel, while keyboard focus is
+inside it, and while the tab is hidden. A 36px pause/play `IconButton` with a
+tooltip ("Pause moments" / "Play moments") sits at the bottom left, over
+the front hill. Under `prefers-reduced-motion: reduce` there's no rotation
+and no button, and the first moment shows. The moments are `aria-hidden`;
+one visually hidden sentence says what Caretree is instead, so a screen
+reader hears it once rather than on every change.
+
+**Forms.** Email and password use validate-on-blur (`useBlurValidation`).
+Login has "Forgot password?" right-aligned directly under the password
+field; signup stacks first and last name below `sm` and puts them in a row
+from `sm`, and shows the strength meter (with the email) under the password.
+Server errors come from `friendlyAuthError` in an `Alert` at the top of the
+form, `warning` for a rate limit and `error` otherwise; signup's "account
+already exists" adds a "Log in instead" link. Under the form: the switch
+link ("Don't have an account? Sign up" / "Already have an account? Log
+in"), then, only for a visitor with no session, a quiet "Try the demo
+instead" text link (`body2`, `text.secondary`).
 
 ### Per-page titles and meta (`hooks/useDocumentMeta.ts`)
 

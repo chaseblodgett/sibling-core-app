@@ -1,4 +1,5 @@
 import { Alert } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { useEffect, useRef, useState } from "react";
 import { loadGoogleIdentity } from "../utils/loadGoogleIdentity";
 
@@ -20,6 +21,7 @@ interface GoogleSignInButtonProps {
 export function GoogleSignInButton({ text, onIdToken }: GoogleSignInButtonProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [unavailable, setUnavailable] = useState(!CLIENT_ID);
+  const mode = useTheme().palette.mode;
 
   useEffect(() => {
     if (!CLIENT_ID) return;
@@ -38,8 +40,11 @@ export function GoogleSignInButton({ text, onIdToken }: GoogleSignInButtonProps)
         callback: (response) => onIdToken(response.credential),
       });
       if (containerRef.current) {
+        // Drops the button drawn for the previous mode, if any.
+        containerRef.current.replaceChildren();
         window.google!.accounts.id.renderButton(containerRef.current, {
-          theme: "filled_black",
+          // DESIGN.md › Third-party widget theming.
+          theme: mode === "dark" ? "filled_black" : "outline",
           size: "large",
           text,
           width: Math.min(MAX_WIDTH, containerRef.current.clientWidth),
@@ -58,13 +63,14 @@ export function GoogleSignInButton({ text, onIdToken }: GoogleSignInButtonProps)
     // the same callback semantically; re-initializing on every change would
     // re-render Google's button and is unnecessary.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
+  }, [text, mode]);
 
   if (unavailable) {
     return <Alert severity="warning">Google sign-in isn't available right now.</Alert>;
   }
 
-  // Google's large button is 40px tall; reserve it so the card doesn't
-  // jump when the button arrives after the script loads.
-  return <div ref={containerRef} style={{ minHeight: 40 }} />;
+  // Google's large button is 40px tall; reserve it so the form doesn't
+  // jump when the button arrives after the script loads. Centred, since
+  // its fixed width can stop short of the fields under it.
+  return <div ref={containerRef} style={{ minHeight: 40, display: "flex", justifyContent: "center" }} />;
 }
