@@ -1,0 +1,9 @@
+Hi Sarah,
+
+Daniel Marsh assigned you a task on Caretree:
+
+  Call insurance about the hip surgery claim
+
+Open your tasks: http://localhost:5173/tasks
+
+To change which emails you get, visit Settings: http://localhost:5173/settings

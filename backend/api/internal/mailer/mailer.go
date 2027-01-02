@@ -40,9 +40,19 @@ type DigestEmail struct {
 	Sections []DigestFamilySection
 }
 
+// PasswordResetEmail carries everything needed to render a password-reset
+// email. ExpiresIn is display text such as "1 hour".
+type PasswordResetEmail struct {
+	To        string
+	Name      string
+	ResetURL  string
+	ExpiresIn string
+}
+
 // Mailer sends transactional emails for the app.
 type Mailer interface {
 	SendFamilyInvite(ctx context.Context, email FamilyInviteEmail) error
 	SendTaskAssigned(ctx context.Context, email TaskAssignedEmail) error
 	SendDigest(ctx context.Context, email DigestEmail) error
+	SendPasswordReset(ctx context.Context, email PasswordResetEmail) error
 }

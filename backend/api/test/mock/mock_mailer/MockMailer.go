@@ -12,6 +12,8 @@ type MockMailer struct {
 	SendFamilyInviteFunc func(ctx context.Context, email mailer.FamilyInviteEmail) error
 	SendTaskAssignedFunc func(ctx context.Context, email mailer.TaskAssignedEmail) error
 	SendDigestFunc       func(ctx context.Context, email mailer.DigestEmail) error
+
+	SendPasswordResetFunc func(ctx context.Context, email mailer.PasswordResetEmail) error
 }
 
 func (m *MockMailer) SendFamilyInvite(ctx context.Context, email mailer.FamilyInviteEmail) error {
@@ -33,4 +35,11 @@ func (m *MockMailer) SendDigest(ctx context.Context, email mailer.DigestEmail) e
 		return nil
 	}
 	return m.SendDigestFunc(ctx, email)
+}
+
+func (m *MockMailer) SendPasswordReset(ctx context.Context, email mailer.PasswordResetEmail) error {
+	if m.SendPasswordResetFunc == nil {
+		return nil
+	}
+	return m.SendPasswordResetFunc(ctx, email)
 }

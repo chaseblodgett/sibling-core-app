@@ -17,6 +17,7 @@ type Config struct {
 	JWTSecret          string
 	ResendAPIKey       string // optional — invite emails are skipped (logged) when unset
 	ResendFromEmail    string
+	AppURL             string // frontend origin; used in reset and email links
 	GoogleClientID     string // not secret — also embedded in frontend code
 }
 
@@ -33,6 +34,7 @@ func Load() (*Config, error) {
 		JWTSecret:          os.Getenv("JWT_SECRET"),
 		ResendAPIKey:       os.Getenv("RESEND_API_KEY"),
 		ResendFromEmail:    getEnv("RESEND_FROM_EMAIL", "Caretree <onboarding@resend.dev>"),
+		AppURL:             getEnv("APP_URL", "http://localhost:5173"),
 		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
 	}
 

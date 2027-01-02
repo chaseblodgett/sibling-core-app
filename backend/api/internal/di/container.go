@@ -55,9 +55,9 @@ func Build(ctx context.Context) (*Container, error) {
 
 	var mailService mailer.Mailer
 	if cfg.ResendAPIKey != "" {
-		mailService = mailer.NewResendMailer(cfg.ResendAPIKey, cfg.ResendFromEmail)
+		mailService = mailer.NewResendMailer(cfg.ResendAPIKey, cfg.ResendFromEmail, cfg.AppURL)
 	} else {
-		mailService = mailer.NewNoopMailer()
+		mailService = mailer.NewNoopMailer(cfg.Env)
 	}
 
 	googleVerifier := googleauth.NewVerifier(cfg.GoogleClientID)

@@ -1,0 +1,10 @@
+Your {{.Data.Cadence}} Caretree digest
+
+Hi {{.Data.Name}}, here's what happened since your last digest.
+{{range .Data.Sections}}
+{{.FamilyName}}
+{{range .Lines}}- {{.}}
+{{end}}{{end}}
+Open your tasks: {{.AppURL}}/tasks
+
+To change which emails you get, visit Settings: {{.SettingsURL}}

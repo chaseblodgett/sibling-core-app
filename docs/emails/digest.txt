@@ -1,0 +1,13 @@
+Your weekly Caretree digest
+
+Hi Kevin, here's what happened since your last digest.
+
+Marsh
+- Daniel completed "Install grab bars in the bathroom"
+- Sarah added an expense: Home health aide invoice
+- Daniel uploaded a document: Medication List
+- Sarah assigned you "File the FMLA paperwork with Kevin's employer"
+
+Open your tasks: http://localhost:5173/tasks
+
+To change which emails you get, visit Settings: http://localhost:5173/settings

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 	"time"
 )
 
@@ -18,17 +17,20 @@ const resendEndpoint = "https://api.resend.com/emails"
 type resendMailer struct {
 	apiKey     string
 	from       string
+	appURL     string
 	httpClient *http.Client
 }
 
 // NewResendMailer constructs a Mailer backed by Resend. from should be a
 // verified sender address (e.g. "Caretree <invites@yourdomain.com>");
 // Resend's shared "onboarding@resend.dev" sandbox sender works without
-// domain verification for testing.
-func NewResendMailer(apiKey, from string) Mailer {
+// domain verification for testing. appURL is the frontend's public address,
+// used for the logo and the links inside emails.
+func NewResendMailer(apiKey, from, appURL string) Mailer {
 	return &resendMailer{
 		apiKey:     apiKey,
 		from:       from,
+		appURL:     appURL,
 		httpClient: &http.Client{Timeout: 10 * time.Second},
 	}
 }
@@ -87,71 +89,30 @@ func (m *resendMailer) send(ctx context.Context, to, subject, html, text string)
 	return nil
 }
 
+// render builds the bodies for one email and sends it.
+func (m *resendMailer) render(ctx context.Context, to, subject, name string, data any) error {
+	html, text, err := renderEmail(name, newPage(m.appURL, data))
+	if err != nil {
+		return err
+	}
+	return m.send(ctx, to, subject, html, text)
+}
+
 func (m *resendMailer) SendFamilyInvite(ctx context.Context, email FamilyInviteEmail) error {
 	subject := fmt.Sprintf("%s invited you to join %s on Caretree", email.InviterName, email.FamilyName)
-	return m.send(ctx, email.To, subject, familyInviteHTML(email), familyInviteText(email))
+	return m.render(ctx, email.To, subject, "invite", email)
 }
 
 func (m *resendMailer) SendTaskAssigned(ctx context.Context, email TaskAssignedEmail) error {
 	subject := fmt.Sprintf("You've been assigned a task on Caretree: %s", email.TaskTitle)
-	return m.send(ctx, email.To, subject, taskAssignedHTML(email), taskAssignedText(email))
+	return m.render(ctx, email.To, subject, "task_assigned", email)
 }
 
 func (m *resendMailer) SendDigest(ctx context.Context, email DigestEmail) error {
 	subject := fmt.Sprintf("Your %s Caretree digest", email.Cadence)
-	return m.send(ctx, email.To, subject, digestHTML(email), digestText(email))
+	return m.render(ctx, email.To, subject, "digest", email)
 }
 
-func taskAssignedText(email TaskAssignedEmail) string {
-	return fmt.Sprintf(
-		"%s assigned you a task on Caretree: %q",
-		email.AssignedBy, email.TaskTitle,
-	)
-}
-
-func taskAssignedHTML(email TaskAssignedEmail) string {
-	return fmt.Sprintf(`<p>%s assigned you a task on Caretree:</p>
-<p style="font-size:18px;font-weight:600;">%s</p>`,
-		email.AssignedBy, email.TaskTitle,
-	)
-}
-
-func familyInviteText(email FamilyInviteEmail) string {
-	return fmt.Sprintf(
-		"%s invited you to join %q on Caretree.\n\nUse invite code %s to join: open the app, choose \"Join a family\", and enter this code.",
-		email.InviterName, email.FamilyName, email.InviteCode,
-	)
-}
-
-func familyInviteHTML(email FamilyInviteEmail) string {
-	return fmt.Sprintf(`<p>%s invited you to join <strong>%s</strong> on Caretree.</p>
-<p>Open the app, choose "Join a family", and enter this invite code:</p>
-<p style="font-size:24px;font-weight:600;letter-spacing:2px;">%s</p>`,
-		email.InviterName, email.FamilyName, email.InviteCode,
-	)
-}
-
-func digestText(email DigestEmail) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "Here's your %s Caretree digest, %s:\n", email.Cadence, email.Name)
-	for _, section := range email.Sections {
-		fmt.Fprintf(&b, "\n%s\n", section.FamilyName)
-		for _, line := range section.Lines {
-			fmt.Fprintf(&b, "- %s\n", line)
-		}
-	}
-	return b.String()
-}
-
-func digestHTML(email DigestEmail) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "<p>Here's your %s Caretree digest, %s:</p>", email.Cadence, email.Name)
-	for _, section := range email.Sections {
-		fmt.Fprintf(&b, `<p style="font-weight:600;margin-bottom:4px;">%s</p><ul style="margin-top:0;">`, section.FamilyName)
-		for _, line := range section.Lines {
-			fmt.Fprintf(&b, "<li>%s</li>", line)
-		}
-		b.WriteString("</ul>")
-	}
-	return b.String()
+func (m *resendMailer) SendPasswordReset(ctx context.Context, email PasswordResetEmail) error {
+	return m.render(ctx, email.To, "Reset your Caretree password", "password_reset", email)
 }
