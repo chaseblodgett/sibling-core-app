@@ -82,9 +82,9 @@ export function PrivacyPage() {
 
         <ProseSection title="Ads and tracking">
           <Typography sx={proseBodySx}>
-            None. No ads, no analytics, no tracking scripts, and nothing about your family is ever sold. Caretree
-            does load its fonts and its "Sign in with Google" button from Google, so Google can see that your browser
-            asked for them. Your browser also remembers that you're signed in and a few display choices, like dark
+            None. No ads, no analytics, no tracking scripts, and nothing about your family is ever sold. The "Sign in
+            with Google" button on the log in and sign up pages comes from Google, so Google can see that your browser
+            asked for it there. Your browser also remembers that you're signed in and a few display choices, like dark
             mode.
           </Typography>
         </ProseSection>

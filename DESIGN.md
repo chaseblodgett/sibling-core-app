@@ -583,15 +583,16 @@ third face in.
 
 ### Where the fonts come from
 Both faces are self-hosted, not loaded from Google Fonts: one variable
-woff2 each in `frontend/public/fonts/` (Inter `wght` 400–700; Fraunces
-`opsz` 9–144 and `wght` 500–600, so `fontOpticalSizing: "auto"` keeps
-working), latin subset only, with each family's SIL OFL licence next to
-the files. The `@font-face` rules are inline in `index.html`'s `<style>`
-with `font-display: swap`, and the two files are preloaded. Names outside
-the latin range use the fallbacks in the theme's font stacks.
-`frontend/scripts/fetch-fonts.mjs` re-downloads the files. Don't add a
-weight outside those ranges without widening the range there and
-re-running it.
+woff2 each in `frontend/public/fonts/` (latin subset only), with each
+family's SIL OFL licence next to the files. The files carry Inter's full
+`wght` axis and Fraunces' `opsz` 9–144 and `wght` axes, so
+`fontOpticalSizing: "auto"` keeps working; the `@font-face` ranges in
+`index.html` (Inter 400–700, Fraunces 500–600) set which weights are
+used. Those rules are inline in `index.html`'s `<style>` with
+`font-display: swap`, and the two files are preloaded. Names outside the
+latin range use the fallbacks in the theme's font stacks.
+`frontend/scripts/fetch-fonts.mjs` re-downloads the files. Don't use a
+weight outside those ranges without widening the `@font-face` range.
 
 ### Hierarchy
 

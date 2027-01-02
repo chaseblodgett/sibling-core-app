@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Downloads the self-hosted fonts into public/fonts/ (Phase 5e). Asks
-// Google Fonts' css2 endpoint for axis RANGES (Inter wght 400..700,
+// Google Fonts' css2 endpoint for axis ranges (Inter wght 400..700,
 // Fraunces opsz 9..144 + wght 500..600), which returns one variable woff2
-// per unicode subset, and keeps only the `latin` one. Also fetches each
+// per unicode subset, and keeps only the `latin` one. The files are not
+// cropped to those ranges: Google serves the full wght 100..900 axis (and
+// Fraunces' opsz 9..144), and the @font-face weight ranges in index.html
+// are what limit which weights get used. Also fetches each
 // family's OFL licence text from the google/fonts repo, because the OFL
 // requires it to ship with the font files. The @font-face rules that point
 // at these files live inline in index.html.

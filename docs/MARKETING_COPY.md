@@ -358,7 +358,7 @@ Heading: **Frequently asked questions**. See §5 below for full Q&A copy.
 | /privacy: "It lists recent activity, which can include task titles, expense descriptions, and document names" | Digest lines are built from activity entries whose `SubjectLabel` is the task title / expense description / document file name | `service/digest_service.go` (`digestVerbPhrase`, `describeActivity`), `service/task_service.go`, `service/expense_service.go`, `service/document_service.go` (each `logActivity` call) |
 | /privacy: "Change or turn off both the task emails and the digest in Settings" | A `TaskAssignedEmail` toggle and a digest-cadence picker, both wired to the preferences API; the task-assigned email is actually skipped when the toggle is off (missing row defaults to on) | `frontend/src/pages/SettingsPage.tsx` (`notificationPreferencesApi`), `handler/notification_preferences_handler.go`, `service/task_service.go` (`maybeSendTaskAssignedEmail`) |
 | /privacy: "Email is delivered by a service called Resend" | `Mailer` is backed by the Resend HTTP API | `mailer/resend.go` (`resendMailer`, `resendEndpoint`) |
-| /privacy: "Caretree does load its fonts and its 'Sign in with Google' button from Google" | Google Fonts stylesheet link and the Google Identity Services script, both loaded from Google's own domains | `frontend/index.html` (`fonts.googleapis.com` link, `accounts.google.com/gsi/client` script), `frontend/src/components/GoogleSignInButton.tsx` |
+| /privacy: "The 'Sign in with Google' button on the log in and sign up pages comes from Google, so Google can see that your browser asked for it there" | Only the Google Identity Services script is loaded from Google's domain (`accounts.google.com/gsi/client`); the fonts are self-hosted from `/fonts/`, so no Google Fonts request is made | `frontend/src/components/GoogleSignInButton.tsx` (the only place that loads the script), `frontend/public/fonts/` |
 | /privacy: "Your browser also remembers that you're signed in and a few display choices, like dark mode" | Auth token and theme/sidebar preference are kept in `localStorage`, nowhere else | `frontend/src/api/tokenStorage.ts`, `frontend/src/context/ThemeModeContext.tsx`, `frontend/src/hooks/useSidebarCollapsed.ts` |
 | /privacy: "Export your family's tasks and expenses as CSV files from the Tasks and Expenses pages" | CSV export buttons on both pages, calling the export API | `frontend/src/pages/TasksPage.tsx`, `frontend/src/pages/ExpensesPage.tsx` (`exportApi`), `handler/export_handler.go` |
 | /privacy: "Documents can be downloaded one at a time" | Only a single-document download route exists; no bulk/zip download | `handler/document_handler.go` (`RegisterRoutes`: `GET /documents/:id/download`, no bulk route) |
@@ -555,9 +555,9 @@ called Resend.
 
 **Ads and tracking**
 None. No ads, no analytics, no tracking scripts, and nothing about your
-family is ever sold. Caretree does load its fonts and its "Sign in with
-Google" button from Google, so Google can see that your browser asked
-for them. Your browser also remembers that you're signed in and a few
+family is ever sold. The "Sign in with Google" button on the log in and
+sign up pages comes from Google, so Google can see that your browser
+asked for it there. Your browser also remembers that you're signed in and a few
 display choices, like dark mode.
 
 **Taking a copy**
