@@ -922,8 +922,10 @@ the demo's own strings (`marshFixture.ts`). From the top:
   checkbox, title, due-date chip as on the Tasks page, assignee avatar.
   The rows are one each for Daniel, Sarah and Kevin, because the page's
   promise is that no one sibling carries it all. A done row is struck
-  through in `{colors.slate}`, and the count follows the rows. Below 390px
-  the rows get 4px above and below, so two long titles stay apart.
+  through in `{colors.slate}`, and the count follows the rows. Titles get
+  6px above and below up to 965px, the widths where two in a row can wrap,
+  so they stay 12px apart instead of reading as one block. A one-line
+  title's row stays 44px, and the frame's heights already have the room.
 - One expense: description, amount chip, who paid, and a share for each
   of the three siblings.
 - One list of `ActivityItem`, the row `ActivityFeed` uses, always showing

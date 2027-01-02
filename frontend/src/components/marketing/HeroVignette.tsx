@@ -19,7 +19,11 @@ import type { SiblingWithColor } from "./marshShared";
 import { withSiblingColors } from "./marshShared";
 import { SiblingAvatar } from "./SiblingAvatar";
 import { useVignetteLoop } from "./useVignetteLoop";
-import { narrowPhone, smallPhone, VignetteFrame } from "./VignetteFrame";
+import { smallPhone, VignetteFrame } from "./VignetteFrame";
+
+// Where two task titles in a row wrap: phones, and the narrow end of md,
+// where the frame is half the window. Nothing in between wraps.
+const wrappingTitles = "@media (max-width: 965.95px)";
 
 /**
  * The marketing hero's preview: the demo's Marsh family, playing one short
@@ -141,8 +145,6 @@ function TaskRow({ task, assignee, done, popped, onToggle, reducedMotion }: Task
         pl: 1,
         pr: 2,
         gap: 1,
-        // Keeps two three-line titles in a row from reading as one.
-        [narrowPhone]: { py: 0.5 },
         [smallPhone]: { pr: 1, gap: 0.5 },
       }}
     >
@@ -151,7 +153,16 @@ function TaskRow({ task, assignee, done, popped, onToggle, reducedMotion }: Task
         component="label"
         htmlFor={checkboxId}
         variant="body2"
-        sx={{ flexGrow: 1, minWidth: 0, lineHeight: 1.35, textWrap: "pretty", cursor: "pointer" }}
+        sx={{
+          flexGrow: 1,
+          minWidth: 0,
+          lineHeight: 1.35,
+          textWrap: "pretty",
+          cursor: "pointer",
+          // Keeps two wrapped titles in a row from reading as one. A title
+          // on one line still fits the row's own height.
+          [wrappingTitles]: { py: "6px" },
+        }}
       >
         {/* The strike is a 1px background grown from left to right, because
             a text-decoration can't be animated. On an inline element it
