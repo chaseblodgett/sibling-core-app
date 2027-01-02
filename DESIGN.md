@@ -1926,7 +1926,7 @@ something else (below).
 sections between them are one more chunk (`MarketingSections.tsx`),
 requested as soon as the hero has painted, not on scroll, so section links,
 Tab and find-in-page reach all of it. Until it arrives, a placeholder in
-`MarketingPage.tsx` holds a little more than the sections' height, so a
+`MarketingPage.tsx` holds the sections' height, so a
 reload part way down can keep its place, and shows whatever of the first
 section can be above the fold: its paper band, and under reduced motion its
 heading too. If the top of that section changes, or the page gets longer,
