@@ -19,6 +19,13 @@ replacing libraries; the breakdown below shows why.
 | After scroll, baseline | 21 | 1050.0 | 334.1 |
 | After scroll, final | 66 | 701.8 | 249.0 |
 
+**Re-measured after the review fixes** (error boundaries, chunk-reload
+listener, motion fallback, overlapping cold-load fetches, no Styleguide
+chunk in production): **57 files, raw 679.3, gzip 238.6 KiB at load;
+65 files, 249.1 KiB after scroll.** That's the same total: the tables
+below are from the first pass, and since then the chunk hashes have
+changed and the 0.1 KiB `ListContext` chunk has merged into another.
+
 The entry chunk went from 221.6 KiB to 112.4 KiB gz. The baseline's eager
 `name-*.js` (49.4) and `marshShared-*.js` (32.1) are gone: they were
 rolldown shared chunks holding MUI and app code that `/` doesn't need.

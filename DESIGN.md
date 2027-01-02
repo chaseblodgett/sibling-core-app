@@ -729,7 +729,10 @@ animation features (`components/marketing/motionFeatures.ts`, `domMin`)
 on their own, so the full `motion` component stays out of what `/`
 downloads. `domMin` has no gestures, drag or layout animation; switch it
 to `domAnimation` or `domMax` if a marketing component needs them. The
-signed-in app keeps using `motion`.
+signed-in app keeps using `motion`. If the features fail to load,
+`MarketingLayout` forces framer's inline opacity and transform to their
+end state, so nothing stays hidden. An element with an inline transform of
+its own marks it `data-own-transform` to opt out (GroupChat does).
 
 `vignetteTimeline` (`theme/motion.ts`) is a plain object, not a
 `Variants` — `{ avatarPop: 1.5, expense: 4, activity: 7.5, end: 12 }`,
@@ -1517,6 +1520,13 @@ the app shell's content area, inside `Layout`'s keyed route fade, so the
 sidebar and tab bar never blank. Layout preloads every app page when the
 browser goes idle, so in-app navigation doesn't normally reach it. The
 skeletons above take over once the page's code is in and it waits on data.
+If the code never arrives, `components/RouteErrorBoundary.tsx` (same two
+variants) says "This page didn't load." and "Check your connection, then
+reload." above a contained "Reload" button. The content variant keeps the
+sidebar and tab bar, so any other nav item still works, and moving to
+another page clears it. Before that, `main.tsx` reloads once per tab
+session on Vite's `vite:preloadError` (usually a redeploy that replaced
+the chunk).
 
 ### Family color + avatar (`utils/familyColor.ts`, `components/FamilyAvatar.tsx`)
 
