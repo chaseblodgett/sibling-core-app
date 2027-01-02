@@ -34,6 +34,13 @@ type resetFixture struct {
 	mail  *mockmailer.MockMailer
 }
 
+// validFor is a FindValid that accepts any token for the given user.
+func validFor(userID string) func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
+	return func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
+		return userID, nil
+	}
+}
+
 func newResetFixture() *resetFixture {
 	f := &resetFixture{
 		users: &mockrepository.MockUserRepository{},
@@ -131,10 +138,33 @@ func TestRequestResetMailerErrorIsSwallowed(t *testing.T) {
 	assert.NoError(t, f.svc.RequestReset(context.Background(), "jane@example.com"))
 }
 
-func TestResetPasswordConsumeNotFoundIsInvalidToken(t *testing.T) {
+func TestResetPasswordUnknownTokenIsInvalidToken(t *testing.T) {
 	f := newResetFixture()
+	f.reset.FindValidFunc = func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
+		return "", repository.ErrResetTokenNotFound
+	}
+	f.reset.ConsumeFunc = func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
+		t.Error("Consume must not be called")
+		return "", nil
+	}
+
+	err := f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
+	assert.ErrorIs(t, err, service.ErrResetTokenInvalid)
+}
+
+// Losing the race for the link between the lookup and the spend.
+func TestResetPasswordConsumeRaceIsInvalidToken(t *testing.T) {
+	f := newResetFixture()
+	f.reset.FindValidFunc = validFor("u1")
+	f.users.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
+		return &models.User{ID: "u1", Email: "jane@example.com"}, nil
+	}
 	f.reset.ConsumeFunc = func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
 		return "", repository.ErrResetTokenNotFound
+	}
+	f.users.UpdatePasswordFunc = func(ctx context.Context, id, passwordHash string, changedAt time.Time) error {
+		t.Error("UpdatePassword must not be called")
+		return nil
 	}
 
 	err := f.svc.ResetPassword(context.Background(), "tok", "a-new-password")
@@ -143,6 +173,10 @@ func TestResetPasswordConsumeNotFoundIsInvalidToken(t *testing.T) {
 
 func TestResetPasswordShortPasswordDoesNotBurnTheToken(t *testing.T) {
 	f := newResetFixture()
+	f.reset.FindValidFunc = validFor("u1")
+	f.users.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
+		return &models.User{ID: "u1", Email: "jane@example.com"}, nil
+	}
 	f.reset.ConsumeFunc = func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
 		t.Error("Consume must not be called")
 		return "", nil
@@ -154,7 +188,9 @@ func TestResetPasswordShortPasswordDoesNotBurnTheToken(t *testing.T) {
 
 func TestResetPasswordDemoIsInvalidToken(t *testing.T) {
 	f := newResetFixture()
+	f.reset.FindValidFunc = validFor("d1")
 	f.reset.ConsumeFunc = func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
+		t.Error("Consume must not be called")
 		return "d1", nil
 	}
 	f.users.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
@@ -169,9 +205,11 @@ func TestResetPasswordDemoIsInvalidToken(t *testing.T) {
 	assert.ErrorIs(t, err, service.ErrResetTokenInvalid)
 }
 
-func TestResetPasswordRejectsEmailAsPassword(t *testing.T) {
+func TestResetPasswordRejectsEmailAsPasswordWithoutBurningTheToken(t *testing.T) {
 	f := newResetFixture()
+	f.reset.FindValidFunc = validFor("u1")
 	f.reset.ConsumeFunc = func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
+		t.Error("Consume must not be called")
 		return "u1", nil
 	}
 	f.users.FindByIDFunc = func(ctx context.Context, id string) (*models.User, error) {
@@ -184,6 +222,7 @@ func TestResetPasswordRejectsEmailAsPassword(t *testing.T) {
 
 func TestResetPasswordGoogleOnlyAccountGetsFirstPassword(t *testing.T) {
 	f := newResetFixture()
+	f.reset.FindValidFunc = validFor("u1")
 	f.reset.ConsumeFunc = func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
 		return "u1", nil
 	}
@@ -203,6 +242,7 @@ func TestResetPasswordGoogleOnlyAccountGetsFirstPassword(t *testing.T) {
 
 func TestResetPasswordSuccess(t *testing.T) {
 	f := newResetFixture()
+	f.reset.FindValidFunc = validFor("u1")
 	var consumedHash string
 	f.reset.ConsumeFunc = func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
 		consumedHash = tokenHash
@@ -251,6 +291,7 @@ func TestResetPasswordInvalidatesEarlierSessions(t *testing.T) {
 	_, err := authSvc.ValidateToken(context.Background(), oldToken)
 	require.NoError(t, err, "valid before the reset")
 
+	f.reset.FindValidFunc = validFor("u1")
 	f.reset.ConsumeFunc = func(ctx context.Context, tokenHash string, now time.Time) (string, error) {
 		return "u1", nil
 	}

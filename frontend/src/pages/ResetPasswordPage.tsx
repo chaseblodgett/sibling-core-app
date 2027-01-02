@@ -68,8 +68,13 @@ export function ResetPasswordPage() {
       notify("Password updated. Log in with your new one.");
       navigate("/login", { replace: true });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 400) {
+      if (err instanceof ApiError && err.status === 400 && err.message.startsWith(INVALID_LINK)) {
         setInvalid(true);
+      } else if (err instanceof ApiError && err.status === 400) {
+        // A password rule the server checks (the link isn't spent): say so
+        // on the field and keep the form.
+        setFieldError("password", friendlyAuthError(err, "password"));
+        setSubmitting(false);
       } else {
         const limited = err instanceof ApiError && err.status === 429;
         setError({ message: friendlyAuthError(err, "reset"), severity: limited ? "warning" : "error" });

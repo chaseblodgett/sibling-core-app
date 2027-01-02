@@ -11,6 +11,7 @@ import (
 type MockPasswordResetRepository struct {
 	CreateFunc              func(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error
 	DeleteUnusedForUserFunc func(ctx context.Context, userID string) error
+	FindValidFunc           func(ctx context.Context, tokenHash string, now time.Time) (string, error)
 	ConsumeFunc             func(ctx context.Context, tokenHash string, now time.Time) (string, error)
 }
 
@@ -26,6 +27,13 @@ func (m *MockPasswordResetRepository) DeleteUnusedForUser(ctx context.Context, u
 		return nil
 	}
 	return m.DeleteUnusedForUserFunc(ctx, userID)
+}
+
+func (m *MockPasswordResetRepository) FindValid(ctx context.Context, tokenHash string, now time.Time) (string, error) {
+	if m.FindValidFunc == nil {
+		return "", nil
+	}
+	return m.FindValidFunc(ctx, tokenHash, now)
 }
 
 func (m *MockPasswordResetRepository) Consume(ctx context.Context, tokenHash string, now time.Time) (string, error) {

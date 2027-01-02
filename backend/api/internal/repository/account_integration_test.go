@@ -85,6 +85,46 @@ func TestPasswordResetConsumeRejectsExpiredAndUnknown(t *testing.T) {
 	assert.ErrorIs(t, err, repository.ErrResetTokenNotFound)
 }
 
+func TestPasswordResetFindValidDoesNotConsume(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	repo := repository.NewPasswordResetRepository(pool)
+	user := createTestUser(t, pool, "find-valid")
+
+	hash := fmt.Sprintf("hash-%d", time.Now().UnixNano())
+	now := time.Now()
+	require.NoError(t, repo.Create(ctx, user.ID, hash, now.Add(time.Hour)))
+
+	for i := 0; i < 2; i++ {
+		got, err := repo.FindValid(ctx, hash, now)
+		require.NoError(t, err)
+		assert.Equal(t, user.ID, got)
+	}
+
+	// Still spendable afterwards, once.
+	_, err := repo.Consume(ctx, hash, now)
+	require.NoError(t, err)
+	_, err = repo.FindValid(ctx, hash, now)
+	assert.ErrorIs(t, err, repository.ErrResetTokenNotFound, "a used token is refused")
+}
+
+func TestPasswordResetFindValidRejectsExpiredAndUnknown(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	repo := repository.NewPasswordResetRepository(pool)
+	user := createTestUser(t, pool, "find-expired")
+
+	hash := fmt.Sprintf("hash-%d", time.Now().UnixNano())
+	now := time.Now()
+	require.NoError(t, repo.Create(ctx, user.ID, hash, now.Add(-time.Minute)))
+
+	_, err := repo.FindValid(ctx, hash, now)
+	assert.ErrorIs(t, err, repository.ErrResetTokenNotFound)
+
+	_, err = repo.FindValid(ctx, "no-such-hash", now)
+	assert.ErrorIs(t, err, repository.ErrResetTokenNotFound)
+}
+
 func TestPasswordResetDeleteUnusedForUser(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()

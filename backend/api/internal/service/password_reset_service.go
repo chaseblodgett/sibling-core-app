@@ -109,15 +109,11 @@ func (s *passwordResetService) RequestReset(ctx context.Context, email string) e
 }
 
 func (s *passwordResetService) ResetPassword(ctx context.Context, rawToken, newPassword string) error {
-	// Cheap checks first so a too-short password doesn't burn the link. The
-	// email isn't known until the token is spent, so the "not your email"
-	// rule runs afterwards.
-	if err := validatePassword(newPassword, ""); err != nil {
-		return err
-	}
-
+	// Every rule that can refuse the password runs before the token is
+	// spent, so a password the user has to change never burns the link.
 	now := s.now()
-	userID, err := s.resetRepo.Consume(ctx, hashResetToken(rawToken), now)
+	tokenHash := hashResetToken(rawToken)
+	userID, err := s.resetRepo.FindValid(ctx, tokenHash, now)
 	if err != nil {
 		if errors.Is(err, repository.ErrResetTokenNotFound) {
 			return ErrResetTokenInvalid
@@ -133,6 +129,15 @@ func (s *passwordResetService) ResetPassword(ctx context.Context, rawToken, newP
 		return ErrResetTokenInvalid
 	}
 	if err := validatePassword(newPassword, user.Email); err != nil {
+		return err
+	}
+
+	// Spent atomically; a second request with the same link can lose the
+	// race between the lookup above and here.
+	if _, err := s.resetRepo.Consume(ctx, tokenHash, now); err != nil {
+		if errors.Is(err, repository.ErrResetTokenNotFound) {
+			return ErrResetTokenInvalid
+		}
 		return err
 	}
 

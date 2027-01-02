@@ -23,6 +23,9 @@ type PasswordResetRepository interface {
 	// DeleteUnusedForUser removes a user's outstanding (unused) tokens so
 	// only the newest reset link works.
 	DeleteUnusedForUser(ctx context.Context, userID string) error
+	// FindValid returns the user id of a live token without using it up.
+	// Returns ErrResetTokenNotFound under the same conditions as Consume.
+	FindValid(ctx context.Context, tokenHash string, now time.Time) (userID string, err error)
 	// Consume atomically marks a live token used and returns its user id.
 	// Returns ErrResetTokenNotFound if the token is unknown, expired, or
 	// already used.
@@ -65,6 +68,29 @@ func (r *postgresPasswordResetRepository) DeleteUnusedForUser(ctx context.Contex
 	}
 	_, err = r.db.Exec(ctx, query, args...)
 	return err
+}
+
+func (r *postgresPasswordResetRepository) FindValid(ctx context.Context, tokenHash string, now time.Time) (string, error) {
+	query, args, err := dialect.From(passwordResetTokensTable).
+		Select("user_id").
+		Where(
+			goqu.Ex{"token_hash": tokenHash, "used_at": nil},
+			goqu.C("expires_at").Gt(now),
+		).
+		Prepared(true).
+		ToSQL()
+	if err != nil {
+		return "", err
+	}
+
+	var userID string
+	if err := r.db.QueryRow(ctx, query, args...).Scan(&userID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", ErrResetTokenNotFound
+		}
+		return "", err
+	}
+	return userID, nil
 }
 
 func (r *postgresPasswordResetRepository) Consume(ctx context.Context, tokenHash string, now time.Time) (string, error) {
