@@ -140,6 +140,9 @@ export function GroupChat({ labelledBy, staged, large, arrived, resolved, transf
             }}
           >
             <Box
+              // Marks a transform that isn't framer's (MarketingLayout's
+              // fallback for missing motion code leaves it alone).
+              data-own-transform
               style={{ transform: resolved && becomes ? transforms[becomes] : "none" }}
               sx={{
                 display: "flex",
