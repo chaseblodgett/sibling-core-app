@@ -1,6 +1,7 @@
 import { lazy } from "react";
 import type { ComponentType } from "react";
 import { matchPath } from "react-router-dom";
+import { RouteChunkError } from "./utils/reloadForNewBuild";
 
 // The signed-in app's shell and pages, split out of the entry chunk so the
 // marketing page doesn't download them.
@@ -15,8 +16,13 @@ type PageModule = { default: ComponentType };
  * React has put a fallback on screen it keeps it there for about 300ms. So
  * after a preload the component is handed over through a thenable that
  * resolves on the spot, and that first render doesn't suspend at all.
+ *
+ * If the download fails once the page is being opened, it throws a
+ * RouteChunkError, which RouteErrorBoundary may answer with a reload (see
+ * utils/reloadForNewBuild.ts). Use this for every route's page, and plain
+ * lazy() for anything inside one. `onOpen` runs as that first render starts.
  */
-function lazyRoute(load: () => Promise<PageModule>) {
+export function lazyRoute(load: () => Promise<PageModule>, onOpen?: () => void) {
   let loaded: PageModule | undefined;
   const preload = () =>
     load().then((module) => {
@@ -24,7 +30,12 @@ function lazyRoute(load: () => Promise<PageModule>) {
       return module;
     });
   const Component = lazy(() => {
-    if (!loaded) return foreground(preload);
+    onOpen?.();
+    if (!loaded) {
+      return preload().catch((cause: unknown) => {
+        throw new RouteChunkError(cause instanceof Error ? cause.message : String(cause), { cause });
+      });
+    }
     const ready = loaded;
     // React reads a thenable's result as soon as then() calls back.
     return { then: (resolve: (module: PageModule) => void) => resolve(ready) } as Promise<PageModule>;
@@ -32,31 +43,37 @@ function lazyRoute(load: () => Promise<PageModule>) {
   return Object.assign(Component, { preload });
 }
 
+// The gate around every app page. It renders before Layout can, so opening
+// one starts on the shell and the page at the same time as the gate itself.
+export const ProtectedRoute = lazyRoute(
+  () => import("./components/ProtectedRoute").then((module) => ({ default: module.ProtectedRoute })),
+  () => preloadForPath(window.location.pathname),
+);
 export const Layout = lazyRoute(() => import("./components/Layout").then((module) => ({ default: module.Layout })));
-export const DashboardPage = lazyRoute(() =>
+const DashboardPage = lazyRoute(() =>
   import("./pages/DashboardPage").then((module) => ({ default: module.DashboardPage })),
 );
-export const FamilyPage = lazyRoute(() => import("./pages/FamilyPage").then((module) => ({ default: module.FamilyPage })));
-export const ParentsPage = lazyRoute(() =>
+const FamilyPage = lazyRoute(() => import("./pages/FamilyPage").then((module) => ({ default: module.FamilyPage })));
+const ParentsPage = lazyRoute(() =>
   import("./pages/ParentsPage").then((module) => ({ default: module.ParentsPage })),
 );
-export const EmergencyCardPage = lazyRoute(() =>
+const EmergencyCardPage = lazyRoute(() =>
   import("./pages/EmergencyCardPage").then((module) => ({ default: module.EmergencyCardPage })),
 );
-export const TasksPage = lazyRoute(() => import("./pages/TasksPage").then((module) => ({ default: module.TasksPage })));
-export const CalendarPage = lazyRoute(() =>
+const TasksPage = lazyRoute(() => import("./pages/TasksPage").then((module) => ({ default: module.TasksPage })));
+const CalendarPage = lazyRoute(() =>
   import("./pages/CalendarPage").then((module) => ({ default: module.CalendarPage })),
 );
-export const ExpensesPage = lazyRoute(() =>
+const ExpensesPage = lazyRoute(() =>
   import("./pages/ExpensesPage").then((module) => ({ default: module.ExpensesPage })),
 );
-export const DocumentsPage = lazyRoute(() =>
+const DocumentsPage = lazyRoute(() =>
   import("./pages/DocumentsPage").then((module) => ({ default: module.DocumentsPage })),
 );
-export const SettingsPage = lazyRoute(() =>
+const SettingsPage = lazyRoute(() =>
   import("./pages/SettingsPage").then((module) => ({ default: module.SettingsPage })),
 );
-export const NotFoundPage = lazyRoute(() =>
+const NotFoundPage = lazyRoute(() =>
   import("./pages/NotFoundPage").then((module) => ({ default: module.NotFoundPage })),
 );
 
@@ -75,25 +92,17 @@ export const appPages = [
 ];
 
 /**
- * Starts the shell's and this path's page chunks together, so a first visit
- * to an app URL fetches them side by side rather than one after the other
- * (the route gate, then Layout, then the page).
+ * Fetches the gate, the shell and this path's page together, so a first
+ * visit to an app URL gets them side by side rather than one after the
+ * other. A failed fetch is left for the route to retry when it renders, as
+ * in preloadAppPages.
  */
 export function preloadForPath(pathname: string) {
-  foreground(Layout.preload).catch(() => {});
   const match = appPages.find(({ path }) => matchPath(path, pathname));
-  if (match) foreground(match.Page.preload).catch(() => {});
+  for (const route of [ProtectedRoute, Layout, match?.Page]) route?.preload().catch(() => {});
 }
 
 let preloaded = false;
-let backgroundLoads = 0;
-let foregroundLoads = 0;
-
-// Counts a fetch someone is waiting on: the page being opened, or its shell.
-function foreground<T>(load: () => Promise<T>) {
-  foregroundLoads++;
-  return load().finally(() => foregroundLoads--);
-}
 
 /**
  * Fetches every app page's chunk, once per session, so moving between them
@@ -103,17 +112,5 @@ function foreground<T>(load: () => Promise<T>) {
 export function preloadAppPages() {
   if (preloaded) return;
   preloaded = true;
-  for (const { Page } of appPages) {
-    backgroundLoads++;
-    Page.preload()
-      .catch(() => {})
-      .finally(() => backgroundLoads--);
-  }
-}
-
-/** Whether the only chunks in flight are preloadAppPages()'s. One of those
- * failing is no reason to reload the page out from under someone: the page
- * it's for retries when it's opened. */
-export function onlyBackgroundLoadsPending() {
-  return backgroundLoads > 0 && foregroundLoads === 0;
+  for (const { Page } of appPages) Page.preload().catch(() => {});
 }

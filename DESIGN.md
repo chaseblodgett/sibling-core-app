@@ -1558,12 +1558,17 @@ sidebar and tab bar never blank. Layout preloads every app page when the
 browser goes idle, so in-app navigation doesn't normally reach it. The
 skeletons above take over once the page's code is in and it waits on data.
 If the code never arrives, `components/RouteErrorBoundary.tsx` (same two
-variants) says "This page didn't load." and "Check your connection, then
-reload." above a contained "Reload" button. The content variant keeps the
-sidebar and tab bar, so any other nav item still works, and moving to
-another page clears it. Before that, `main.tsx` reloads the
-page on Vite's `vite:preloadError` (usually a redeploy that replaced the
-chunk): at most once a minute, and only once for the same missing chunk.
+variants) says "This page didn't load." and "Try reloading, and check your
+connection if that doesn't help." above a contained "Reload" button. It
+also catches a page that throws while rendering, so the line has to be true
+of both. The content variant keeps the sidebar and tab bar, so any other
+nav item still works, and moving to another page clears it. Before showing
+any of that, it reloads the page to pick up a new build, since a redeploy
+that replaced the chunk is the usual cause (`utils/reloadForNewBuild.ts`).
+That happens only for a route's own code, when the visitor is waiting on it,
+and never while they're offline: at most once a minute, and once for the
+same failure of the same build. Anything inside a page, like the marketing
+page's visuals, uses its own fallback and never reloads.
 
 ### Family color + avatar (`utils/familyColor.ts`, `components/FamilyAvatar.tsx`)
 
