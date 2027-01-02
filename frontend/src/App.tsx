@@ -10,7 +10,13 @@ import { MarketingPage } from "./pages/MarketingPage";
 // entry chunk; every other route loads its own code when it's first visited.
 const LoginPage = lazyRoute(() => import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })));
 const SignupPage = lazyRoute(() => import("./pages/SignupPage").then((module) => ({ default: module.SignupPage })));
-const AboutPage = lazyRoute(() => import("./pages/AboutPage").then((module) => ({ default: module.AboutPage })));
+const ForgotPasswordPage = lazyRoute(() =>
+  import("./pages/ForgotPasswordPage").then((module) => ({ default: module.ForgotPasswordPage })),
+);
+const ResetPasswordPage = lazyRoute(() =>
+  import("./pages/ResetPasswordPage").then((module) => ({ default: module.ResetPasswordPage })),
+);
+const AboutPage =lazyRoute(() => import("./pages/AboutPage").then((module) => ({ default: module.AboutPage })));
 const PrivacyPage = lazyRoute(() => import("./pages/PrivacyPage").then((module) => ({ default: module.PrivacyPage })));
 const TermsPage = lazyRoute(() => import("./pages/TermsPage").then((module) => ({ default: module.TermsPage })));
 // Dev only, so a production build doesn't emit its chunk at all.
@@ -30,7 +36,9 @@ function App() {
             <Route path="/" element={<MarketingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
-            <Route path="/about" element={<AboutPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/about"element={<AboutPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
             {StyleguidePage && <Route path="/styleguide" element={<StyleguidePage />} />}
