@@ -1264,9 +1264,14 @@ account's email) lives in `utils/password.ts` and matches
 **Validation timing (`hooks/useBlurValidation.ts`)** — A field is checked
 when it loses focus, not on each keystroke. Once it shows an error it
 re-checks as the user types, so the error clears the moment it is fixed.
-Moving focus to a button outside the field (Cancel, the submit button) does
-not validate: the new error lines would resize the dialog under the cursor
-and swallow the click, so that case is left to the submit check.
+Pressing a button outside the field (Cancel, the submit button) does not
+validate: the new error lines would resize the dialog under the cursor and
+swallow the click, so that case is left to the submit check. The hook records
+a capture-phase `pointerdown` on a `button` or `[role=button]` until the
+pointer is released or cancelled, because Safari and macOS Firefox don't focus
+a button on click; a keyboard Tab to a button is caught by the blur's
+`relatedTarget`. A button inside the field's own wrapper, like the show/hide
+toggle, still counts as a normal blur.
 Submitting checks every field and focuses the first invalid one. Shared
 validators are in `utils/validation.ts`.
 

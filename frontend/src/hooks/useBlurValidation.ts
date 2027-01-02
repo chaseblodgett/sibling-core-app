@@ -1,4 +1,6 @@
-import { type FocusEvent, useRef, useState } from "react";
+import { type FocusEvent, useEffect, useRef, useState } from "react";
+
+const BUTTON = "button, [role=button]";
 
 type Values<F extends string> = Record<F, string>;
 type Validators<F extends string> = Record<F, (value: string, values: Values<F>) => string | undefined>;
@@ -15,6 +17,25 @@ export function useBlurValidation<F extends string>(values: Values<F>, validator
   const [errors, setErrors] = useState<Errors<F>>({});
   const inputs = useRef<Partial<Record<F, HTMLInputElement | null>>>({});
   const fields = Object.keys(validators) as F[];
+  // The button a pointer press started on, while the press lasts.
+  const pressedButton = useRef<Element | null>(null);
+
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      pressedButton.current = e.target instanceof Element ? e.target.closest(BUTTON) : null;
+    };
+    const up = () => {
+      pressedButton.current = null;
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("pointercancel", up, true);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointerup", up, true);
+      document.removeEventListener("pointercancel", up, true);
+    };
+  }, []);
 
   function setError(field: F, message: string | undefined) {
     setErrors((prev) => {
@@ -29,15 +50,17 @@ export function useBlurValidation<F extends string>(values: Values<F>, validator
   function bind(field: F) {
     return {
       onBlur: (e: FocusEvent<HTMLElement>) => {
-        // Focus moving to a button outside this field (Cancel, Create account)
-        // is left to submit. An error line appearing on mousedown would grow
-        // the dialog and move the button from under the cursor, losing the
-        // click, and Cancel would flash errors as it closes. A button inside
-        // the field, like the show/hide toggle, still counts as a blur.
-        const next = e.relatedTarget;
-        if (next instanceof HTMLElement && next.closest("button") && !e.currentTarget.closest(".MuiFormControl-root")?.contains(next)) {
-          return;
-        }
+        // A press on a button outside this field (Cancel, Create account) is
+        // left to submit. An error line appearing on mousedown would grow the
+        // dialog and move the button from under the cursor, losing the click,
+        // and Cancel would flash errors as it closes. A button inside the
+        // field, like the show/hide toggle, still counts as a blur.
+        const fieldRoot = e.currentTarget.parentElement; // wraps the input and its adornments
+        const outside = (button: Element | null) => !!button && !fieldRoot?.contains(button);
+        const focused = e.relatedTarget instanceof Element ? e.relatedTarget.closest(BUTTON) : null;
+        // relatedTarget covers keyboard Tab; the pointer flag covers Safari
+        // and macOS Firefox, which don't focus a button on click.
+        if (outside(focused) || outside(pressedButton.current)) return;
         setError(field, validators[field](values[field], values));
       },
       inputRef: (el: HTMLInputElement | null) => {
