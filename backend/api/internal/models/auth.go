@@ -50,3 +50,25 @@ type AuthResponse struct {
 	Token string `json:"token"`
 	User  *User  `json:"user"`
 }
+
+// UpdateProfileRequest is the JSON body for PATCH /auth/me. AvatarColor is
+// one of the six avatar tint names, or null for the app default.
+type UpdateProfileRequest struct {
+	FirstName   string  `json:"first_name"`
+	LastName    string  `json:"last_name"`
+	AvatarColor *string `json:"avatar_color"`
+}
+
+// ChangePasswordRequest is the JSON body for POST /auth/me/password.
+// CurrentPassword is ignored for an account that has no password yet.
+type ChangePasswordRequest struct {
+	CurrentPassword string `json:"current_password"`
+	NewPassword     string `json:"new_password"`
+}
+
+// UpdateProfileInput carries the editable profile fields.
+type UpdateProfileInput struct {
+	FirstName   string
+	LastName    string
+	AvatarColor *string
+}

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	"sibling-core/api/internal/repository"
 )
@@ -51,6 +53,27 @@ func requireDocumentInFamily(ctx context.Context, documentRepo repository.Docume
 	}
 	if doc.FamilyID != familyID {
 		return fmt.Errorf("%w: document does not belong to this family", ErrInvalidInput)
+	}
+	return nil
+}
+
+// maxPasswordBytes is bcrypt's input limit; longer passwords would be
+// silently truncated.
+const maxPasswordBytes = 72
+
+// validatePassword enforces the password rule: at least 8 characters, at
+// most 72 bytes (bcrypt's limit), and not the account's email address. The
+// client applies the identical rule in frontend/src/utils/password.ts; keep
+// the two in step.
+func validatePassword(password, email string) error {
+	if utf8.RuneCountInString(password) < 8 {
+		return fmt.Errorf("%w: password must be at least 8 characters", ErrInvalidInput)
+	}
+	if len(password) > maxPasswordBytes {
+		return fmt.Errorf("%w: password must be 72 bytes or fewer", ErrInvalidInput)
+	}
+	if strings.EqualFold(strings.TrimSpace(password), strings.TrimSpace(email)) {
+		return fmt.Errorf("%w: password can't be your email address", ErrInvalidInput)
 	}
 	return nil
 }

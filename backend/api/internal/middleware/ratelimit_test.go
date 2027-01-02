@@ -191,6 +191,28 @@ func TestLimiterFailAndReset(t *testing.T) {
 	assert.True(t, ok, "Reset forgets the key")
 }
 
+func TestLimiterRefundGivesBackNewestHit(t *testing.T) {
+	l := middleware.NewLimiter(2, time.Minute)
+
+	for i := 0; i < 2; i++ {
+		ok, _ := l.Allow("k")
+		require.True(t, ok)
+	}
+	ok, _ := l.Allow("k")
+	require.False(t, ok, "both slots reserved")
+
+	l.Refund("k")
+	ok, _ = l.Allow("k")
+	assert.True(t, ok, "a refunded slot can be reserved again")
+	ok, _ = l.Allow("k")
+	assert.False(t, ok)
+
+	// Refunding an unknown key is harmless.
+	l.Refund("nobody")
+	ok, _ = l.Allow("nobody")
+	assert.True(t, ok)
+}
+
 func TestLimiterKeysAreIsolated(t *testing.T) {
 	l := middleware.NewLimiter(1, time.Minute)
 

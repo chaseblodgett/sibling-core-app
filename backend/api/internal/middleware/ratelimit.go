@@ -77,7 +77,8 @@ func (l *Limiter) Allow(key string) (ok bool, retryAfter time.Duration) {
 }
 
 // Check is Allow without recording a hit, for limits that count failures
-// (see Fail) rather than attempts.
+// (see Fail) rather than attempts. Check-then-Fail is racy under parallel
+// requests; prefer Allow before the work and Refund/Reset after it.
 func (l *Limiter) Check(key string) (ok bool, retryAfter time.Duration) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -97,6 +98,25 @@ func (l *Limiter) Fail(key string) {
 
 	now := l.now()
 	l.hits[key] = append(l.recent(key, now), now)
+}
+
+// Refund gives back the newest in-window hit for key, so a reserved slot
+// (see Allow) can be returned when the attempt turns out not to count, e.g.
+// a request that failed for a reason other than a wrong password.
+func (l *Limiter) Refund(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	recent := l.recent(key, l.now())
+	if len(recent) == 0 {
+		return
+	}
+	recent = recent[:len(recent)-1]
+	if len(recent) == 0 {
+		delete(l.hits, key)
+		return
+	}
+	l.hits[key] = recent
 }
 
 // Reset forgets key's hits, e.g. after a successful login.

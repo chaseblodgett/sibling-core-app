@@ -16,8 +16,8 @@ import (
 )
 
 // tokenTTL controls how long an issued JWT stays valid. There is no refresh
-// token or server-side revocation in this scaffold, so this is a straight
-// expiry: picking a short TTL would log users out constantly, so this
+// token; the only early revocation is a password change, which ValidateToken
+// enforces via password_changed_at. Otherwise this is a straight expiry: picking a short TTL would log users out constantly, so this
 // trades a slightly longer exposure window for not needing a refresh flow
 // yet. Revisit alongside a refresh-token design if that tradeoff stops
 // being acceptable.
@@ -29,6 +29,8 @@ var (
 	ErrInvalidInput          = errors.New("invalid input")
 	ErrInvalidToken          = errors.New("invalid or expired token")
 	ErrGoogleEmailUnverified = errors.New("google account email is not verified")
+	ErrWrongPassword         = errors.New("current password is incorrect")
+	ErrDemoAccount           = errors.New("demo accounts can't change this")
 )
 
 // AuthService handles account creation, authentication, and JWT validation.
@@ -42,6 +44,16 @@ type AuthService interface {
 	SignInWithGoogle(ctx context.Context, idToken string) (*models.AuthResponse, error)
 	// IssueToken mints a JWT and builds an AuthResponse for the given user.
 	IssueToken(user *models.User) (*models.AuthResponse, error)
+	// ChangePassword sets a new password after checking the current one (a
+	// Google-only account has none, so it's skipped) and returns a fresh
+	// token, since the change invalidates every earlier one.
+	ChangePassword(ctx context.Context, userID, currentPassword, newPassword string) (*models.AuthResponse, error)
+	// UpdateProfile edits the user's name and avatar color and returns the
+	// reloaded user.
+	UpdateProfile(ctx context.Context, userID string, input models.UpdateProfileInput) (*models.User, error)
+	// VerifyPassword checks password against the user's current one, for
+	// confirming destructive actions. An account with no password passes.
+	VerifyPassword(ctx context.Context, userID, password string) error
 }
 
 type authService struct {
@@ -154,6 +166,11 @@ func (s *authService) SignInWithGoogle(ctx context.Context, idToken string) (*mo
 	return s.IssueToken(user)
 }
 
+// ValidateToken parses the JWT and loads its user. A token issued before the
+// user's last password change is rejected. JWT iat has whole-second
+// precision, so password_changed_at is truncated to the second before the
+// comparison; otherwise a token issued in the same second as the change (such
+// as the one ChangePassword returns) would look older than it.
 func (s *authService) ValidateToken(ctx context.Context, tokenString string) (*models.User, error) {
 	claims := &jwt.RegisteredClaims{}
 	token, err := jwt.ParseWithClaims(tokenString, claims, func(t *jwt.Token) (interface{}, error) {
@@ -170,7 +187,83 @@ func (s *authService) ValidateToken(ctx context.Context, tokenString string) (*m
 	if err != nil {
 		return nil, ErrInvalidToken
 	}
+	if user.PasswordChangedAt != nil && claims.IssuedAt != nil &&
+		claims.IssuedAt.Time.Before(user.PasswordChangedAt.Truncate(time.Second)) {
+		return nil, ErrInvalidToken
+	}
 	return user, nil
+}
+
+func (s *authService) ChangePassword(ctx context.Context, userID, currentPassword, newPassword string) (*models.AuthResponse, error) {
+	user, err := s.userRepo.FindByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if user.IsDemo {
+		return nil, ErrDemoAccount
+	}
+	if user.PasswordHash != nil {
+		if err := bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(currentPassword)); err != nil {
+			return nil, ErrWrongPassword
+		}
+	}
+	if err := validatePassword(newPassword, user.Email); err != nil {
+		return nil, err
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, err
+	}
+	hashStr := string(hash)
+	now := time.Now()
+	if err := s.userRepo.UpdatePassword(ctx, user.ID, hashStr, now); err != nil {
+		return nil, err
+	}
+	user.PasswordHash = &hashStr
+	user.PasswordChangedAt = &now
+	user.HasPassword = true
+
+	return s.IssueToken(user)
+}
+
+// validAvatarColors are the avatar tints the users.avatar_color CHECK
+// constraint allows. Validated here so a bad value is a 400, not a 500.
+var validAvatarColors = map[string]bool{
+	"sage": true, "clay": true, "dusty_blue": true, "gold": true, "plum": true, "bark": true,
+}
+
+func (s *authService) UpdateProfile(ctx context.Context, userID string, input models.UpdateProfileInput) (*models.User, error) {
+	first := strings.TrimSpace(input.FirstName)
+	last := strings.TrimSpace(input.LastName)
+	if first == "" {
+		return nil, fmt.Errorf("%w: first name is required", ErrInvalidInput)
+	}
+	if last == "" {
+		return nil, fmt.Errorf("%w: last name is required", ErrInvalidInput)
+	}
+	if input.AvatarColor != nil && !validAvatarColors[*input.AvatarColor] {
+		return nil, fmt.Errorf("%w: unknown avatar color", ErrInvalidInput)
+	}
+
+	if err := s.userRepo.UpdateProfile(ctx, userID, first, last, input.AvatarColor); err != nil {
+		return nil, err
+	}
+	return s.userRepo.FindByID(ctx, userID)
+}
+
+func (s *authService) VerifyPassword(ctx context.Context, userID, password string) error {
+	user, err := s.userRepo.FindByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if user.PasswordHash == nil {
+		return nil
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(*user.PasswordHash), []byte(password)); err != nil {
+		return ErrWrongPassword
+	}
+	return nil
 }
 
 func (s *authService) IssueToken(user *models.User) (*models.AuthResponse, error) {
@@ -190,8 +283,8 @@ func validateSignUp(input models.SignUpInput) error {
 	if !strings.Contains(input.Email, "@") {
 		return fmt.Errorf("%w: invalid email", ErrInvalidInput)
 	}
-	if len(input.Password) < 8 {
-		return fmt.Errorf("%w: password must be at least 8 characters", ErrInvalidInput)
+	if err := validatePassword(input.Password, input.Email); err != nil {
+		return err
 	}
 	if strings.TrimSpace(input.FirstName) == "" {
 		return fmt.Errorf("%w: first name is required", ErrInvalidInput)
