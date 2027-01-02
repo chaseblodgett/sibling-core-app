@@ -1,6 +1,6 @@
 # Phase 5e bundle
 
-## Current numbers (after Task 7)
+## Current numbers (end of the phase)
 
 Same build settings and method as Task 3 below, which has the route split
 this builds on.
@@ -9,9 +9,9 @@ this builds on.
 |---|---|---|---|
 | Baseline (f60825a) | 14 | 1030.5 | 325.0 |
 | End of Task 3 | 57 | 679.3 | 238.6 |
-| **Now, all JS at load** | **31** | **673.9** | **228.4** |
-| **Now, needed for the first paint (the entry chunk)** | **1** | **504.9** | **161.6** |
-| Now, after scroll | 39 | 695.6 | 238.4 |
+| **Now, all JS at load** | **31** | **674.7** | **228.7** |
+| **Now, needed for the first paint (the entry chunk)** | **1** | **505.6** | **161.8** |
+| Now, after scroll | 39 | 696.4 | 238.7 |
 
 App page/layout chunks loaded on `/`: none. 87 JS chunks in all, down from
 113. What changed in Task 7:
@@ -31,11 +31,11 @@ JS at load, files over 1 KiB gz:
 
 | file | raw KiB | gzip KiB |
 |---|---|---|
-| index (entry) | 504.9 | 161.6 |
+| index (entry) | 505.6 | 161.8 |
 | multi-value (framer's engine) | 48.2 | 19.0 |
 | MarketingSections | 37.8 | 12.8 |
-| animations (framer) | 20.2 | 7.2 |
-| HeroVignette | 12.7 | 5.2 |
+| animations (framer) | 20.2 | 7.3 |
+| HeroVignette | 12.7 | 5.3 |
 | is-svg-component (framer) | 8.0 | 3.4 |
 | SiblingAvatar (and the sample family's data) | 9.1 | 3.3 |
 | create-proxy (framer) | 7.3 | 3.2 |

@@ -6,7 +6,20 @@ Lighthouse 12.8.2, default mobile settings (simulated slow 4G: 150 ms RTT,
 (HTTP/1.1, gzip). Every figure is the median, with the range in brackets.
 
 **All four categories are at least 95 on all four pages. The LCP target for
-`/` (under 1.5s) is missed: 2.5s, down from 4.9s.** The reason is below.
+`/` (under 1.5s) is missed: about 2.4s, down from 4.9s.** The reason is below.
+
+## Final build
+
+Re-run after the review fixes, 3 runs per page. The saved `*-after.html`
+reports are the median runs from this set; the tables further down are from
+the optimization work just before it and tell the same story.
+
+| | Performance (each run) | Accessibility | Best practices | SEO | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|---|
+| `/` | 95, 97, 97 | 100 | 100 | 100 | 1.55 s | 2.36 s | 70 ms | 0 |
+| `/about` | 95, 96, 95 | 100 | 100 | 100 | 1.68 s | 2.76 s | 21 ms | 0 |
+| `/privacy` | 95, 95, 95 | 100 | 100 | 100 | 1.68 s | 2.75 s | 24 ms | 0 |
+| `/terms` | 95, 95, 96 | 100 | 100 | 100 | 1.69 s | 2.76 s | 16 ms | 0 |
 
 ## `/`, before and after
 
