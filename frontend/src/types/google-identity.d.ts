@@ -1,5 +1,5 @@
-// Minimal ambient types for the Google Identity Services script loaded in
-// index.html (https://accounts.google.com/gsi/client). Only what this app
+// Minimal ambient types for the Google Identity Services script loaded on
+// demand by utils/loadGoogleIdentity (https://accounts.google.com/gsi/client). Only what this app
 // actually uses — see https://developers.google.com/identity/gsi/web/reference/js-reference
 // for the full API if more is needed later.
 interface GoogleCredentialResponse {

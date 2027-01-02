@@ -1,5 +1,6 @@
 import { Alert } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
+import { loadGoogleIdentity } from "../utils/loadGoogleIdentity";
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 
@@ -9,10 +10,11 @@ interface GoogleSignInButtonProps {
 }
 
 // Renders Google's own "Sign in with Google" button via the Identity
-// Services script (loaded in index.html). The script tag is async/defer,
-// so this polls briefly for window.google to exist before initializing —
-// it's almost always already there by the time React mounts, but can't be
-// assumed.
+// Services script, which is requested on mount (utils/loadGoogleIdentity)
+// so only the pages that show this button pay for it. One 5s limit covers
+// the whole wait: a script that errors shows the alert at once, and one
+// that neither loads nor errors shows it when the limit runs out. A script
+// that arrives after the alert is up is ignored.
 export function GoogleSignInButton({ text, onIdToken }: GoogleSignInButtonProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -23,37 +25,35 @@ export function GoogleSignInButton({ text, onIdToken }: GoogleSignInButtonProps)
       return;
     }
 
-    let cancelled = false;
-    const start = Date.now();
+    let active = true;
+    const fail = () => {
+      if (active) setUnavailable(true);
+    };
+    const timer = setTimeout(fail, 5000);
 
-    const tryInit = () => {
-      if (cancelled) return;
-      if (!window.google) {
-        if (Date.now() - start > 5000) {
-          setUnavailable(true);
-          return;
-        }
-        setTimeout(tryInit, 100);
-        return;
-      }
-
-      window.google.accounts.id.initialize({
+    loadGoogleIdentity().then(() => {
+      if (!active) return;
+      clearTimeout(timer);
+      window.google!.accounts.id.initialize({
         client_id: CLIENT_ID,
         callback: (response) => onIdToken(response.credential),
       });
       if (containerRef.current) {
-        window.google.accounts.id.renderButton(containerRef.current, {
+        window.google!.accounts.id.renderButton(containerRef.current, {
           theme: "filled_black",
           size: "large",
           text,
           width: 350,
         });
       }
-    };
+    }, () => {
+      clearTimeout(timer);
+      fail();
+    });
 
-    tryInit();
     return () => {
-      cancelled = true;
+      active = false;
+      clearTimeout(timer);
     };
     // onIdToken is passed fresh each render from the caller but identifies
     // the same callback semantically; re-initializing on every change would
@@ -65,5 +65,7 @@ export function GoogleSignInButton({ text, onIdToken }: GoogleSignInButtonProps)
     return <Alert severity="warning">Google sign-in isn't available right now.</Alert>;
   }
 
-  return <div ref={containerRef} />;
+  // Google's large button is 40px tall; reserve it so the card doesn't
+  // jump when the button arrives after the script loads.
+  return <div ref={containerRef} style={{ minHeight: 40 }} />;
 }

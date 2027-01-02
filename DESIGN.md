@@ -1578,6 +1578,11 @@ to a light theme. Any future embedded third-party widget should get
 the same check: does it have a dark variant, and if not, does its
 default look acceptable against `{colors.canvas}`?
 
+The Identity Services script is not in `index.html`: the button requests
+it on mount through `utils/loadGoogleIdentity.ts`, so pages without the
+button never contact Google. The container reserves the button's 40px
+height so the card doesn't jump when it arrives.
+
 ### Account-creation consent line (`components/AuthConsentNote.tsx`)
 
 Under "Create account" on the signup card and in the convert-demo
