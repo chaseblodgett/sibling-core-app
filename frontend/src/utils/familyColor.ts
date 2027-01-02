@@ -50,6 +50,12 @@ export function familyColorMap(families: Pick<Family, "id">[], mode: "light" | "
   return map;
 }
 
+/** The full color set for the meter's three tones (sage, clay, gold). */
+export function gardenTone(tone: "sage" | "clay" | "gold", mode: "light" | "dark"): FamilyColor {
+  const index = { sage: 0, clay: 1, gold: 3 }[tone];
+  return (mode === "dark" ? DARK_PALETTE : LIGHT_PALETTE)[index];
+}
+
 /** The sage hue's border color, for callers that need a fallback when a task has no family color. */
 export function defaultBorderColor(mode: "light" | "dark"): string {
   return (mode === "dark" ? DARK_PALETTE : LIGHT_PALETTE)[0].border;

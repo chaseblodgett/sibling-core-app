@@ -11,9 +11,8 @@ import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { useWarmApp } from "../hooks/useWarmApp";
 import { elevationShadow } from "../theme/elevation";
 import { cardRadius } from "../theme/theme";
-
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
-const MIN_PASSWORD_LENGTH = 8;
+import { MIN_PASSWORD_LENGTH } from "../utils/password";
+import { validateEmail, validateRequired } from "../utils/validation";
 
 interface FieldErrors {
   firstName?: string;
@@ -57,15 +56,12 @@ export function SignupPage() {
 
   function validate(): boolean {
     const errors: FieldErrors = {};
-    if (firstName.trim().length === 0) {
-      errors.firstName = "First name is required";
-    }
-    if (lastName.trim().length === 0) {
-      errors.lastName = "Last name is required";
-    }
-    if (!EMAIL_PATTERN.test(email)) {
-      errors.email = "Enter a valid email address";
-    }
+    const firstNameError = validateRequired(firstName, "First name is required");
+    if (firstNameError) errors.firstName = firstNameError;
+    const lastNameError = validateRequired(lastName, "Last name is required");
+    if (lastNameError) errors.lastName = lastNameError;
+    const emailError = validateEmail(email);
+    if (emailError) errors.email = emailError;
     if (password.length < MIN_PASSWORD_LENGTH) {
       errors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
     }

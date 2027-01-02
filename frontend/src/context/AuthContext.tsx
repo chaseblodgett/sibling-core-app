@@ -1,6 +1,6 @@
 import { createContext, startTransition, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { authApi } from "../api/auth";
+import { authApi, type ChangePasswordPayload, type DeleteAccountPayload, type UpdateProfilePayload } from "../api/auth";
 import { demoApi, type ConvertDemoPayload } from "../api/demo";
 import { ApiError } from "../api/client";
 import { tokenStorage } from "../api/tokenStorage";
@@ -22,6 +22,11 @@ interface AuthContextValue {
    * `enterApp` should navigate to the app; it runs as the session starts. */
   startDemo: (isWanted: () => boolean, enterApp: () => void) => Promise<boolean>;
   convertDemo: (payload: ConvertDemoPayload) => Promise<void>;
+  updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
+  /** Changing the password invalidates older tokens, so this stores the fresh one. */
+  changePassword: (payload: ChangePasswordPayload) => Promise<void>;
+  /** Deletes the account, then logs out. */
+  deleteAccount: (payload: DeleteAccountPayload) => Promise<void>;
   logout: () => void;
 }
 
@@ -116,13 +121,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user);
   }
 
+  async function updateProfile(payload: UpdateProfilePayload) {
+    setUser(await authApi.updateProfile(payload));
+  }
+
+  async function changePassword(payload: ChangePasswordPayload) {
+    const res = await authApi.changePassword(payload);
+    tokenStorage.set(res.token);
+    setUser(res.user);
+  }
+
+  async function deleteAccount(payload: DeleteAccountPayload) {
+    await authApi.deleteAccount(payload);
+    logout();
+  }
+
   function logout() {
     tokenStorage.clear();
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signUp, loginWithGoogle, startDemo, convertDemo, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, signUp, loginWithGoogle, startDemo, convertDemo, updateProfile, changePassword, deleteAccount, logout }}>
       {children}
     </AuthContext.Provider>
   );

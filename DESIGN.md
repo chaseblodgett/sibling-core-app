@@ -1235,6 +1235,41 @@ a feature. Screen readers get one paragraph in place of the drawing.
 `1px solid {colors.hairline-strong}`, rounded `{rounded.md}`, 44px
 height. Focused state switches the border to `2px solid {colors.primary}`.
 
+**Password field (`components/PasswordField.tsx`)** — Every password
+input is a `PasswordField`, a `TextField` with a show/hide `IconButton` at
+the end (`Visibility` / `VisibilityOff` outlined icons, `edge="end"`, in the
+tab order, `aria-label` "Show password" / "Hide password" with `aria-pressed`,
+and a `Tooltip` per Icon-button tooltips). Pressing it keeps focus in the
+input. While the field is focused and Caps Lock is on (read from
+`getModifierState("CapsLock")` on keydown and keyup), a second helper line
+reads "Caps Lock is on" with a small warning icon, in a `role="status"`
+region. An error or helper text stays on the first line.
+
+**Strength meter (`components/PasswordStrengthMeter.tsx`)** — Under a
+new-password field: four 4px segments (2px radius, 4px gap) filled to the
+strength, clay at 1, gold at 2, sage at 3 and 4 (the garden `border` tones
+for the current mode), unfilled in `divider`. The label sits to the right in
+`text.secondary`, 13px, once anything is typed: "Too short", "Okay", "Good",
+"Strong", "Very strong". Below it, the requirements checklist is always
+visible so the rule is known up front: `CheckCircle` (sage) and
+`RadioButtonUnchecked` 16px icons, met rows in `text.primary`, unmet in
+`text.secondary`. A visually hidden `aria-live="polite"` line announces the
+label only when it changes. Colour is never the only signal. The meter is
+guidance; the rule itself (at least 8 characters, at most 72 bytes, not the
+account's email) lives in `utils/password.ts` and matches
+`backend/api/internal/service/validation.go`, so the two change together.
+
+**Validation timing (`hooks/useBlurValidation.ts`)** — A field is checked
+when it loses focus, not on each keystroke. Once it shows an error it
+re-checks as the user types, so the error clears the moment it is fixed.
+Submitting checks every field and focuses the first invalid one. Shared
+validators are in `utils/validation.ts`.
+
+**Error copy (`utils/authErrors.ts`)** — Messages for failed auth requests
+(network, rate limits, wrong credentials, server rules) come from
+`friendlyAuthError(err, context)`, not from each page, so the wording stays
+in Brand Voice everywhere.
+
 ### Feedback
 
 **`tooltip`** — Inverse-polarity: background `{colors.ink}` (the
@@ -1654,6 +1689,11 @@ second copy beside the static ones) and, when a page unmounts, restores the
 `index.html` values it captured at load, so app routes show the site-wide
 ones. `VITE_SITE_URL` is normalized in `vite.config.ts`, which falls back to
 `http://localhost:4173` with a warning when it's unset.
+
+`useDocumentMeta({ noindex: true })` adds `<meta name="robots"
+content="noindex">` while the page is mounted and removes it on unmount, only
+if the hook added it. Pages that carry a token or an email link, like the
+password reset ones, use it.
 
 `index.html` has two `theme-color` tags, one per OS setting, which color a
 phone browser's bar before React runs. `main.tsx` then sets both to

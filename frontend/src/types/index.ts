@@ -164,6 +164,8 @@ export interface NotificationPreferences {
   updated_at: string;
 }
 
+export type GardenHue = "sage" | "clay" | "dusty_blue" | "gold" | "plum" | "bark";
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -172,6 +174,8 @@ export interface AuthUser {
   created_at: string;
   is_demo: boolean;
   demo_expires_at: string | null;
+  avatar_color: GardenHue | null;
+  has_password: boolean;
 }
 
 export interface AuthResponse {

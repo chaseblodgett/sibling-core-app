@@ -1,24 +1,16 @@
 import { Alert, Stack, TextField, Typography } from "@mui/material";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ApiError } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useNotify } from "../context/NotificationContext";
+import { useBlurValidation } from "../hooks/useBlurValidation";
+import { friendlyAuthError } from "../utils/authErrors";
+import { passwordProblem } from "../utils/password";
+import { validateEmail, validateRequired } from "../utils/validation";
 import { AuthConsentNote } from "./AuthConsentNote";
 import { FormDialog } from "./FormDialog";
-
-// Same rules as SignupPage.tsx — this dialog's form is a stand-in for that
-// page for demo users, so it validates identically rather than inventing
-// its own notion of "valid email"/"long enough password".
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
-const MIN_PASSWORD_LENGTH = 8;
-
-interface FieldErrors {
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  password?: string;
-}
+import { PasswordField } from "./PasswordField";
+import { PasswordStrengthMeter } from "./PasswordStrengthMeter";
 
 interface ConvertDemoDialogProps {
   open: boolean;
@@ -38,27 +30,20 @@ export function ConvertDemoDialog({ open, onClose }: ConvertDemoDialogProps) {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  function validate(): boolean {
-    const errors: FieldErrors = {};
-    if (firstName.trim().length === 0) {
-      errors.firstName = "First name is required";
-    }
-    if (lastName.trim().length === 0) {
-      errors.lastName = "Last name is required";
-    }
-    if (!EMAIL_PATTERN.test(email)) {
-      errors.email = "Enter a valid email address";
-    }
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      errors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
-    }
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
-  }
+  // Same rules as SignupPage: this dialog is a stand-in for that page for
+  // demo users, so it validates identically.
+  const { errors: fieldErrors, bind, revalidateOnChange, validateAll, setError, reset } = useBlurValidation(
+    { firstName, lastName, email, password },
+    {
+      firstName: (v) => validateRequired(v, "First name is required"),
+      lastName: (v) => validateRequired(v, "Last name is required"),
+      email: (v) => validateEmail(v),
+      password: (v, values) => passwordProblem(v, values.email),
+    },
+  );
 
   function handleClose() {
     // Reset so the next time the banner's CTA reopens this, it isn't
@@ -67,14 +52,14 @@ export function ConvertDemoDialog({ open, onClose }: ConvertDemoDialogProps) {
     setLastName("");
     setEmail("");
     setPassword("");
-    setFieldErrors({});
+    reset();
     setServerError(null);
     onClose();
   }
 
   async function handleSave() {
     setServerError(null);
-    if (!validate()) return;
+    if (!validateAll()) return;
 
     setSubmitting(true);
     try {
@@ -97,7 +82,7 @@ export function ConvertDemoDialog({ open, onClose }: ConvertDemoDialogProps) {
       // an arbitrary page.)
       navigate("/app");
     } catch (err) {
-      setServerError(err instanceof ApiError ? err.message : "That didn't work. Try again.");
+      setServerError(friendlyAuthError(err, "signup"));
     } finally {
       setSubmitting(false);
     }
@@ -130,7 +115,11 @@ export function ConvertDemoDialog({ open, onClose }: ConvertDemoDialogProps) {
           label="First name"
           name="given-name"
           value={firstName}
-          onChange={(e) => setFirstName(e.target.value)}
+          onChange={(e) => {
+            setFirstName(e.target.value);
+            revalidateOnChange("firstName", e.target.value);
+          }}
+          {...bind("firstName")}
           error={!!fieldErrors.firstName}
           helperText={fieldErrors.firstName}
           autoComplete="given-name"
@@ -140,7 +129,11 @@ export function ConvertDemoDialog({ open, onClose }: ConvertDemoDialogProps) {
           label="Last name"
           name="family-name"
           value={lastName}
-          onChange={(e) => setLastName(e.target.value)}
+          onChange={(e) => {
+            setLastName(e.target.value);
+            revalidateOnChange("lastName", e.target.value);
+          }}
+          {...bind("lastName")}
           error={!!fieldErrors.lastName}
           helperText={fieldErrors.lastName}
           autoComplete="family-name"
@@ -152,23 +145,35 @@ export function ConvertDemoDialog({ open, onClose }: ConvertDemoDialogProps) {
         type="email"
         name="email"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => {
+          setEmail(e.target.value);
+          revalidateOnChange("email", e.target.value);
+          // The password rule depends on the email.
+          if (fieldErrors.password) setError("password", passwordProblem(password, e.target.value));
+        }}
+        {...bind("email")}
         error={!!fieldErrors.email}
         helperText={fieldErrors.email}
         autoComplete="email"
         fullWidth
       />
-      <TextField
-        label="Password"
-        type="password"
-        name="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        error={!!fieldErrors.password}
-        helperText={fieldErrors.password ?? `At least ${MIN_PASSWORD_LENGTH} characters`}
-        autoComplete="new-password"
-        fullWidth
-      />
+      <div>
+        <PasswordField
+          label="Password"
+          name="password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            revalidateOnChange("password", e.target.value);
+          }}
+          {...bind("password")}
+          error={!!fieldErrors.password}
+          helperText={fieldErrors.password}
+          autoComplete="new-password"
+          fullWidth
+        />
+        <PasswordStrengthMeter password={password} email={email} />
+      </div>
     </FormDialog>
   );
 }

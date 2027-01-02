@@ -12,8 +12,7 @@ import { DEMO_LOADING_LABEL, useStartDemo } from "../hooks/useStartDemo";
 import { useWarmApp } from "../hooks/useWarmApp";
 import { elevationShadow } from "../theme/elevation";
 import { cardRadius } from "../theme/theme";
-
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+import { validateEmail } from "../utils/validation";
 
 interface FieldErrors {
   email?: string;
@@ -58,9 +57,8 @@ export function LoginPage() {
 
   function validate(): boolean {
     const errors: FieldErrors = {};
-    if (!EMAIL_PATTERN.test(email)) {
-      errors.email = "Enter a valid email address";
-    }
+    const emailError = validateEmail(email);
+    if (emailError) errors.email = emailError;
     if (password.length === 0) {
       errors.password = "Password is required";
     }

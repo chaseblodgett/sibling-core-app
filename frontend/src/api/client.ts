@@ -5,10 +5,13 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080
 
 export class ApiError extends Error {
   status: number;
+  /** Seconds to wait before retrying, from a 429's body or Retry-After header. */
+  retryAfter?: number;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, retryAfter?: number) {
     super(message);
     this.status = status;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -30,7 +33,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       tokenStorage.clear();
     }
     const body = await response.json().catch(() => ({ message: response.statusText }));
-    throw new ApiError(response.status, body.message ?? "Request failed");
+    const headerSeconds = Number(response.headers.get("Retry-After"));
+    const retryAfter =
+      typeof body.retry_after_seconds === "number"
+        ? body.retry_after_seconds
+        : headerSeconds > 0
+          ? headerSeconds
+          : undefined;
+    throw new ApiError(response.status, body.message ?? "Request failed", retryAfter);
   }
 
   if (response.status === 204) {
@@ -46,5 +56,6 @@ export const apiClient = {
     request<T>(path, { method: "POST", body: body ? JSON.stringify(body) : undefined }),
   patch: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "PATCH", body: body ? JSON.stringify(body) : undefined }),
-  delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+  delete: <T>(path: string, body?: unknown) =>
+    request<T>(path, { method: "DELETE", body: body ? JSON.stringify(body) : undefined }),
 };
